@@ -8,7 +8,7 @@
 
 **Author & Contact**: Gehua Weng (Westlake University, Tang Lab) · **`wenggehua@westlake.edu.cn`**
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Vision](VISION.md) · [Architecture & Math](ARCHITECTURE.md) · [Related Work](docs/related_work.md) · [Explicit Non-Claims](docs/non_claims.md) · [Roadmap](ROADMAP.md)
+[Vision](VISION.md) · [Architecture & Math](ARCHITECTURE.md) · [Related Work](docs/related_work.md) · [Explicit Non-Claims](docs/non_claims.md) · [Roadmap](ROADMAP.md)
 
 ---
 

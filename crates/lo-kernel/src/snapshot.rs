@@ -56,7 +56,7 @@ pub struct SpaceSnapshot {
     pub next_fiber_id: u64,
 }
 
-/// One recorded invocation in a hermetic `ReplayTape` ("我要重现昨天").
+/// One recorded invocation in a hermetic `ReplayTape` (deterministic replay of yesterday's run).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum RecordedStep {
     AdvanceUntil {
@@ -172,7 +172,7 @@ impl Space {
     }
 
     /// Executes a `ReplayTape` from its initial snapshot and verifies that every step produces
-    /// the exact same outcome variant and evidence ("我要重现昨天").
+    /// the exact same outcome variant and evidence (deterministic replay of yesterday's run).
     pub fn verify_replay_tape(tape: &ReplayTape) -> Result<Space, LoError> {
         let mut space = Space::from_snapshot(tape.initial_snapshot.clone());
         for (idx, step) in tape.steps.iter().enumerate() {
