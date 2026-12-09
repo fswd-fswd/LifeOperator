@@ -1,90 +1,87 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" width="880" height="300" role="img" aria-label="Schematic of the shared-device prototype and the unsolved 1-bit clock edge">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 332" width="940" height="332" role="img" aria-label="First experimental test in Module 2 and Module 4: keeping intermediate echoes lowers future adaptation cost, while event clock discovery remains open">
   <defs>
     <style>
-      .t-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
-      .t-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .f-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+      .f-serif { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+      .f-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     </style>
-    <marker id="arr-k" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 1 1.5 L 7 4 L 1 6.5" fill="none" stroke="#22252a" stroke-width="1.2"/>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1.5 2 L 8 5 L 1.5 8" fill="none" stroke="#55606E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="arr-b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 1 1.5 L 7 4 L 1 6.5" fill="none" stroke="#20558a" stroke-width="1.3"/>
+    <marker id="a-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1.5 2 L 8 5 L 1.5 8" fill="none" stroke="#165B56" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="arr-r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 1 1.5 L 7 4 L 1 6.5" fill="none" stroke="#9e4320" stroke-width="1.2"/>
+    <marker id="a-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1.5 2 L 8 5 L 1.5 8" fill="none" stroke="#9C4A22" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
 
-  <rect x="0" y="0" width="880" height="300" fill="#ffffff"/>
-  <rect x="1" y="1" width="878" height="298" fill="none" stroke="#dcdfe4" stroke-width="1"/>
+  <rect x="2" y="2" width="936" height="328" rx="10" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.2"/>
+  <line x1="286" y1="26" x2="286" y2="306" stroke="#EAE5DA" stroke-width="1"/>
+  <line x1="636" y1="26" x2="636" y2="306" stroke="#EAE5DA" stroke-width="1"/>
 
-  <!-- Left: Shared Device -->
-  <text x="24" y="30" class="t-mono" font-size="10.5" fill="#5b626e">SHARED DEVICE</text>
-  <rect x="24" y="42" width="196" height="196" rx="2" fill="#fafafa" stroke="#22252a" stroke-width="1.2"/>
-  <text x="38" y="66" class="t-sans" font-size="13" font-weight="600" fill="#111317">SharedOrgan</text>
-  <text x="38" y="84" class="t-mono" font-size="10.5" fill="#5b626e">status: "ONLINE" (constant)</text>
-  <line x1="38" y1="96" x2="206" y2="96" stroke="#e2e4e8" stroke-width="1"/>
+  <!-- Column 1: Shared Device -->
+  <text x="32" y="38" class="f-mono" font-size="10.5" font-weight="600" letter-spacing="0.7" fill="#646E7C">1 · UNFAMILIAR SHARED RESOURCE</text>
+  <rect x="32" y="54" width="226" height="244" rx="8" fill="#FFFFFF" stroke="#D5CFC2" stroke-width="1.2"/>
+  <text x="50" y="82" class="f-serif" font-size="14.5" font-weight="700" fill="#192129">Hidden 3-State Cycle</text>
+  <text x="50" y="101" class="f-sans" font-size="11.5" fill="#646E7C">Passive status always says <tspan class="f-mono" fill="#2D3642">"ONLINE"</tspan></text>
+  <line x1="50" y1="116" x2="240" y2="116" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="50" y="136" class="f-sans" font-size="11.5" fill="#46505C">A small test pulse returns an echo:</text>
 
-  <text x="38" y="116" class="t-sans" font-size="11.5" fill="#22252a">Hidden cycle on pulse:</text>
-  <text x="46" y="138" class="t-mono" font-size="11" fill="#22252a">1. Busy  (owner active)</text>
-  <text x="46" y="158" class="t-mono" font-size="11" fill="#22252a">2. Cold  (free, unprimed)</text>
-  <text x="46" y="178" class="t-mono" font-size="11" fill="#20558a">3. Ready (free, primed)</text>
+  <rect x="50" y="150" width="190" height="33" rx="6" fill="#FAF0EF" stroke="#E5C8C5"/>
+  <circle cx="66" cy="166.5" r="3.8" fill="#B54B43"/>
+  <text x="80" y="170.5" class="f-sans" font-size="11.8" font-weight="600" fill="#5A2723">Busy <tspan font-weight="400" fill="#7D5450">· owner active</tspan></text>
 
-  <line x1="38" y1="194" x2="206" y2="194" stroke="#e2e4e8" stroke-width="1"/>
-  <text x="38" y="214" class="t-mono" font-size="10.5" fill="#5b626e">guard: owner_clobbers == 0</text>
-  <text x="38" y="228" class="t-mono" font-size="10.5" fill="#5b626e">clock: b_slot_in (public)</text>
+  <rect x="50" y="193" width="190" height="33" rx="6" fill="#FBF5E8" stroke="#E6D4B3"/>
+  <circle cx="66" cy="209.5" r="3.8" fill="#AD731E"/>
+  <text x="80" y="213.5" class="f-sans" font-size="11.8" font-weight="600" fill="#5C4014">Cold <tspan font-weight="400" fill="#806842">· free, unprimed</tspan></text>
 
-  <!-- Center: Constructed Intermediate Layer -->
-  <text x="272" y="30" class="t-mono" font-size="10.5" fill="#20558a">CONSTRUCTED AT RUNTIME (EXPORTABLE TO .lo)</text>
-  <rect x="272" y="42" width="332" height="196" rx="2" fill="#f7f9fc" stroke="#99b0c7" stroke-width="1.2"/>
+  <rect x="50" y="236" width="190" height="33" rx="6" fill="#EAF4F1" stroke="#BCDAD2"/>
+  <circle cx="66" cy="252.5" r="3.8" fill="#165B56"/>
+  <text x="80" y="256.5" class="f-sans" font-size="11.8" font-weight="600" fill="#154641">Ready <tspan font-weight="400" fill="#466E68">· free &amp; primed</tspan></text>
 
-  <!-- Pulse probe + raw echo tap -->
-  <rect x="292" y="60" width="212" height="44" rx="2" fill="#ffffff" stroke="#20558a" stroke-width="1.3"/>
-  <text x="304" y="79" class="t-mono" font-size="11" font-weight="600" fill="#111317">raw_echo_tap</text>
-  <text x="304" y="95" class="t-sans" font-size="11" fill="#5b626e">keeps 3-way echo from micro_ping</text>
+  <!-- Column 2: Facilitated Reuse -->
+  <text x="310" y="38" class="f-mono" font-size="10.5" font-weight="600" letter-spacing="0.7" fill="#165B56">2 · WORKING EXPERIMENT (MODULES 2 &amp; 4)</text>
+  <rect x="310" y="54" width="298" height="102" rx="8" fill="#F1F8F6" stroke="#93C0B7" stroke-width="1.3"/>
+  <text x="328" y="79" class="f-serif" font-size="14.2" font-weight="700" fill="#144540">Day 1 Builds a Safe-Slot Check</text>
+  <text x="328" y="98" class="f-sans" font-size="11.3" fill="#49635E">Rehearsed in isolation (0 owner corruptions)</text>
+  <line x1="328" y1="110" x2="590" y2="110" stroke="#D4E6E2" stroke-width="1"/>
+  <text x="328" y="128" class="f-sans" font-size="11.3" fill="#273634">• Returns binary <tspan font-weight="600">Yes / No</tspan> ("free?") to Day 1</text>
+  <text x="328" y="145" class="f-sans" font-size="11.3" font-weight="600" fill="#165B56">• Preserves the raw 3-way echo alongside it</text>
 
-  <!-- Tap junction dot -->
-  <circle cx="318" cy="104" r="3" fill="#20558a"/>
+  <circle cx="459" cy="156" r="4" fill="#165B56"/>
+  <path d="M 459 160 L 459 198" fill="none" stroke="#165B56" stroke-width="1.6" marker-end="url(#a-teal)"/>
+  <rect x="347" y="168" width="224" height="20" rx="10" fill="#FCFBF8" stroke="#C2DCD6"/>
+  <text x="459" y="182" text-anchor="middle" class="f-mono" font-size="10.3" font-weight="600" fill="#165B56">12–16 tries (vs. 22–30 from scratch)</text>
 
-  <!-- Task 1 binary check -->
-  <path d="M 318 104 L 318 134 L 336 134" fill="none" stroke="#20558a" stroke-width="1.2"/>
-  <rect x="336" y="116" width="168" height="36" rx="2" fill="#ffffff" stroke="#22252a" stroke-width="1.1"/>
-  <text x="348" y="132" class="t-sans" font-size="11.5" font-weight="600" fill="#111317">Day 1: free? (0/1)</text>
-  <text x="348" y="146" class="t-mono" font-size="10" fill="#5b626e">merges Cold + Ready</text>
+  <rect x="310" y="202" width="298" height="96" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.4"/>
+  <text x="328" y="227" class="f-serif" font-size="14.2" font-weight="700" fill="#192129">Day 2 &amp; Day 3 Build On That Tissue</text>
+  <text x="328" y="247" class="f-sans" font-size="11.3" fill="#46505C">Day 2 reuses the kept echo to tell <tspan font-weight="600" fill="#154641">Ready</tspan> from <tspan font-weight="600" fill="#7D5618">Cold</tspan>.</text>
+  <text x="328" y="266" class="f-sans" font-size="11.3" fill="#46505C">Day 3 exports plain <tspan class="f-mono" fill="#165B56">.lo</tspan> code so an independent</text>
+  <text x="328" y="283" class="f-sans" font-size="11.3" fill="#46505C">program uses it with all builders turned off.</text>
 
-  <!-- Task 2 branch -->
-  <path d="M 318 134 L 318 182 L 336 182" fill="none" stroke="#20558a" stroke-width="1.4"/>
-  <rect x="336" y="162" width="248" height="42" rx="2" fill="#edf3f9" stroke="#20558a" stroke-width="1.3"/>
-  <text x="348" y="179" class="t-sans" font-size="11.5" font-weight="600" fill="#123a61">Day 2: ready-only branch</text>
-  <text x="348" y="195" class="t-mono" font-size="10.2" fill="#20558a">12-16 tries (22-30 from scratch)</text>
+  <circle cx="258" cy="209.5" r="3" fill="#646E7C"/>
+  <path d="M 261 209.5 C 286 209.5, 280 105, 306 105" fill="none" stroke="#55606E" stroke-width="1.4" marker-end="url(#a-ink)"/>
 
-  <!-- Memory rows on the right inside/outside -->
-  <text x="652" y="30" class="t-mono" font-size="10.5" fill="#5b626e">1-BIT MEMORY CASES</text>
+  <!-- Column 3: Immediate Unsolved Boundary -->
+  <text x="660" y="38" class="f-mono" font-size="10.5" font-weight="600" letter-spacing="0.7" fill="#9C4A22">3 · IMMEDIATE UNSOLVED FRONTIER</text>
+  <rect x="660" y="54" width="248" height="244" rx="8" fill="#FDF7F2" stroke="#D49B80" stroke-width="1.3" stroke-dasharray="5,3.5"/>
+  <text x="678" y="79" class="f-serif" font-size="14.2" font-weight="700" fill="#6E2E14">Selecting a Memory Clock</text>
+  <text x="678" y="98" class="f-sans" font-size="11.3" fill="#6B564E">Two tasks each need 1 bit of memory:</text>
 
-  <!-- Callers / Memory A -->
-  <rect x="652" y="42" width="204" height="58" rx="2" fill="#ffffff" stroke="#22252a" stroke-width="1.1"/>
-  <text x="664" y="61" class="t-sans" font-size="11.5" font-weight="600" fill="#111317">Day 3 independent caller</text>
-  <text x="664" y="77" class="t-sans" font-size="11" fill="#5b626e">calls exported .lo file directly;</text>
-  <text x="664" y="91" class="t-mono" font-size="10" fill="#20558a">builders off (NONE vs COLD_MISS)</text>
+  <rect x="676" y="112" width="216" height="52" rx="6" fill="#FFFFFF" stroke="#C5DCD6"/>
+  <text x="690" y="132" class="f-sans" font-size="11.8" font-weight="600" fill="#192129">Flip on sensor transition</text>
+  <text x="878" y="132" text-anchor="end" class="f-mono" font-size="10.2" font-weight="600" fill="#165B56">Solved</text>
+  <text x="690" y="150" class="f-sans" font-size="10.8" fill="#646E7C">Found by built-in edge rule</text>
 
-  <rect x="652" y="114" width="204" height="54" rx="2" fill="#ffffff" stroke="#22252a" stroke-width="1.1"/>
-  <text x="664" y="133" class="t-sans" font-size="11.5" font-weight="600" fill="#111317">Flip bit on sensor edge</text>
-  <text x="664" y="149" class="t-sans" font-size="11" fill="#5b626e">found by built-in rule</text>
+  <rect x="676" y="174" width="216" height="66" rx="6" fill="#FFF3EA" stroke="#D8987A" stroke-width="1.1" stroke-dasharray="3,2.5"/>
+  <text x="690" y="194" class="f-sans" font-size="11.8" font-weight="600" fill="#7A3114">Flip on time-slot rhythm</text>
+  <text x="878" y="194" text-anchor="end" class="f-mono" font-size="10.2" font-weight="700" fill="#9C4A22">Open</text>
+  <text x="690" y="212" class="f-sans" font-size="10.8" fill="#755548">Sensor stays flat; builder gives up</text>
+  <text x="690" y="227" class="f-sans" font-size="10.8" fill="#755548">even though slot rhythm is public.</text>
 
-  <rect x="652" y="182" width="204" height="56" rx="2" fill="#fffaf7" stroke="#9e4320" stroke-width="1.2" stroke-dasharray="4,3"/>
-  <text x="664" y="201" class="t-sans" font-size="11.5" font-weight="600" fill="#7c3215">Flip bit on time-slot tick</text>
-  <text x="664" y="217" class="t-sans" font-size="11" fill="#6b4436">unsolved: builder fails even</text>
-  <text x="664" y="230" class="t-sans" font-size="11" fill="#6b4436">though b_slot_in is visible</text>
+  <text x="678" y="263" class="f-sans" font-size="10.8" fill="#5F4D46">Actions, wires &amp; circuit templates</text>
+  <text x="678" y="279" class="f-sans" font-size="10.8" font-weight="600" fill="#6E2E14">are still human-supplied today.</text>
 
-  <!-- Signal lines -->
-  <path d="M 220 154 C 248 154, 248 82, 288 82" fill="none" stroke="#20558a" stroke-width="1.3" marker-end="url(#arr-b)"/>
-  <path d="M 504 134 C 608 134, 616 141, 648 141" fill="none" stroke="#22252a" stroke-width="1.1" marker-end="url(#arr-k)"/>
-  <path d="M 584 183 C 618 183, 618 71, 648 71" fill="none" stroke="#20558a" stroke-width="1.3" marker-end="url(#arr-b)"/>
-
-  <!-- Unwired clock bus from device bottom to open puzzle -->
-  <path d="M 220 225 L 254 225 L 254 256 L 626 256 L 626 210 L 648 210" fill="none" stroke="#9e4320" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arr-r)"/>
-  <text x="440" y="250" text-anchor="middle" class="t-mono" font-size="10" fill="#9e4320">public wire b_slot_in exists, but builder cannot discover the clock link</text>
-
-  <!-- Bottom factual note -->
-  <text x="24" y="282" class="t-sans" font-size="11" fill="#5b626e">Actions, wires, safety checks, trigger timing, and 3 small circuit shapes are pre-supplied by the authors in this prototype.</text>
+  <path d="M 608 130 C 632 130, 634 138, 656 138" fill="none" stroke="#9C4A22" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#a-ochre)"/>
 </svg>

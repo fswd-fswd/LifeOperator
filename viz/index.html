@@ -3,279 +3,381 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LifeOperator</title>
+  <title>LifeOperator — Towards a Developmental Computing Substrate and Operating System</title>
   <style>
     :root {
-      --bg: #ffffff;
-      --surface: #fafafa;
-      --border: #dcdfe4;
-      --border-strong: #b8bec8;
-      --ink: #14171c;
-      --body: #2c3038;
-      --muted: #5d6470;
-      --accent: #20558a;
-      --rust: #9e4320;
-      --code-bg: #f6f7f9;
-      --serif: Georgia, "Times New Roman", Times, serif;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --paper: #faf8f3;
+      --surface: #ffffff;
+      --tint: #f2efe7;
+      --rule: #e2ddd1;
+      --rule-strong: #c8c1b1;
+      --ink: #192129;
+      --body: #2c353f;
+      --muted: #616b78;
+      --teal: #165b56;
+      --teal-soft: #eaf3f1;
+      --ochre: #9c4a22;
+      --ochre-soft: #fdf4ed;
+      --code-bg: #171c24;
+      --code-ink: #e5eaf2;
+      --serif: Georgia, "Iowan Old Style", "Source Serif 4", "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
     }
 
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background: var(--bg);
+      background: var(--paper);
       color: var(--body);
       font-family: var(--sans);
-      font-size: 16px;
-      line-height: 1.72;
+      font-size: 16.8px;
+      line-height: 1.76;
+      -webkit-font-smoothing: antialiased;
     }
 
     a {
-      color: var(--accent);
-      text-decoration: none;
+      color: var(--teal);
+      text-decoration: underline;
+      text-decoration-color: rgba(22, 91, 86, 0.32);
+      text-underline-offset: 3px;
     }
     a:hover {
-      text-decoration: underline;
+      text-decoration-color: var(--teal);
     }
 
-    header {
-      border-bottom: 1px solid var(--border);
-      background: #ffffff;
+    header.topbar {
+      border-bottom: 1px solid var(--rule);
+      background: rgba(250, 248, 243, 0.95);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(8px);
     }
-    .header-inner {
-      max-width: 840px;
+    .topbar-inner {
+      max-width: 980px;
       margin: 0 auto;
-      padding: 16px 24px;
+      padding: 13px 24px;
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: baseline;
+      gap: 14px;
       flex-wrap: wrap;
-      gap: 12px;
     }
-    .brand {
+    .brand-link {
       font-family: var(--serif);
-      font-size: 1.15rem;
       font-weight: 700;
+      font-size: 1.16rem;
       color: var(--ink);
+      text-decoration: none;
     }
-    nav {
+    .ver-text {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-left: 10px;
+    }
+    nav.topnav {
       display: flex;
       gap: 18px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       flex-wrap: wrap;
     }
-    nav a {
+    nav.topnav a {
       color: var(--muted);
+      text-decoration: none;
     }
-    nav a:hover {
+    nav.topnav a:hover {
       color: var(--ink);
     }
 
-    main {
-      padding: 44px 24px 72px;
+    article {
+      padding: 54px 24px 72px;
     }
-    .col {
-      max-width: 680px;
+    .prose {
+      max-width: 720px;
       margin: 0 auto;
     }
-    .fig-wrap {
-      max-width: 840px;
-      margin: 30px auto 34px;
+    .wide {
+      max-width: 960px;
+      margin: 34px auto 40px;
     }
 
     h1 {
       font-family: var(--serif);
       color: var(--ink);
-      font-size: 1.95rem;
-      line-height: 1.28;
-      margin: 0 0 14px;
+      font-size: clamp(2rem, 3.8vw, 2.7rem);
+      line-height: 1.22;
+      letter-spacing: -0.018em;
+      margin: 0 0 18px;
       font-weight: 700;
     }
-    .meta {
-      font-size: 0.92rem;
+    .lead {
+      font-size: 1.12rem;
       color: var(--muted);
-      margin: 0 0 32px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border);
+      line-height: 1.72;
+      margin: 0 0 22px;
+    }
+    .byline {
+      font-size: 0.9rem;
+      color: var(--muted);
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      margin-bottom: 42px;
     }
 
     h2 {
       font-family: var(--serif);
       color: var(--ink);
-      font-size: 1.38rem;
-      line-height: 1.32;
-      margin: 44px 0 14px;
-      font-weight: 700;
+      font-size: 1.56rem;
+      line-height: 1.28;
+      margin: 54px 0 16px;
+      letter-spacing: -0.01em;
     }
     h3 {
       font-family: var(--serif);
-      color: var(--ink);
-      font-size: 1.08rem;
-      margin: 24px 0 8px;
+      color: var(--teal);
+      font-size: 1.16rem;
+      line-height: 1.36;
+      margin: 30px 0 10px;
     }
     p {
-      margin: 0 0 16px;
+      margin: 0 0 17px;
     }
-    ul, ol {
+    ol, ul {
       padding-left: 22px;
-      margin: 12px 0 18px;
+      margin: 12px 0 22px;
     }
     li {
-      margin-bottom: 10px;
+      margin-bottom: 11px;
     }
 
     code {
       font-family: var(--mono);
-      font-size: 0.87em;
-      background: var(--code-bg);
-      padding: 1px 5px;
-      border-radius: 3px;
+      font-size: 0.86em;
+      background: var(--tint);
+      padding: 1px 6px;
+      border-radius: 4px;
       color: var(--ink);
     }
 
-    /* Clean Academic Figure Container */
-    .figure-box {
-      border: 1px solid var(--border);
-      background: #ffffff;
-      padding: 18px 20px;
+    /* Clean Figure Wells */
+    .fig-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 11px;
+      padding: 20px 22px 22px;
     }
-    .tab-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      margin-bottom: 16px;
-    }
-    .tabs {
-      display: flex;
-      gap: 18px;
-      flex-wrap: wrap;
-    }
-    .tab-btn {
-      border: none;
-      background: none;
-      padding: 4px 0;
-      font-family: var(--sans);
-      font-size: 0.88rem;
-      color: var(--muted);
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-    }
-    .tab-btn:hover {
-      color: var(--ink);
-    }
-    .tab-btn.active {
-      color: var(--ink);
-      font-weight: 600;
-      border-bottom-color: var(--accent);
-    }
-
-    .ablation-ctrl {
-      display: none;
-      font-size: 0.84rem;
-      gap: 12px;
-      align-items: center;
-    }
-    .ablation-ctrl.visible {
-      display: flex;
-    }
-    .ab-link {
-      border: 1px solid var(--border-strong);
-      background: #ffffff;
-      color: var(--muted);
-      padding: 3px 10px;
-      font-family: var(--sans);
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-    .ab-link.sel-on {
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 600;
-      background: #f4f8fc;
-    }
-    .ab-link.sel-off {
-      border-color: var(--rust);
-      color: var(--rust);
-      font-weight: 600;
-      background: #fdf6f3;
-    }
-
-    svg.diag {
+    svg.full-svg {
       width: 100%;
       height: auto;
       display: block;
     }
+    .fig-cap {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.56;
+    }
 
-    .step-prose {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      font-size: 0.94rem;
+    /* Module Table (Booktabs Style) */
+    table.mod-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      line-height: 1.58;
+      background: var(--surface);
+      border-top: 1.8px solid var(--ink);
+      border-bottom: 1.8px solid var(--ink);
     }
-    .step-prose p {
-      margin: 0 0 8px;
+    table.mod-table th, table.mod-table td {
+      text-align: left;
+      padding: 12px 14px;
+      vertical-align: top;
+      border-bottom: 1px solid var(--rule);
     }
-    .step-prose p:last-child {
+    table.mod-table th {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1.2px solid var(--rule-strong);
+      background: #fdfcf9;
+    }
+    table.mod-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Interactive Demo Tabs */
+    .demo-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .step-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .step-btn {
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      padding: 6px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .step-btn:hover {
+      border-color: var(--rule-strong);
+      color: var(--ink);
+    }
+    .step-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .ab-switch {
+      display: none;
+      background: var(--tint);
+      padding: 3px;
+      border-radius: 7px;
+      border: 1px solid var(--rule);
+      gap: 3px;
+    }
+    .ab-switch.visible {
+      display: inline-flex;
+    }
+    .ab-btn {
+      border: none;
+      background: transparent;
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .ab-btn.on-keep {
+      background: var(--teal);
+      color: #ffffff;
+    }
+    .ab-btn.on-drop {
+      background: var(--ochre);
+      color: #ffffff;
+    }
+
+    .demo-prose {
+      margin-top: 16px;
+      font-size: 0.95rem;
+      line-height: 1.68;
+    }
+    .demo-prose p {
+      margin: 0 0 10px;
+    }
+    .demo-prose p:last-child {
       margin-bottom: 0;
     }
 
-    pre.code-block {
-      margin: 12px 0 0;
-      padding: 12px 14px;
+    .code-box {
+      margin-top: 12px;
       background: var(--code-bg);
-      border: 1px solid var(--border);
+      color: var(--code-ink);
+      border-radius: 8px;
+      padding: 13px 17px;
       font-family: var(--mono);
       font-size: 0.8rem;
-      line-height: 1.55;
+      line-height: 1.58;
       overflow-x: auto;
-      color: var(--ink);
     }
-    .caption {
-      font-size: 0.86rem;
-      color: var(--muted);
-      margin-top: 8px;
-      line-height: 1.55;
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: #8f9bb0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 7px;
+      margin-bottom: 9px;
+    }
+    .code-box pre {
+      margin: 0;
+      font-family: inherit;
+      white-space: pre;
+    }
+    .c-dim { color: #8c99af; }
+    .c-em { color: #7ee2c8; font-weight: 600; }
+    .c-warn { color: #f5a97f; font-weight: 600; }
+
+    /* Discipline Entry Rows */
+    .disc-list {
+      margin: 24px 0 30px;
+      border-top: 1px solid var(--rule);
+    }
+    .disc-row {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 22px;
+      align-items: baseline;
+    }
+    @media (max-width: 720px) {
+      .disc-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+    }
+    .disc-name {
+      font-family: var(--serif);
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 1.03rem;
+      line-height: 1.35;
+    }
+    .disc-mod {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--teal);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .disc-body {
+      font-size: 0.95rem;
+      line-height: 1.68;
+      margin: 0;
     }
 
-    details {
-      margin-top: 28px;
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 0;
+    details.appendix {
+      margin-top: 32px;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      padding: 15px 0;
     }
-    summary {
+    details.appendix summary {
       cursor: pointer;
-      font-size: 0.92rem;
+      font-size: 0.94rem;
+      font-weight: 600;
       color: var(--ink);
-      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-      margin-top: 12px;
-    }
-    th, td {
-      text-align: left;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-    th {
-      color: var(--muted);
-      font-weight: 600;
-    }
+    details.appendix summary::-webkit-details-marker { display: none; }
 
     footer {
-      max-width: 680px;
-      margin: 48px auto 0;
-      padding: 20px 24px 0;
-      border-top: 1px solid var(--border);
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 24px 64px;
       font-size: 0.86rem;
       color: var(--muted);
     }
@@ -283,224 +385,506 @@
 </head>
 <body>
 
-  <header>
-    <div class="header-inner">
-      <a class="brand" href="#top">LifeOperator</a>
-      <nav>
-        <a href="#motivation">Motivation</a>
-        <a href="#prototype">Prototype</a>
-        <a href="#open">Open problems</a>
-        <a href="#prior">Prior work</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <a class="brand-link" href="#top">LifeOperator</a>
+        <span class="ver-text" id="ver-pill">v0.3.2-alpha.1</span>
+      </div>
+      <nav class="topnav">
+        <a href="#vision">Goal</a>
+        <a href="#deconstruction">Deconstruction</a>
+        <a href="#modules">Five Modules</a>
+        <a href="#experiment">First Experiment</a>
+        <a href="#disciplines">By Discipline</a>
+        <a href="#lineage">Prior Work</a>
         <a href="https://github.com/fswd-fswd/LifeOperator">GitHub</a>
       </nav>
     </div>
   </header>
 
-  <main id="top">
-    <div class="col">
-      <h1>What could one running program learn today that another program could build on tomorrow?</h1>
-      <p class="meta">
-        Gehua Weng (Prof. Chao Tang's Lab, Westlake University),
-        <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a> ·
-        <span id="ver-note">v0.3.2-alpha.1 (early prototype)</span>
+  <article id="top">
+    <div class="prose">
+      <h1>Towards a Developmental Computing Substrate, Programming Model, and Operating System</h1>
+      <p class="lead">
+        How does nature construct adaptable organisms atop one underlying substrate, and what would a general-purpose computer look like if running programs could grow new sensory, memory, and coordination structures that later programs can build on?
       </p>
-
-      <p>
-        LifeOperator explores whether a programmable computer can let running programs construct small, inspectable ways to observe, remember, and act, leaving behind working structure that later programs can build on. The core machine rules remain an open research problem; the current repository holds an experimental Rust virtual machine built to test specific hypotheses and see where they break.
-      </p>
-
-      <h2 id="motivation">1. Motivation</h2>
-      <p>
-        In a developing organism, new functions rarely start from nothing. Machinery built to solve an early task often preserves intermediate signals that carry more detail than that first task required. Later, when a different demand appears, new pathways can branch off those intermediate signals while older parts keep working.
-      </p>
-      <p>
-        Computing systems typically take one of two routes. Hand-written software provides speed, isolation, and readable code, yet its module interfaces are fixed before execution. If an earlier unit reduces a rich interaction to a yes/no output, a later program needing a finer distinction cannot reach into how that answer was computed until someone edits the internals. Large neural models and agent loops adapt flexibly to unfamiliar cases, but calling a large model on routine steps does not automatically leave behind small, predictable components that independent programs can share safely.
-      </p>
-
-      <h2 id="prototype">2. What the current prototype does</h2>
-      <p>
-        The multi-day example in <code>packages/facilitated_two_day/</code> tests this on a shared device (<code>SharedOrgan</code>). Internally the device cycles through three states (<em>Busy</em>, <em>Cold</em>, and <em>Ready</em>), while its public status field always reads <code>"ONLINE"</code>. Sending a small test pulse (<code>micro_ping</code>) returns a three-way echo.
-      </p>
-    </div>
-
-    <div class="fig-wrap">
-      <div class="figure-box">
-        <div class="tab-row">
-          <div class="tabs" role="tablist">
-            <button class="tab-btn active" data-step="0">1. Baseline</button>
-            <button class="tab-btn" data-step="1">2. Day 1 probe &amp; tap</button>
-            <button class="tab-btn" data-step="2">3. Day 2 reuse</button>
-            <button class="tab-btn" data-step="3">4. Day 3 export &amp; ablation</button>
-          </div>
-          <div class="ablation-ctrl" id="ablation-ctrl">
-            <button class="ab-link sel-on" id="btn-keep">With frozen .lo</button>
-            <button class="ab-link" id="btn-drop">Without frozen .lo</button>
-          </div>
-        </div>
-
-        <svg class="diag" id="fig1-svg" viewBox="0 0 800 250" aria-label="Prototype schematic across stages"></svg>
-
-        <div class="step-prose" id="step-prose"></div>
-        <pre class="code-block" id="step-code"></pre>
+      <div class="byline">
+        Gehua Weng · Prof. Chao Tang's Lab, Center for Quantitative Biology, Westlake University ·
+        <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>
       </div>
-      <div class="caption">
-        Figure 1. Across seeds <code>0–63</code>, Day 2 separates <em>Ready</em> from <em>Cold</em> in <code>12–16</code> simulated tries when branching off Day 1's <code>raw_echo_tap</code>, versus <code>22–30</code> tries starting the same builder from scratch.
-      </div>
-    </div>
 
-    <div class="col">
+      <h2 id="vision">1. What We Ultimately Want to Build</h2>
       <p>
-        In today's prototype, the authors pre-supplied the allowed actions, the wires connected to the shared space, the owner safety invariant, the trigger point for construction, and three small circuit templates (active probe, tap branch, and sensor-edge flip-flop). Discovering new actions or circuit forms outside that supplied vocabulary is not solved.
+        If you view biological species as different programs operating in the physical world, nature did not invent separate universes for fast reflexes, active sense organs, working memory, and higher-order learning. Across both evolution and an individual lifetime, living systems build capabilities incrementally: existing working tissue helps interpret new inputs and participates in forming the next layer of working tissue, while keeping older vital functions intact.
+      </p>
+      <p>
+        LifeOperator sets out to explore a general-purpose programmable machine and native operating environment organized around that principle. In the machine we want to build, independent running programs are not permanently frozen behind compile-time interfaces. When two modules meet an unfamiliar situation, the system can rehearse safe actions, construct a new intermediate sensing or coordination structure, and pass that working structure (together with explicit rights to keep adapting or freeze it) to later programs across versions and restarts.
+      </p>
+      <p>
+        The core rules of that machine are still actively being discovered. Today's codebase (<code>v0.3.2-alpha.1</code>) is our first 9-crate Rust virtual machine and <code>.lo</code> language testbed, built to turn grand architectural questions into concrete, falsifiable experiments.
       </p>
 
-      <h2 id="open">3. Open problems</h2>
+      <h2 id="deconstruction">2. Deconstructing the Problem: Why Neither Neural Networks Nor Conventional Software Solves This</h2>
       <p>
-        Even inside the same shared device example, two tasks require just 1 bit of memory. In the first task, the hidden state flips when Day 1's sensor transitions; the built-in builder finds that circuit. In the second task, the hidden state flips on every public time-slot pulse (<code>b_slot_in</code>) while Day 1's sensor stays flat across <em>Cold</em> and <em>Ready</em>. Although wiring a 1-bit flip-flop to <code>b_slot_in</code> solves the second task completely, the builder refuses because it cannot discover on its own which public wire should clock its memory.
+        Whenever someone proposes software that grows new capabilities online, two natural questions come up immediately: why not train a neural network (or run an LLM agent loop), and why not use conventional modular software on Linux? Stripping away both assumptions reveals the exact architectural gap.
       </p>
-    </div>
 
-    <div class="fig-wrap">
-      <div class="figure-box">
-        <svg class="diag" viewBox="0 0 800 205" aria-label="Timing diagram of two 1-bit memory tasks">
-          <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" fill="#5d6470">
-            <text x="24" y="22">SLOT TIMING (SHARED DEVICE)</text>
-          </g>
-          <g stroke="#e6e8ec" stroke-width="1">
-            <line x1="250" y1="36" x2="250" y2="188"/>
-            <line x1="340" y1="36" x2="340" y2="188"/>
-            <line x1="430" y1="36" x2="430" y2="188"/>
-            <line x1="520" y1="36" x2="520" y2="188"/>
-            <line x1="610" y1="36" x2="610" y2="188"/>
-            <line x1="700" y1="36" x2="700" y2="188"/>
-            <line x1="780" y1="36" x2="780" y2="188"/>
-          </g>
-          <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" text-anchor="middle" fill="#5d6470">
-            <text x="295" y="48">1: Busy</text>
-            <text x="385" y="48">2: Cold</text>
-            <text x="475" y="48">3: Ready</text>
-            <text x="565" y="48">4: Busy</text>
-            <text x="655" y="48">5: Cold</text>
-            <text x="740" y="48">6: Ready</text>
-          </g>
-
-          <text x="24" y="80" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#14171c">Day 1 "free?" sensor</text>
-          <text x="24" y="95" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#5d6470">flat during Cold + Ready</text>
-          <path d="M 250 92 L 340 92 L 340 70 L 520 70 L 520 92 L 610 92 L 610 70 L 780 70" fill="none" stroke="#2c3038" stroke-width="1.6"/>
-          <circle cx="520" cy="81" r="3" fill="#20558a"/>
-
-          <text x="24" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#14171c">Case A: sensor-edge memory</text>
-          <text x="24" y="145" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#20558a">built-in builder solves</text>
-          <path d="M 250 140 L 520 140 L 520 119 L 780 119" fill="none" stroke="#20558a" stroke-width="1.8"/>
-
-          <text x="24" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#7c3215">Case B: time-slot memory</text>
-          <text x="24" y="191" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#9e4320">open puzzle (b_slot_in)</text>
-          <path d="M 250 184 L 340 184 L 340 163 L 430 163 L 430 184 L 520 184 L 520 163 L 610 163 L 610 184 L 700 184 L 700 163 L 780 163" fill="none" stroke="#9e4320" stroke-width="1.6" stroke-dasharray="4,3"/>
-        </svg>
-      </div>
-      <div class="caption">
-        Figure 2. Both cases require 1 bit of state. Case A changes on the sensor falling edge and is synthesized automatically. Case B changes on every bus slot tick while the sensor stays flat.
-      </div>
-    </div>
-
-    <div class="col">
+      <h3>Why not just a neural network or foundation-model agent loop?</h3>
       <ol>
         <li>
-          <strong>Discovering what updates memory</strong>: How can a running machine identify which events in its execution history carry state information without combinatorial blind search over all wires and delays?
+          <strong>Dense weights entangle capabilities instead of forming addressable parts.</strong> When knowledge is distributed across millions of shared parameters, adapting weights online for Task C risks silently degrading Task A and Task B. Even parameter-efficient adapters produce opaque matrices whose intermediate steps cannot be selectively tapped, version-pinned, or audited as plain code by an independent third program.
         </li>
         <li>
-          <strong>Operating rules for shared mutable components</strong>: When multiple programs depend on a constructed component and a later program pushes it to adapt further, how should the runtime store, version, isolate, or branch that component?
+          <strong>Agent loops keep reasoning from scratch instead of detaching into fast local circuits.</strong> Putting a billion-parameter model inside every routine call spends massive compute without structural consolidation. In biological motor learning (Kawai &amp; Ölveczky, <em>Neuron</em> 2015), motor cortex is essential while acquiring a timed skill, yet once crystallized into subcortical pathways, complete cortical removal leaves execution intact. A large model should act as a temporary teacher that designs a local circuit in simulation and then steps out of routine execution.
         </li>
         <li>
-          <strong>Coupling slow reasoning to fast local circuits</strong>: How can external planners or large models inspect unfamiliar failures inside simulation, distill compact local circuits, and detach from routine execution?
-        </li>
-        <li>
-          <strong>Continuous signals and physical hardware</strong>: What changes when discrete single-process experiments move to noisy sensors, network delays, and physical actions that cannot be rolled back?
-        </li>
-        <li>
-          <strong>Long-term pruning</strong>: What rules retire obsolete constructed pieces over extended operation so programs do not accumulate dead structure?
+          <strong>Passive input vectors cannot replace safety-bounded active probing.</strong> Statistical learners assume informative features already exist in the input. In real systems, passive status lines are often blind; uncovering hidden state requires emitting a bounded test action and reading its delayed echo without corrupting co-resident neighbors.
         </li>
       </ol>
 
-      <h2 id="prior">4. Prior work and historical precedents</h2>
+      <h3>Why not just conventional Linux processes, libraries, microservices, or JITs?</h3>
+      <ol>
+        <li>
+          <strong>Narrow return types discard intermediate sensing machinery.</strong> Suppose Module A builds a check returning a boolean <em>"is it safe right now?"</em> Internally, computing that 1-bit answer required eliciting a richer multi-state response. Once sealed behind a <code>bool</code> signature or RPC schema, that intermediate signal is lost. When Program B arrives tomorrow needing a finer distinction that <code>true / false</code> collapsed, it cannot branch off the existing sensing apparatus; either a human rewrites Module A's private code, or Program B probes from scratch.
+        </li>
+        <li>
+          <strong><code>execve</code> and static ABIs exile construction outside execution.</strong> Conventional operating systems separate running a fixed binary from editing and recompiling it outside the machine. Even tracing JIT compilers only optimize speed for a fixed input-output contract, routinely folding away intermediate states that a future authorized adaptation could have used.
+        </li>
+        <li>
+          <strong>No OS contract exists for shared components that continue to develop.</strong> Operating systems isolate processes and databases store passive records, but neither governs an active intermediate component shared by multiple callers — where one caller wants to <code>follow</code> ongoing growth, another wants to <code>pin</code> or <code>freeze</code> a verified version, and the underlying resource owner demands zero state corruption.
+        </li>
+      </ol>
+
+      <h2 id="modules">3. The Core Synthesis and Five System Modules</h2>
       <p>
-        LifeOperator builds on earlier ideas from live programming systems, capability operating systems, incremental computation, bio-inspired hardware, and developmental biology (annotated further in <code>docs/related_work.md</code>):
+        Addressing both sides at once leads to a clear division of labor: keep core program units deterministic and protected by explicit safety invariants; confine structural growth to contact boundaries when real failures occur; test candidate probes and circuits inside isolated simulation copies before committing; preserve intermediate signals so future tasks stand on yesterday's structure; and export everything that grows back into plain, human-readable <code>.lo</code> source code.
+      </p>
+      <p>
+        Figure 1 maps the entire architecture across five modules, distinguishing the initial foothold running in <code>v0.3.2</code> today from the open research problems ahead in each layer.
+      </p>
+    </div>
+
+    <!-- FIGURE 1: GRAND 5-MODULE WHOLE-SYSTEM ARCHITECTURE MAP -->
+    <div class="wide">
+      <div class="fig-card" style="padding:14px 16px;">
+        <svg class="full-svg" viewBox="0 0 960 456" aria-label="System Architecture across Five Modules">
+          <defs>
+            <marker id="ar-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1.5 2 L 8 5 L 1.5 8" fill="none" stroke="#165B56" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="ar-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1.5 2 L 8 5 L 1.5 8" fill="none" stroke="#9C4A22" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+            <marker id="ar-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 1.5 2 L 8 5 L 1.5 8" fill="none" stroke="#4F5B66" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+          </defs>
+
+          <rect x="2" y="2" width="956" height="452" rx="9" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.1"/>
+          <text x="34" y="34" font-family="Georgia, serif" font-size="15" font-weight="700" fill="#192129">System Architecture &amp; Open Research Map</text>
+          <rect x="556" y="21" width="14" height="14" rx="3" fill="#EAF3F1" stroke="#165B56" stroke-width="1.3"/>
+          <text x="577" y="32" font-family="sans-serif" font-size="11.5" fill="#2D3842">Initial prototype running (<tspan font-family="monospace" font-size="10.5">v0.3.2</tspan>)</text>
+          <rect x="770" y="21" width="14" height="14" rx="3" fill="#FDF3EC" stroke="#B86B43" stroke-width="1.2" stroke-dasharray="3,2"/>
+          <text x="791" y="32" font-family="sans-serif" font-size="11.5" fill="#7A3B1B">Open core research ahead</text>
+          <line x1="34" y1="48" x2="926" y2="48" stroke="#E6E1D6" stroke-width="1"/>
+
+          <!-- Module 3 -->
+          <rect x="196" y="64" width="568" height="94" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.3"/>
+          <rect x="196" y="64" width="568" height="28" rx="8" fill="#EEF5F3"/>
+          <rect x="196" y="84" width="568" height="8" fill="#EEF5F3"/>
+          <text x="214" y="83" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 3 · Multi-Timescale Learning &amp; Teacher Detachment</text>
+          <text x="748" y="83" text-anchor="end" font-family="monospace" font-size="10.5" fill="#5A6872">lo-evolve · python/</text>
+
+          <rect x="212" y="101" width="256" height="45" rx="5" fill="#F2F8F6" stroke="#9AC0B9"/>
+          <text x="224" y="119" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#192129">Today: Rehearsal &amp; Detach Loop</text>
+          <text x="224" y="136" font-family="sans-serif" font-size="10.8" fill="#4C5963">Distills simple guards in simulation, then exits</text>
+
+          <rect x="482" y="101" width="266" height="45" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+          <text x="494" y="119" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#823918">Open: Slow Models → Fast Local Circuits</text>
+          <text x="494" y="136" font-family="sans-serif" font-size="10.8" fill="#6E5246">Wake teachers only on novelty; sleep at 0 cost</text>
+
+          <!-- Module 4 -->
+          <rect x="34" y="190" width="266" height="148" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.4"/>
+          <text x="50" y="213" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 4 · Homeostasis &amp; OS</text>
+          <text x="50" y="229" font-family="monospace" font-size="10.5" fill="#5A6872">lo-kernel (Governance &amp; Isolation)</text>
+          <line x1="50" y1="239" x2="284" y2="239" stroke="#EAE6DC"/>
+          <rect x="48" y="248" width="238" height="38" rx="5" fill="#EAF3F1" stroke="#96BEB7"/>
+          <text x="58" y="264" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#192129">Today: Safety Rules, Follow &amp; Freeze</text>
+          <text x="58" y="279" font-family="sans-serif" font-size="10.5" fill="#4C5963">Rehearsal rollback, private state, snapshots</text>
+          <rect x="48" y="293" width="238" height="36" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+          <text x="58" y="309" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#823918">Open: Shared Living Components</text>
+          <text x="58" y="323" font-family="sans-serif" font-size="10.5" fill="#6E5246">Versioning, branching &amp; long-term pruning</text>
+
+          <!-- Module 2 -->
+          <rect x="342" y="190" width="276" height="148" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.6"/>
+          <text x="358" y="213" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 2 · Developmental Growth</text>
+          <text x="358" y="229" font-family="monospace" font-size="10.5" fill="#5A6872">lo-constructors (Sense &amp; Memory)</text>
+          <line x1="358" y1="239" x2="602" y2="239" stroke="#EAE6DC"/>
+          <rect x="356" y="248" width="248" height="38" rx="5" fill="#EAF3F1" stroke="#96BEB7"/>
+          <text x="366" y="264" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#192129">Today: Active Probes &amp; Echo Reuse</text>
+          <text x="366" y="279" font-family="sans-serif" font-size="10.5" fill="#4C5963">Kept intermediate signals cut later cost ~50%</text>
+          <rect x="356" y="293" width="248" height="36" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+          <text x="366" y="309" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#823918">Open: Generative Growth &amp; Clocks</text>
+          <text x="366" y="323" font-family="sans-serif" font-size="10.5" fill="#6E5246">Discovering events &amp; circuits beyond templates</text>
+
+          <!-- Module 5 -->
+          <rect x="660" y="190" width="266" height="148" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.4"/>
+          <text x="676" y="213" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 5 · Programs &amp; World</text>
+          <text x="676" y="229" font-family="monospace" font-size="10.5" fill="#5A6872">lo-lang · lo-cuda · lo-ffi · lo-cli</text>
+          <line x1="676" y1="239" x2="910" y2="239" stroke="#EAE6DC"/>
+          <rect x="674" y="248" width="238" height="38" rx="5" fill="#F2F8F6" stroke="#9AC0B9"/>
+          <text x="684" y="264" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#192129">Today: .lo Language, CLI &amp; GPU Batch</text>
+          <text x="684" y="279" font-family="sans-serif" font-size="10.5" fill="#4C5963">Readable .lo export, C/Python bridge, CUDA</text>
+          <rect x="674" y="293" width="238" height="36" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+          <text x="684" y="309" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#823918">Open: Continuous &amp; Embodied Worlds</text>
+          <text x="684" y="323" font-family="sans-serif" font-size="10.5" fill="#6E5246">Noisy sensors, instruments &amp; networked peers</text>
+
+          <!-- Module 1 -->
+          <rect x="34" y="368" width="892" height="68" rx="8" fill="#EEF5F3" stroke="#165B56" stroke-width="1.4"/>
+          <text x="54" y="393" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 1 · Causal Substrate, Finite-Delay Signals &amp; Machine Representation</text>
+          <text x="908" y="393" text-anchor="end" font-family="monospace" font-size="10.5" fill="#4F5E66">lo-core · lo-ir</text>
+          <text x="54" y="416" font-family="sans-serif" font-size="11.3" fill="#24303A"><tspan font-weight="600">Today:</tspan> Isolated units, bounded time-window traces, delayed signals &amp; transparent IR.   <tspan font-weight="600" fill="#823918">Open:</tspan> Bare-metal boot &amp; spatial hardware fabrics.</text>
+
+          <line x1="450" y1="158" x2="450" y2="186" stroke="#165B56" stroke-width="1.5" marker-end="url(#ar-t)"/>
+          <text x="440" y="176" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#165B56">crystallize &amp; detach</text>
+          <line x1="510" y1="190" x2="510" y2="162" stroke="#9C4A22" stroke-width="1.4" stroke-dasharray="3.5,2.5" marker-end="url(#ar-o)"/>
+          <text x="520" y="176" font-family="sans-serif" font-size="10.5" fill="#823918">wake on novelty</text>
+
+          <line x1="300" y1="264" x2="338" y2="264" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-t)" marker-end="url(#ar-t)"/>
+          <line x1="618" y1="264" x2="656" y2="264" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-t)" marker-end="url(#ar-t)"/>
+
+          <line x1="167" y1="368" x2="167" y2="342" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-s)"/>
+          <line x1="480" y1="368" x2="480" y2="342" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-s)"/>
+          <line x1="793" y1="368" x2="793" y2="342" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-s)"/>
+        </svg>
+      </div>
+      <div class="fig-cap">
+        <strong>Figure 1.</strong> Whole-system decomposition of LifeOperator across five modules. Solid green sub-blocks indicate mechanisms running in our <code>v0.3.2-alpha.1</code> prototype; dashed warm sub-blocks mark the open scientific and systems problems still ahead.
+      </div>
+    </div>
+
+    <div class="wide">
+      <table class="mod-table">
+        <thead>
+          <tr>
+            <th style="width:22%;">Module</th>
+            <th style="width:28%;">Role in the Machine</th>
+            <th style="width:24%;">Running Today (<code>v0.3.2</code>)</th>
+            <th style="width:26%;">Open Territory Ahead</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Causal Substrate &amp; IR</strong><br><code>lo-core</code>, <code>lo-ir</code></td>
+            <td>Represents isolated units, bounded signal histories, delayed messages, and readable <code>.lo</code> programs.</td>
+            <td>In-memory VM, finite trace windows, delayed bus, <code>.lo</code> decompiler, exact <code>i128</code> math.</td>
+            <td>Bare-metal <code>no_std</code> boot and spatial cellular hardware fabrics.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Developmental Growth</strong><br><code>lo-constructors</code></td>
+            <td>Grows sensors, memory, and control paths where modules meet and fail, reusing kept intermediate signals.</td>
+            <td>Active probing, intermediate echo taps, and 1-bit sensor-edge toggles under hard trial caps.</td>
+            <td>Multi-wire rhythm/clock discovery, multi-bit state models, multi-hop relays, and open circuit grammars.</td>
+          </tr>
+          <tr>
+            <td><strong>3. Multi-Timescale Learning</strong><br><code>lo-evolve</code>, <code>python/</code></td>
+            <td>Couples slow external planners or foundation models to fast local <code>.lo</code> circuits via rehearsal and detachment.</td>
+            <td>Counterfactual guard distillation and ownership-consuming teacher detachment (<code>0</code> post-detach calls).</td>
+            <td>Live foundation models sleeping at <code>0</code> cost, waking only on novel <code>Hesitate</code> events, then detaching.</td>
+          </tr>
+          <tr>
+            <td><strong>4. Homeostasis &amp; OS</strong><br><code>lo-kernel</code></td>
+            <td>Protects owners, isolates private state, and governs shared living components via <code>follow</code>, <code>pin</code>, and <code>freeze</code>.</td>
+            <td>Transactional rollback (<code>0</code> owner corruptions), opaque rehearsal tokens, snapshots, and replay.</td>
+            <td>Multi-tenant branching (<code>Copy-on-Conflict</code>) and long-term pruning of obsolete structures.</td>
+          </tr>
+          <tr>
+            <td><strong>5. Programs &amp; World</strong><br><code>lo-lang</code>, <code>lo-cuda</code>, <code>lo-ffi</code>, <code>lo-cli</code></td>
+            <td>Compiles <code>.lo</code> code, evaluates populations on GPUs, and connects external devices and networks.</td>
+            <td><code>.lo</code> compiler/CLI, C/Python SDK, optional <code>sm_80</code> CUDA batch kernels.</td>
+            <td>Noisy continuous sensors, irreversible physical instruments, and cross-network peer symbiosis.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose">
+      <h2 id="experiment">4. Why We Built This Specific First Demo — and What It Proves and Exposes</h2>
+      <p>
+        Before scaling to large embodied systems or attaching billion-parameter teachers, we needed one sharp, minimal laboratory experiment capable of falsifying our core claim without hiding behind statistical noise:
+      </p>
+      <p>
+        <em>If Program 1 solves a simple binary safety problem today and preserves the intermediate sensing structure it built (not just its binary answer), does that genuinely lower the physical exploration cost for an unforeseen Program 2 tomorrow — can an independent Program 3 rely on the exported piece as ordinary code — and where does a naive local builder immediately hit a wall?</em>
+      </p>
+      <p>
+        Step through the four stages of <code>packages/facilitated_two_day</code> below:
+      </p>
+    </div>
+
+    <!-- FIGURE 2: INTERACTIVE 4-STEP SCHEMATIC -->
+    <div class="wide">
+      <div class="fig-card">
+        <div class="demo-bar">
+          <div class="step-tabs" role="tablist">
+            <button class="step-btn active" data-step="0">1 · Quiet Start</button>
+            <button class="step-btn" data-step="1">2 · Day 1 Keeps the Echo</button>
+            <button class="step-btn" data-step="2">3 · Day 2 Reuses It</button>
+            <button class="step-btn" data-step="3">4 · Day 3 Caller &amp; Removal Test</button>
+          </div>
+          <div class="ab-switch" id="ab-bar">
+            <button class="ab-btn on-keep" id="btn-keep">With Exported .lo</button>
+            <button class="ab-btn" id="btn-drop">Remove Exported .lo</button>
+          </div>
+        </div>
+
+        <svg class="full-svg" id="demo-svg" viewBox="0 0 860 286" style="background:#fcfbf8; border:1px solid var(--rule); border-radius:8px;" aria-label="Four-stage schematic of the facilitated two-day experiment"></svg>
+
+        <div class="demo-prose" id="demo-prose"></div>
+        <div class="code-box">
+          <div class="code-head">
+            <span id="demo-file">packages/facilitated_two_day/02_shared_organ.lo</span>
+            <span>Readable .lo source</span>
+          </div>
+          <pre id="demo-code"></pre>
+        </div>
+      </div>
+      <div class="fig-cap">
+        <strong>Figure 2.</strong> Across random seeds <code>0–63</code>, branching off Day 1's preserved three-way echo allows Day 2 to separate <em>Ready</em> from <em>Cold</em> in <strong>12–16 simulated tries</strong>, compared with <strong>22–30 tries</strong> when running the exact same builder from zero.
+      </div>
+    </div>
+
+    <div class="prose">
+      <h3>What humans pre-supplied — and where the builder gets stuck</h3>
+      <p>
+        In this first testbed, humans explicitly supplied the allowed actions, the wires connected to the boundary, the owner's safety invariant, the trigger point for construction, and three small circuit templates (active probe, tap branch, and sensor-edge flip-flop).
+      </p>
+      <p>
+        Inside the same shared device (<code>02_shared_organ.lo</code>), two tasks each require just <strong>1 bit of memory</strong>. As shown in Figure 3, when the hidden state flips on a sensor transition, our built-in builder discovers the circuit automatically. When the hidden state flips on <em>every public time-slot pulse</em> while Day 1's sensor stays flat across <em>Cold</em> and <em>Ready</em>, a 1-bit switch wired to the public slot-pulse line achieves 100%, yet our current builder gives up because it cannot discover on its own which public rhythm should clock its memory.
+      </p>
+    </div>
+
+    <!-- FIGURE 3: 6-SLOT TIMING WAVEFORM -->
+    <div class="wide">
+      <div class="fig-card" style="padding:18px 22px;">
+        <svg class="full-svg" viewBox="0 0 860 236" style="background:#fcfbf8; border:1px solid var(--rule); border-radius:8px;" aria-label="Timing waveform comparing sensor-edge memory and time-slot memory">
+          <text x="26" y="30" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#192129">Same 1 Bit of Memory, Two Different Rhythms in Time</text>
+          <text x="26" y="48" font-family="sans-serif" font-size="11.5" fill="#616B78">Six consecutive time slots of the shared resource (Busy → Cold → Ready → Busy → Cold → Ready):</text>
+
+          <g stroke="#EAE5DA" stroke-width="1">
+            <line x1="252" y1="60" x2="252" y2="218"/>
+            <line x1="347" y1="60" x2="347" y2="218"/>
+            <line x1="442" y1="60" x2="442" y2="218"/>
+            <line x1="537" y1="60" x2="537" y2="218"/>
+            <line x1="632" y1="60" x2="632" y2="218"/>
+            <line x1="727" y1="60" x2="727" y2="218"/>
+            <line x1="822" y1="60" x2="822" y2="218"/>
+          </g>
+
+          <g font-family="monospace" font-size="10.5" text-anchor="middle" fill="#5D6472">
+            <text x="299.5" y="74">Slot 1 · Busy</text>
+            <text x="394.5" y="74">Slot 2 · Cold</text>
+            <text x="489.5" y="74">Slot 3 · Ready</text>
+            <text x="584.5" y="74">Slot 4 · Busy</text>
+            <text x="679.5" y="74">Slot 5 · Cold</text>
+            <text x="774.5" y="74">Slot 6 · Ready</text>
+          </g>
+
+          <text x="26" y="104" font-family="sans-serif" font-size="12" font-weight="600" fill="#192129">Day-1 "Free?" Sensor</text>
+          <text x="26" y="119" font-family="sans-serif" font-size="10.5" fill="#616B78">Stays flat (1 → 1) across Cold &amp; Ready</text>
+          <path d="M 252 116 L 347 116 L 347 94 L 537 94 L 537 116 L 632 116 L 632 94 L 822 94" fill="none" stroke="#4A5462" stroke-width="2"/>
+          <circle cx="537" cy="105" r="3.8" fill="#165B56"/>
+
+          <text x="26" y="153" font-family="sans-serif" font-size="12" font-weight="600" fill="#144540">Task A · Flips on sensor drop</text>
+          <text x="26" y="168" font-family="monospace" font-size="10.3" font-weight="600" fill="#165B56">Solved by built-in builder</text>
+          <path d="M 252 163 L 537 163 L 537 142 L 822 142" fill="none" stroke="#165B56" stroke-width="2.1"/>
+          <text x="440" y="158" font-family="monospace" font-size="10" fill="#165B56">Cool cycle (0)</text>
+          <text x="680" y="137" font-family="monospace" font-size="10" fill="#165B56">Hot cycle (1)</text>
+
+          <text x="26" y="200" font-family="sans-serif" font-size="12" font-weight="600" fill="#7A3114">Task B · Flips every time slot</text>
+          <text x="26" y="215" font-family="monospace" font-size="10.3" font-weight="700" fill="#9C4A22">Open puzzle (public slot pulse)</text>
+          <path d="M 252 212 L 347 212 L 347 191 L 442 191 L 442 212 L 537 212 L 537 191 L 632 191 L 632 212 L 727 212 L 727 191 L 822 191" fill="none" stroke="#9C4A22" stroke-width="1.9" stroke-dasharray="5,3"/>
+          <circle cx="442" cy="201.5" r="3.8" fill="#9C4A22"/>
+          <text x="450" y="187" font-family="sans-serif" font-size="10.5" font-weight="600" fill="#9C4A22">Flips mid-window while sensor stays flat</text>
+        </svg>
+      </div>
+      <div class="fig-cap">
+        <strong>Figure 3.</strong> Why temporal event selection is an open core problem in Module 2: the public slot-rhythm line carries exact timing information, yet a non-omniscient learner must discover <em>which</em> event stream clocks hidden state without combinatorial trial blowup.
+      </div>
+    </div>
+
+    <div class="prose">
+      <h2 id="disciplines">5. Entry Points by Discipline (No Rust Pull Request Required)</h2>
+      <p>
+        Because building a developmental computer touches natural science and systems engineering alike, each discipline has distinct open questions and a clear foothold in our modules:
+      </p>
+
+      <div class="disc-list">
+        <div class="disc-row">
+          <div>
+            <div class="disc-name">Quantitative, Developmental &amp; Evolutionary Biology</div>
+            <span class="disc-mod">Modules 2 &amp; 4</span>
+          </div>
+          <p class="disc-body">
+            In living regulatory and embryonic networks, what structural properties of intermediate pathways maximize future adaptability (<em>facilitated variation</em>) without destabilizing core homeostasis? What rules govern when living tissues prune costly or obsolete structures? Critiques, counterexamples, and biological benchmark designs require zero Rust code.
+          </p>
+        </div>
+
+        <div class="disc-row">
+          <div>
+            <div class="disc-name">Neuroscience &amp; Sensorimotor Science</div>
+            <span class="disc-mod">Modules 2 &amp; 3</span>
+          </div>
+          <p class="disc-body">
+            How do nervous systems turn active motor probing into perception, discover which background or sensory rhythms should clock working memory (Figure 3), and hand off newly acquired skills from slow cortical circuits to fast autonomous subcortical pathways?
+          </p>
+        </div>
+
+        <div class="disc-row">
+          <div>
+            <div class="disc-name">Physics, Dynamical Systems &amp; Control</div>
+            <span class="disc-mod">Modules 1 &amp; 5</span>
+          </div>
+          <p class="disc-body">
+            Under finite signal propagation speed, bounded local memory windows, continuous sensor noise, and strict actuation budgets, where are the physical observability bounds and energy break-even points of local boundary construction compared to centralized recomputation?
+          </p>
+        </div>
+
+        <div class="disc-row">
+          <div>
+            <div class="disc-name">Computer Architecture, OS &amp; Languages</div>
+            <span class="disc-mod">Modules 1, 4 &amp; 5</span>
+          </div>
+          <p class="disc-body">
+            What machine semantics and kernel contracts replace static <code>execve</code> boundaries when independent, mutually untrusted programs share, version, branch, snapshot, and recover live execution structures across restarts?
+          </p>
+        </div>
+
+        <div class="disc-row">
+          <div>
+            <div class="disc-name">Machine Learning &amp; Foundation Models</div>
+            <span class="disc-mod">Modules 2 &amp; 3</span>
+          </div>
+          <p class="disc-body">
+            How can foundation models or RL planners connect via our Python bridge solely during novel <code>Hesitate</code> encounters — designing and verifying compact <code>.lo</code> circuits inside rehearsal sandboxes and detaching back to zero token cost?
+          </p>
+        </div>
+      </div>
+
+      <p>
+        You can join via GitHub Discussions, an <a href="https://github.com/fswd-fswd/LifeOperator/issues/new/choose">Interdisciplinary Idea / Critique Issue</a>, direct email to <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>, or independent out-of-tree <code>.lo</code> packages and crates.
+      </p>
+
+      <h2 id="lineage">6. Historical Lineage and Prior Systems</h2>
+      <p>
+        LifeOperator builds on decades of foundational systems and biological research (detailed further in <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/related_work.md"><code>docs/related_work.md</code></a>):
       </p>
       <ul>
         <li>
-          <strong>Smalltalk-80 and Self</strong> (<a href="https://archive.esug.org/HistoricalDocuments/Smalltalk80/DesignPrinciples/DesignPrinciples.html">Ingalls, 1981</a>; <a href="https://bibliography.selflanguage.org/self-power.html">Ungar &amp; Smith, 1987</a>) built live image-based programming systems in which running objects, tools, and compilers coexist inside one inspectable, modifiable environment.
+          <strong>MIT Lisp Machine &amp; ETH Project Oberon</strong> (<a href="https://dspace.mit.edu/entities/publication/c6d82ef4-939b-43d6-afb4-ba562a28417a">LISP Machine Memo 444, 1977</a>; <a href="https://dspace.mit.edu/entities/publication/90b5d708-79c5-470c-b42e-596f7ae32485">CADR Memo 528, 1979</a>; <a href="https://people.inf.ethz.ch/wirth/ProjectOberon/">Project Oberon, 2013</a>): Designed unified machines spanning language representation, storage, compiler, OS, and processor hardware compact enough to inspect across every layer.
         </li>
         <li>
-          <strong>Project Oberon</strong> (<a href="https://people.inf.ethz.ch/wirth/ProjectOberon/">Wirth &amp; Gutknecht, 2013</a>) showed that an entire operating system, compiler, and processor design can remain compact enough to understand end to end.
+          <strong>Smalltalk-80 &amp; Self</strong> (<a href="https://archive.esug.org/HistoricalDocuments/Smalltalk80/DesignPrinciples/DesignPrinciples.html">Ingalls, 1981</a>; <a href="https://bibliography.selflanguage.org/self-power.html">Ungar &amp; Smith, 1987</a>): Created live object and prototype environments where running objects and development tools coexist inside one inspectable, modifiable workspace.
         </li>
         <li>
-          <strong>EROS and Theseus</strong> (<a href="https://sites.cs.ucsb.edu/~chris/teaching/cs290/doc/eros-sosp99.pdf">Shapiro et al., SOSP 1999</a>; <a href="https://www.usenix.org/conference/osdi20/presentation/boos">Boos et al., OSDI 2020</a>): EROS provided fast capability-enforced isolation with persistent single-level checkpoints; Theseus decomposed an OS into Rust cells with compiler-checked boundaries to support safe live component replacement.
+          <strong>EROS, Theseus &amp; M³</strong> (<a href="https://sites.cs.ucsb.edu/~chris/teaching/cs290/doc/eros-sosp99.pdf">Shapiro et al., SOSP 1999</a>; <a href="https://www.usenix.org/conference/osdi20/presentation/boos">Boos et al., OSDI 2020</a>; <a href="https://github.com/Barkhausen-Institut/M3">Asmussen et al., ASPLOS 2016</a>): Demonstrated capability-protected persistent single-level storage, compiler-checked live evolution of OS components in Rust, and hardware-enforced microkernel communication across heterogeneous cores.
         </li>
         <li>
-          <strong>Speculator and TxOS</strong> (Nightingale et al., SOSP 2005; Porter et al., SOSP 2009) introduced kernel-level speculation and transactional system calls that roll back internal state cleanly before committing external outputs.
+          <strong>Chandy–Lamport Snapshots, Speculator &amp; TxOS</strong> (<a href="https://lamport.azurewebsites.net/pubs/chandy.pdf">Chandy &amp; Lamport, 1985</a>; Nightingale et al., SOSP 2005; Porter et al., SOSP 2009): Formulated consistent distributed state cuts across message channels and kernel-level speculative transactions that roll back internal state cleanly before releasing external outputs.
         </li>
         <li>
-          <strong>Adapton</strong> (<a href="https://matthewhammer.org/adapton/">Hammer et al., PLDI 2014</a>) designed composable, demand-driven incremental dependency graphs that update only affected computations when inputs change.
+          <strong>Monsoon, HVM2 &amp; Adapton</strong> (<a href="https://people.eecs.berkeley.edu/~kubitron/cs252/handouts/papers/p398-papadopoulos.pdf">Papadopoulos &amp; Culler, ISCA 1990</a>; <a href="https://github.com/HigherOrderCO/HVM2">HVM2</a>; <a href="https://matthewhammer.org/adapton/">Hammer et al., PLDI 2014</a>): Implemented token-triggered dataflow execution, parallel interaction-net reduction, and composable demand-driven incremental computation graphs.
         </li>
         <li>
-          <strong>POEtic, Cell Matrix, and Stringmol</strong> (<a href="https://web.cecs.pdx.edu/~mperkows/CAPSTONES/Poetic/AAthoma04poetic.pdf">Thoma et al., 2004</a>; <a href="https://songlinesystems.com/cm-hardware.html">Cell Matrix</a>; <a href="https://eprints.whiterose.ac.uk/id/eprint/117175/1/01_06_2017_Semantic_c.pdf">Clark et al., 2017</a>) investigated reconfigurable cellular hardware fabrics and artificial chemistries supporting online reorganization and constructor evolution.
+          <strong>BLOB, Cell Matrix, POEtic, Coyote &amp; Stringmol</strong> (<a href="https://blob.lisn.upsaclay.fr/publication/2004-model-blob-machine.pdf">Gruau et al., 2004</a>; <a href="https://songlinesystems.com/cm-hardware.html">Cell Matrix</a>; <a href="https://web.cecs.pdx.edu/~mperkows/CAPSTONES/Poetic/AAthoma04poetic.pdf">Thoma et al., 2004</a>; <a href="https://github.com/fpgasystems/Coyote">Coyote</a>; <a href="https://eprints.whiterose.ac.uk/id/eprint/117175/1/01_06_2017_Semantic_c.pdf">Clark et al., 2017</a>): Explored self-reconfiguring cellular hardware fabrics, virtualized FPGA shells, and artificial chemistries in which constructor architectures emerge inside the medium.
         </li>
         <li>
-          <strong>Biological and neuroscience precedents</strong> (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC219507/">Beisson &amp; Sonneborn, PNAS 1965</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1876433/">Gerhart &amp; Kirschner, PNAS 2007</a>; Kawai et al., <em>Neuron</em> 2015) established structural inheritance of cortical patterns in <em>Paramecium</em>, the theory of facilitated variation across conserved core processes, and motor-cortex disengagement once subcortical pathways consolidate a timed skill.
+          <strong>Biological &amp; Neuroscience Foundations</strong> (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC219507/">Beisson &amp; Sonneborn, PNAS 1965</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1876433/">Gerhart &amp; Kirschner, PNAS 2007</a>; Kawai et al., <em>Neuron</em> 2015): Documented structural inheritance of cortical geometry in <em>Paramecium</em>, the theory of facilitated variation across conserved core processes, and cortical disengagement after subcortical skill consolidation.
         </li>
       </ul>
 
-      <h2>5. Collaboration and running locally</h2>
-      <p>
-        Feedback from biology, neuroscience, control theory, machine learning, programming languages, and systems engineering is welcome without opening Rust Pull Requests. You can post critiques in GitHub Discussions, send notes to <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>, test your own <code>.lo</code> scripts, or try the 1-bit clock puzzle in an independent crate.
-      </p>
-
-      <details>
-        <summary>Running locally and benchmark verification summary</summary>
-        <pre class="code-block">cargo test --workspace
+      <details class="appendix">
+        <summary>
+          <span>Technical Appendix: Local CLI Verification &amp; 64-Seed Prototype Summary</span>
+          <span style="font-family:var(--mono); font-size:0.78rem; color:var(--teal);">Expand ↓</span>
+        </summary>
+        <div style="margin-top:16px;">
+          <p style="font-size:0.92rem; color:var(--muted); margin-bottom:10px;">
+            Requires Rust stable (<code>1.78+</code>). Core crates depend solely on <code>serde</code> and <code>serde_json</code>. Walkthrough: <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/quickstart_first_lo_program.md">15-Minute Hands-On Guide</a>.
+          </p>
+          <div class="code-box" style="margin-bottom:16px;">
+            <pre>cargo test --workspace
 cargo run --release -p lo-cli -- run packages/facilitated_two_day
 cargo run --release -p lo-cli -- freeze packages/facilitated_two_day J_SHARED --out target/frozen_j_shared.lo
 cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces</pre>
-        <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span id="rep-title" style="font-size:0.86rem; color:var(--muted);">Summary across seeds 0–63</span>
-          <label style="font-size:0.82rem; color:var(--accent); cursor:pointer;">
-            Load custom bench JSON
-            <input type="file" id="json-in" accept=".json" style="display:none;" />
-          </label>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <strong style="font-size:0.88rem; color:var(--ink);" id="rep-heading">Verified Prototype Summary (Seeds 0–63)</strong>
+            <label style="font-family:var(--mono); font-size:0.75rem; color:var(--teal); cursor:pointer; border:1px solid var(--rule-strong); padding:3px 10px; border-radius:5px; background:var(--paper);">
+              Load bench JSON
+              <input type="file" id="json-file" accept=".json" style="display:none;" />
+            </label>
+          </div>
+
+          <table class="mod-table">
+            <thead>
+              <tr>
+                <th>Check</th>
+                <th>Prototype Measurement</th>
+                <th>Comparison / Boundary</th>
+              </tr>
+            </thead>
+            <tbody id="rep-tbody"></tbody>
+          </table>
         </div>
-        <table>
-          <thead>
-            <tr><th>Item</th><th>Observed</th><th>Baseline / boundary</th></tr>
-          </thead>
-          <tbody id="rep-body"></tbody>
-        </table>
       </details>
     </div>
-  </main>
+  </article>
 
   <footer>
-    LifeOperator · Gehua Weng, Tang Lab, Westlake University ·
-    <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a> · MIT / Apache-2.0
+    <div style="border-top:1px solid var(--rule); padding-top:22px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div>
+        <strong>LifeOperator</strong> · Gehua Weng, Tang Lab, Westlake University ·
+        <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>
+      </div>
+      <div>
+        MIT / Apache-2.0 ·
+        <a href="https://github.com/fswd-fswd/LifeOperator">GitHub Repository</a>
+      </div>
+    </div>
   </footer>
 
   <script>
     let curStep = 0;
-    let dropFrozen = false;
+    let removed = false;
 
-    const STEP_TEXT = [
+    const DEMO_STEPS = [
       {
-        prose: `<p>Before any caller fails, nothing is added between <code>SharedOrgan</code> and the callers: zero probes are issued and zero state cells are allocated.</p>`,
-        code: `unit SharedOrgan (owner = owner_b) {
+        file: "packages/facilitated_two_day/02_shared_organ.lo",
+        prose: `
+          <p>On the left, Owner B's shared resource cycles through <em>Busy</em>, <em>Cold</em>, and <em>Ready</em>, protected by an explicit rule that active owner work must never be overwritten. Its passive status cell always reads <code>"ONLINE"</code>.</p>
+          <p>When no caller has failed yet, nothing is constructed in the middle space: <code>0</code> test pulses are emitted and <code>0</code> extra cells are allocated.</p>
+        `,
+        code: `<span class="c-dim">// Conserved unit with private internal state and an explicit safety rule</span>
+unit SharedOrgan (owner = owner_b) {
   private cell b_owner_reserved : Int  = 0
-  cell b_public_status          : Text = "ONLINE"   // stays constant
+  cell b_public_status          : Text = "ONLINE"   <span class="c-dim">// passive label stays constant</span>
   cell b_clobber_count          : Int  = 0
-  promise owner_b_no_clobber { b_clobber_count == 0 }
+
+  <span class="c-em">promise owner_b_no_clobber { b_clobber_count == 0 }</span>
 }`
       },
       {
-        prose: `<p>After Day 1 fails on an unready slot, the runtime tests allowed probes inside an isolated simulation copy. It builds a binary free/busy check while keeping the full three-way echo accessible in <code>raw_echo_tap</code>.</p>`,
-        code: `unit J_SHARED_grown_unit {
-  cell J_SHARED__raw_echo_tap           : Text = "ECHO_COLD"
-  cell J_SHARED__safe_window_sense_cell : Int  = 1
+        file: "Exported .lo view after Day 1",
+        prose: `
+          <p>Day 1 tries to use the resource, fails on an unready window, and triggers a construction pass. Inside an isolated rehearsal copy, the runtime tests candidate actions without touching live Owner B.</p>
+          <p>It discovers that a small pulse returns a three-way echo. While giving Day 1 its simple binary <em>"is it free?"</em> check, the grown unit preserves the full three-way echo in <code>J_SHARED__raw_echo_tap</code>.</p>
+        `,
+        code: `<span class="c-dim">// Grown inside an isolated rehearsal copy after Day-1 failure:</span>
+unit J_SHARED_grown_unit {
+  <span class="c-em">cell J_SHARED__raw_echo_tap           : Text = "ECHO_COLD"</span>  <span class="c-dim">// 3-way echo preserved</span>
+  cell J_SHARED__safe_window_sense_cell : Int  = 1            <span class="c-dim">// 1 = free, 0 = busy</span>
 
   observe safe_window_sense active_probe(
     probe = micro_ping, echo = b_echo_bus,
@@ -510,228 +894,273 @@ cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces</p
 }`
       },
       {
-        prose: `<p>Day 2 needs to distinguish <em>Ready</em> from <em>Cold</em>. Reusing <code>raw_echo_tap</code> completes calibration in <code>12–16</code> simulated tries across seeds <code>0–63</code> (versus <code>22–30</code> tries starting from scratch) while Day 1 keeps running unchanged.</p>`,
-        code: `  observe exapt_opportunistic_direct_commit_sense tap_exapt(
-    upstream = safe_window_sense,
-    tap      = J_SHARED__raw_echo_tap,
-    positive = ["ECHO_PRIMED"],
-    out      = J_SHARED__exapt_opportunistic_direct_commit_cell
-  )`
+        file: "Exported .lo view after Day 2",
+        prose: `
+          <p>On Day 2, a second program arrives needing <em>Ready</em> windows only — a distinction Day 1's binary output merged away. Because the raw three-way echo is still alive in <code>raw_echo_tap</code>, Day 2 branches directly off it and finishes calibration in <strong>12–16 simulated tries</strong> across seeds <code>0–63</code> (versus <strong>22–30 tries</strong> starting the exact same builder from zero).</p>
+        `,
+        code: `<span class="c-dim">// Day 2 branches directly off Day 1's preserved intermediate echo:</span>
+  <span class="c-em">observe exapt_opportunistic_direct_commit_sense tap_exapt(</span>
+    <span class="c-em">upstream = safe_window_sense,</span>
+    <span class="c-em">tap      = J_SHARED__raw_echo_tap,</span>
+    <span class="c-em">positive = ["ECHO_PRIMED"],</span>
+    <span class="c-em">out      = J_SHARED__exapt_opportunistic_direct_commit_cell</span>
+  <span class="c-em">)</span>`
       }
     ];
 
-    function renderFig1() {
-      const svg = document.getElementById("fig1-svg");
+    function drawDemoSvg() {
+      const svg = document.getElementById("demo-svg");
       const s = curStep;
-      const dropped = (s === 3 && dropFrozen);
+      const drop = (s === 3 && removed);
 
-      const midStroke = dropped ? "#9e4320" : (s === 0 ? "#b8bec8" : "#20558a");
-      const midFill = dropped ? "#fffaf7" : (s === 0 ? "#fafafa" : "#f7f9fc");
-      const midDash = (s === 0 || dropped) ? 'stroke-dasharray="4,3"' : "";
+      const midBorder = drop ? "#D49B82" : (s === 0 ? "#D8D2C5" : "#8ABBB1");
+      const midFill = drop ? "#FDF7F3" : (s === 0 ? "#F8F6F0" : "#F1F8F6");
+      const midDash = (s === 0 || drop) ? 'stroke-dasharray="5,4"' : "";
 
-      let midHtml = "";
+      let midInner = "";
       if (s === 0) {
-        midHtml = `
-          <text x="400" y="122" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#5d6470">Nothing constructed yet</text>
-          <text x="400" y="140" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#7c8390">0 probes · 0 cells</text>
+        midInner = `
+          <text x="430" y="138" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#616B78">Nothing built yet</text>
+          <text x="430" y="159" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#858D9C">0 test pulses · 0 extra state</text>
         `;
       } else if (s === 1) {
-        midHtml = `
-          <rect x="292" y="64" width="216" height="48" rx="2" fill="#ffffff" stroke="#20558a" stroke-width="1.2"/>
-          <text x="304" y="84" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="#14171c">raw_echo_tap</text>
-          <text x="304" y="100" font-family="sans-serif" font-size="11" fill="#5d6470">Busy | Cold | Ready</text>
-          <path d="M 314 112 L 314 148 L 332 148" fill="none" stroke="#20558a" stroke-width="1.2"/>
-          <rect x="332" y="130" width="176" height="40" rx="2" fill="#edf3f9" stroke="#20558a" stroke-width="1.1"/>
-          <text x="344" y="148" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#14171c">free? (0 or 1)</text>
-          <text x="344" y="162" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#5d6470">merges Cold + Ready</text>
+        midInner = `
+          <rect x="310" y="78" width="240" height="58" rx="7" fill="#FFFFFF" stroke="#165B56" stroke-width="1.3"/>
+          <circle cx="326" cy="100" r="4" fill="#165B56"/>
+          <text x="338" y="104" font-family="sans-serif" font-size="12" font-weight="600" fill="#192129">Preserved 3-Way Echo Tap</text>
+          <text x="338" y="123" font-family="monospace" font-size="10.5" fill="#4D6662">Busy | Cold | Ready</text>
+
+          <path d="M 430 136 L 430 166" fill="none" stroke="#165B56" stroke-width="1.4"/>
+          <rect x="310" y="166" width="240" height="44" rx="7" fill="#EAF3F1" stroke="#9AC4BC" stroke-width="1.1"/>
+          <text x="430" y="193" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="600" fill="#144540">Yes / No ("Is it free?")</text>
         `;
       } else if (s === 2) {
-        midHtml = `
-          <rect x="292" y="54" width="216" height="44" rx="2" fill="#ffffff" stroke="#20558a" stroke-width="1.2"/>
-          <text x="304" y="73" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="#14171c">raw_echo_tap</text>
-          <text x="304" y="89" font-family="sans-serif" font-size="10.8" fill="#5d6470">Busy | Cold | Ready</text>
-          <path d="M 314 98 L 314 128 L 332 128" fill="none" stroke="#99b0c7" stroke-width="1.1"/>
-          <rect x="332" y="110" width="176" height="34" rx="2" fill="#ffffff" stroke="#b8bec8" stroke-width="1"/>
-          <text x="344" y="131" font-family="sans-serif" font-size="11" fill="#5d6470">Day 1: free? (Cold + Ready)</text>
-          <path d="M 314 128 L 314 180 L 332 180" fill="none" stroke="#20558a" stroke-width="1.4"/>
-          <rect x="332" y="156" width="176" height="46" rx="2" fill="#edf3f9" stroke="#20558a" stroke-width="1.3"/>
-          <text x="344" y="175" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#123a61">Day 2: Ready-only</text>
-          <text x="344" y="191" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#20558a">12-16 vs 22-30 cold</text>
+        midInner = `
+          <rect x="310" y="64" width="240" height="52" rx="7" fill="#FFFFFF" stroke="#165B56" stroke-width="1.3"/>
+          <circle cx="326" cy="84" r="4" fill="#165B56"/>
+          <text x="338" y="88" font-family="sans-serif" font-size="12" font-weight="600" fill="#192129">Preserved 3-Way Echo Tap</text>
+          <text x="338" y="105" font-family="monospace" font-size="10.5" fill="#4D6662">Busy | Cold | Ready</text>
+
+          <circle cx="326" cy="116" r="3" fill="#165B56"/>
+          <path d="M 326 116 L 326 148 L 344 148" fill="none" stroke="#8ABBB1" stroke-width="1.3"/>
+          <rect x="344" y="130" width="206" height="36" rx="6" fill="#F6FAF8" stroke="#BDD8D2"/>
+          <text x="447" y="152" text-anchor="middle" font-family="sans-serif" font-size="11.3" fill="#4E635F">Day 1: Free (Cold + Ready)</text>
+
+          <path d="M 326 116 L 326 203 L 344 203" fill="none" stroke="#165B56" stroke-width="1.6"/>
+          <rect x="344" y="178" width="206" height="50" rx="7" fill="#EAF3F1" stroke="#165B56" stroke-width="1.4"/>
+          <text x="447" y="199" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#144540">Ready-Only Filter</text>
+          <text x="447" y="216" text-anchor="middle" font-family="monospace" font-size="10.2" fill="#165B56">12–16 tries (vs 22–30 cold)</text>
         `;
-      } else if (s === 3 && !dropped) {
-        midHtml = `
-          <rect x="294" y="68" width="212" height="114" rx="2" fill="#ffffff" stroke="#20558a" stroke-width="1.3"/>
-          <text x="400" y="96" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#14171c">frozen_j_shared.lo</text>
-          <text x="400" y="114" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.2" fill="#5d6470">constructors disabled</text>
-          <line x1="316" y1="128" x2="484" y2="128" stroke="#e2e4e8"/>
-          <text x="400" y="148" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#20558a">Intercepts Cold slot (NONE)</text>
-          <text x="400" y="166" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5d6470">Commits on Ready</text>
+      } else if (s === 3 && !drop) {
+        midInner = `
+          <rect x="308" y="76" width="244" height="132" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.5"/>
+          <text x="430" y="104" text-anchor="middle" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#144540">Exported .lo Component</text>
+          <text x="430" y="124" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#616B78">0 builders running</text>
+          <line x1="328" y1="138" x2="532" y2="138" stroke="#E5ECEA"/>
+          <text x="430" y="160" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#165B56">Intercepts Cold call ("NONE")</text>
+          <text x="430" y="180" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#4A5260">Commits cleanly on Ready</text>
         `;
       } else {
-        midHtml = `
-          <text x="400" y="108" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#7c3215">frozen_j_shared.lo removed</text>
-          <text x="400" y="128" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#6b4436">Call reaches unprimed device directly</text>
-          <text x="400" y="152" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" fill="#9e4320">device writes "COLD_MISS"</text>
+        midInner = `
+          <rect x="308" y="76" width="244" height="132" rx="8" fill="none" stroke="#D9A38C" stroke-width="1.2" stroke-dasharray="4,4"/>
+          <text x="430" y="114" text-anchor="middle" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#823918">Exported .lo Removed</text>
+          <text x="430" y="136" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#7D5A4D">Call goes straight to raw resource</text>
+          <rect x="332" y="154" width="196" height="34" rx="6" fill="#FCEAE2" stroke="#D89274"/>
+          <text x="430" y="175" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#9C4A22">Records "COLD_MISS"</text>
         `;
       }
 
       let wires = "";
       if (s === 0) {
-        wires = `<line x1="216" y1="130" x2="270" y2="130" stroke="#dcdfe4" stroke-dasharray="4,3"/>`;
+        wires = `
+          <path d="M 236 144 L 288 144" fill="none" stroke="#CBC4B4" stroke-width="1.3" stroke-dasharray="4,4"/>
+          <path d="M 572 96 C 598 96, 598 84, 624 84" fill="none" stroke="#CBC4B4" stroke-width="1.3" stroke-dasharray="4,4"/>
+        `;
       } else if (s === 1) {
         wires = `
-          <path d="M 216 146 C 246 146, 246 88, 288 88" fill="none" stroke="#20558a" stroke-width="1.3" marker-end="url(#a-b)"/>
-          <path d="M 508 150 C 546 150, 546 72, 580 72" fill="none" stroke="#20558a" stroke-width="1.3" marker-end="url(#a-b)"/>
+          <path d="M 288 96 C 262 96, 262 126, 238 126" fill="none" stroke="#5D6675" stroke-width="1.3" marker-end="url(#mk-i)"/>
+          <path d="M 236 174 C 264 174, 264 114, 308 114" fill="none" stroke="#165B56" stroke-width="1.5" marker-end="url(#mk-t)"/>
+          <path d="M 550 188 C 588 188, 588 84, 622 84" fill="none" stroke="#165B56" stroke-width="1.5" marker-end="url(#mk-t)"/>
         `;
       } else if (s === 2) {
         wires = `
-          <path d="M 216 146 C 246 146, 246 76, 288 76" fill="none" stroke="#20558a" stroke-width="1.3" marker-end="url(#a-b)"/>
-          <path d="M 508 127 C 544 127, 544 72, 580 72" fill="none" stroke="#99b0c7" stroke-width="1.1" marker-end="url(#a-b)"/>
-          <path d="M 508 179 C 544 179, 544 132, 580 132" fill="none" stroke="#20558a" stroke-width="1.4" marker-end="url(#a-b)"/>
+          <path d="M 236 174 C 266 174, 266 90, 308 90" fill="none" stroke="#165B56" stroke-width="1.5" marker-end="url(#mk-t)"/>
+          <path d="M 550 148 C 586 148, 586 84, 622 84" fill="none" stroke="#8ABBB1" stroke-width="1.3" marker-end="url(#mk-t)"/>
+          <path d="M 550 203 C 588 203, 588 152, 622 152" fill="none" stroke="#165B56" stroke-width="1.7" marker-end="url(#mk-t)"/>
         `;
-      } else if (s === 3 && !dropped) {
+      } else if (s === 3 && !drop) {
         wires = `
-          <path d="M 216 140 L 290 140" fill="none" stroke="#20558a" stroke-width="1.3" marker-end="url(#a-b)"/>
-          <path d="M 584 192 C 544 192, 544 140, 510 140" fill="none" stroke="#20558a" stroke-width="1.4" marker-end="url(#a-b)"/>
+          <path d="M 236 160 L 306 160" fill="none" stroke="#165B56" stroke-width="1.5" marker-end="url(#mk-t)"/>
+          <path d="M 624 220 C 590 220, 586 160, 554 160" fill="none" stroke="#165B56" stroke-width="1.7" marker-end="url(#mk-t)"/>
         `;
       } else {
-        wires = `<path d="M 584 192 C 470 226, 330 226, 218 154" fill="none" stroke="#9e4320" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#a-r)"/>`;
+        wires = `
+          <path d="M 624 220 C 510 256, 345 256, 238 182" fill="none" stroke="#9C4A22" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#mk-o)"/>
+        `;
       }
+
+      const t1On = (s === 1 || s === 2);
+      const t2On = (s === 2);
+      const t3On = (s === 3);
 
       svg.innerHTML = `
         <defs>
-          <marker id="a-b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M 1 1.5 L 7 4 L 1 6.5" fill="none" stroke="#20558a" stroke-width="1.3"/>
+          <marker id="mk-i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="#5D6675" stroke-width="1.5" stroke-linecap="round"/>
           </marker>
-          <marker id="a-r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M 1 1.5 L 7 4 L 1 6.5" fill="none" stroke="#9e4320" stroke-width="1.3"/>
+          <marker id="mk-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="#165B56" stroke-width="1.6" stroke-linecap="round"/>
+          </marker>
+          <marker id="mk-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="#9C4A22" stroke-width="1.6" stroke-linecap="round"/>
           </marker>
         </defs>
 
-        <text x="20" y="24" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#5d6470">SHARED DEVICE</text>
-        <text x="400" y="24" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="${dropped ? '#9e4320' : '#20558a'}">BOUNDARY STRUCTURE</text>
-        <text x="584" y="24" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#5d6470">CALLERS</text>
+        <text x="28" y="30" font-family="monospace" font-size="10.2" font-weight="600" letter-spacing="0.8" fill="#616B78">SHARED RESOURCE (OWNER B)</text>
+        <text x="430" y="30" text-anchor="middle" font-family="monospace" font-size="10.2" font-weight="600" letter-spacing="0.8" fill="${drop ? '#9C4A22' : '#165B56'}">BOUNDARY STRUCTURE (MODULES 2 &amp; 4)</text>
+        <text x="624" y="30" font-family="monospace" font-size="10.2" font-weight="600" letter-spacing="0.8" fill="#616B78">INDEPENDENT PROGRAMS</text>
 
-        <rect x="20" y="36" width="196" height="184" rx="2" fill="#fafafa" stroke="#2c3038" stroke-width="1.1"/>
-        <text x="34" y="59" font-family="sans-serif" font-size="12.5" font-weight="600" fill="#14171c">SharedOrgan</text>
-        <text x="34" y="76" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#5d6470">status: "ONLINE"</text>
-        <line x1="34" y1="88" x2="202" y2="88" stroke="#e2e4e8"/>
-        <text x="40" y="109" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#2c3038">1. Busy  (reserved)</text>
-        <text x="40" y="129" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="${dropped ? '#9e4320' : '#2c3038'}" font-weight="${dropped ? '700' : '400'}">2. Cold  (unprimed)</text>
-        <text x="40" y="149" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#20558a">3. Ready (primed)</text>
-        <line x1="34" y1="168" x2="202" y2="168" stroke="#e2e4e8"/>
-        <text x="34" y="187" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#5d6470">b_clobber_count == 0</text>
-        <text x="34" y="203" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#5d6470">b_slot_in (public clock)</text>
+        <rect x="28" y="44" width="208" height="214" rx="9" fill="#FFFFFF" stroke="#D5CFC2" stroke-width="1.2"/>
+        <text x="44" y="70" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#192129">Shared Resource</text>
+        <text x="44" y="88" font-family="sans-serif" font-size="11" fill="#616B78">Passive label: <tspan font-family="monospace">"ONLINE"</tspan></text>
+        <line x1="44" y1="102" x2="220" y2="102" stroke="#ECE8DF"/>
 
-        <rect x="270" y="36" width="260" height="184" rx="2" fill="${midFill}" stroke="${midStroke}" stroke-width="1.2" ${midDash}/>
-        ${midHtml}
+        <rect x="44" y="114" width="176" height="28" rx="5" fill="#FAF0EF" stroke="#E5C8C5"/>
+        <circle cx="58" cy="128" r="3.5" fill="#B54B43"/>
+        <text x="70" y="132" font-family="sans-serif" font-size="11.5" fill="#5A2723"><tspan font-weight="600">Busy</tspan> · owner reserved</text>
 
-        <g opacity="${s === 1 || s === 2 || s === 0 ? '1' : '0.45'}">
-          <rect x="584" y="46" width="196" height="48" rx="2" fill="#ffffff" stroke="${s === 1 ? '#20558a' : '#b8bec8'}" stroke-width="1.1"/>
-          <text x="596" y="66" font-family="sans-serif" font-size="12" font-weight="600" fill="#14171c">Day 1 worker</text>
-          <text x="596" y="83" font-family="sans-serif" font-size="11" fill="#5d6470">needs free vs busy</text>
+        <rect x="44" y="150" width="176" height="28" rx="5" fill="#FBF5E8" stroke="${drop ? '#9C4A22' : '#E6D4B3'}" stroke-width="${drop ? '1.6' : '1'}"/>
+        <circle cx="58" cy="164" r="3.5" fill="#AD731E"/>
+        <text x="70" y="168" font-family="sans-serif" font-size="11.5" fill="#5C4014"><tspan font-weight="600">Cold</tspan> · free, unprimed</text>
+
+        <rect x="44" y="186" width="176" height="28" rx="5" fill="#EAF4F1" stroke="#BCDAD2"/>
+        <circle cx="58" cy="200" r="3.5" fill="#165B56"/>
+        <text x="70" y="204" font-family="sans-serif" font-size="11.5" fill="#154641"><tspan font-weight="600">Ready</tspan> · free &amp; primed</text>
+
+        <text x="44" y="240" font-family="monospace" font-size="10" fill="#616B78">Invariant: 0 owner clobbers</text>
+
+        <rect x="288" y="44" width="284" height="214" rx="10" fill="${midFill}" stroke="${midBorder}" stroke-width="1.3" ${midDash}/>
+        ${midInner}
+
+        <g opacity="${t1On || s === 0 ? '1' : '0.45'}">
+          <rect x="624" y="54" width="208" height="58" rx="8" fill="#FFFFFF" stroke="${t1On ? '#165B56' : '#D5CFC2'}" stroke-width="${t1On ? '1.4' : '1.1'}"/>
+          <text x="640" y="77" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#192129">Day-1 Program</text>
+          <text x="640" y="96" font-family="sans-serif" font-size="11" fill="#616B78">Asks only: "Is it free?"</text>
         </g>
 
-        <g opacity="${s === 2 ? '1' : '0.45'}">
-          <rect x="584" y="106" width="196" height="48" rx="2" fill="#ffffff" stroke="${s === 2 ? '#20558a' : '#b8bec8'}" stroke-width="1.1"/>
-          <text x="596" y="126" font-family="sans-serif" font-size="12" font-weight="600" fill="#14171c">Day 2 fast router</text>
-          <text x="596" y="143" font-family="sans-serif" font-size="11" fill="#5d6470">needs Ready, skips Cold</text>
+        <g opacity="${t2On ? '1' : '0.42'}">
+          <rect x="624" y="124" width="208" height="58" rx="8" fill="#FFFFFF" stroke="${t2On ? '#165B56' : '#D5CFC2'}" stroke-width="${t2On ? '1.5' : '1.1'}"/>
+          <text x="640" y="147" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#192129">Day-2 Program</text>
+          <text x="640" y="166" font-family="sans-serif" font-size="11" fill="#616B78">Needs "Ready", not "Cold"</text>
         </g>
 
-        <g opacity="${s === 3 ? '1' : '0.45'}">
-          <rect x="584" y="166" width="196" height="50" rx="2" fill="#ffffff" stroke="${s === 3 ? (dropped ? '#9e4320' : '#20558a') : '#b8bec8'}" stroke-width="1.2"/>
-          <text x="596" y="186" font-family="sans-serif" font-size="12" font-weight="600" fill="#14171c">Day 3 follower</text>
-          <text x="596" y="203" font-family="ui-monospace, Menlo, monospace" font-size="10.2" fill="${dropped ? '#9e4320' : '#5d6470'}">${s === 3 ? (dropped ? 'hits COLD_MISS' : 'shielded (NONE)') : 'independent caller'}</text>
+        <g opacity="${t3On ? '1' : '0.42'}">
+          <rect x="624" y="194" width="208" height="60" rx="8" fill="#FFFFFF" stroke="${t3On ? (drop ? '#9C4A22' : '#165B56') : '#D5CFC2'}" stroke-width="${t3On ? '1.6' : '1.1'}"/>
+          <text x="640" y="217" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#192129">Day-3 Caller</text>
+          <text x="640" y="236" font-family="sans-serif" font-size="11" fill="${drop ? '#9C4A22' : '#4A5260'}">${t3On ? (drop ? 'Hits cold device → COLD_MISS' : 'Uses exported .lo by name') : 'Written independently later'}</text>
         </g>
 
         ${wires}
       `;
     }
 
-    function updateStage() {
-      document.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", i === curStep));
-      document.getElementById("ablation-ctrl").classList.toggle("visible", curStep === 3);
-      document.getElementById("btn-keep").className = "ab-link" + (!dropFrozen ? " sel-on" : "");
-      document.getElementById("btn-drop").className = "ab-link" + (dropFrozen ? " sel-off" : "");
+    function updateDemo() {
+      document.querySelectorAll(".step-btn").forEach((b, i) => b.classList.toggle("active", i === curStep));
+      document.getElementById("ab-bar").classList.toggle("visible", curStep === 3);
+      document.getElementById("btn-keep").className = "ab-btn" + (!removed ? " on-keep" : "");
+      document.getElementById("btn-drop").className = "ab-btn" + (removed ? " on-drop" : "");
 
       if (curStep < 3) {
-        document.getElementById("step-prose").innerHTML = STEP_TEXT[curStep].prose;
-        document.getElementById("step-code").textContent = STEP_TEXT[curStep].code;
-      } else if (!dropFrozen) {
-        document.getElementById("step-prose").innerHTML =
-          `<p>With <code>frozen_j_shared.lo</code> mounted in a fresh session (constructors disabled), an independent caller on a <em>Cold</em> slot is intercepted before reaching the device (<code>b_day2_witness == "NONE"</code>).</p>`;
-        document.getElementById("step-code").textContent =
-`session run_frozen_without_constructors {
-  mount "frozen_j_shared.lo"
-  invoke_follow "guest_reader_order_done" by guest_reader arg = "COLD"
-  assert_cell_eq(b_day2_witness, "NONE")   // passes
-}`;
+        const st = DEMO_STEPS[curStep];
+        document.getElementById("demo-file").textContent = st.file;
+        document.getElementById("demo-prose").innerHTML = st.prose;
+        document.getElementById("demo-code").innerHTML = st.code;
       } else {
-        document.getElementById("step-prose").innerHTML =
-          `<p>Removing that single <code>mount</code> line causes the identical call to hit the unprimed device directly, recording <code>"COLD_MISS"</code> and failing the check.</p>`;
-        document.getElementById("step-code").textContent =
-`session run_frozen_without_constructors {
-  // mount "frozen_j_shared.lo"  (removed)
+        document.getElementById("demo-file").textContent = "07_independent_follower.lo (all builders disabled)";
+        if (!removed) {
+          document.getElementById("demo-prose").innerHTML = `
+            <p>Exporting the grown structure writes ordinary <code>.lo</code> code. Mounted in a fresh session with zero builders running, an independently written 15-line caller (<code>07_independent_follower.lo</code>) invokes the capability by name: on a <em>Cold</em> window the exported piece intercepts the call cleanly (<code>b_day2_witness == "NONE"</code>), then commits on <em>Ready</em>.</p>
+          `;
+          document.getElementById("demo-code").innerHTML = `<span class="c-dim">// Fresh session with zero constructors active:</span>
+session run_frozen_without_constructors {
+  <span class="c-em">mount "frozen_j_shared.lo"</span>
   invoke_follow "guest_reader_order_done" by guest_reader arg = "COLD"
-  assert_cell_eq(b_day2_witness, "NONE")   // fails with "COLD_MISS"
+  <span class="c-em">assert_cell_eq(b_day2_witness, "NONE")</span>   <span class="c-dim">// passes: cold slot intercepted</span>
 }`;
+        } else {
+          document.getElementById("demo-prose").innerHTML = `
+            <p>Commenting out that single <code>mount</code> line while keeping everything else identical removes the exported intermediate piece: the call strikes the unprimed resource directly on the <em>Cold</em> window, recording <code>"COLD_MISS"</code> and failing the assertion.</p>
+          `;
+          document.getElementById("demo-code").innerHTML = `<span class="c-dim">// Identical session with the exported piece removed:</span>
+session run_frozen_without_constructors {
+  <span class="c-dim">// mount "frozen_j_shared.lo"   &lt;-- removed</span>
+  invoke_follow "guest_reader_order_done" by guest_reader arg = "COLD"
+  <span class="c-warn">assert_cell_eq(b_day2_witness, "NONE")   // fails: device records "COLD_MISS"</span>
+}`;
+        }
       }
-      renderFig1();
+      drawDemoSvg();
     }
 
-    document.querySelectorAll(".tab-btn").forEach(b => {
+    document.querySelectorAll(".step-btn").forEach(b => {
       b.addEventListener("click", () => {
         curStep = parseInt(b.dataset.step, 10);
-        updateStage();
+        updateDemo();
       });
     });
-    document.getElementById("btn-keep").addEventListener("click", () => { dropFrozen = false; updateStage(); });
-    document.getElementById("btn-drop").addEventListener("click", () => { dropFrozen = true; updateStage(); });
+    document.getElementById("btn-keep").addEventListener("click", () => { removed = false; updateDemo(); });
+    document.getElementById("btn-drop").addEventListener("click", () => { removed = true; updateDemo(); });
 
     const DEFAULT_ROWS = [
-      ["Quiet baseline", "0 probes, 0 cells when no call fails", "Host actuation quota cannot be raised by guest code"],
-      ["Owner safety rule", "0 overwrites on Owner B reserved slots", "Holds under swapped labels ('ECHO_BUSY' <-> 'ECHO_COLD')"],
-      ["Day 2 reuse (seeds 0-63)", "12-16 simulated tries via raw_echo_tap", "22-30 tries starting the same builder from scratch"],
-      ["1-bit memory cases", "Sensor edge: solved; Time-slot tick: refused", "Wired to public b_slot_in reaches 100% (open puzzle)"],
-      ["Exported .lo", "Independent caller shielded ('NONE' vs 'COLD_MISS')", "Tested in CI across Linux, Windows, macOS"]
+      ["Quiet baseline & quota", "0 pulses when untroubled; 0-budget call emits 0 pulses", "Host actuation cap cannot be raised by guest code"],
+      ["Owner B safety invariant", "0 overwrites on reserved owner slots", "Holds even under swapped labels ('ECHO_BUSY' <-> 'ECHO_COLD')"],
+      ["Day-2 echo reuse (seeds 0–63)", "12–16 simulated tries via preserved echo tap", "Same builder from scratch requires 22–30 tries"],
+      ["Two 1-bit memory tasks", "Sensor-transition flip: solved; Time-slot flip: refused", "1 bit wired to public slot pulse hits 100% (open puzzle)"],
+      ["Teacher detach & .lo export", "0 post-detach teacher calls; static .lo remount verified", "Tested in CI across Linux, Windows, and macOS"]
     ];
 
-    function fillTable(rep) {
-      const tbody = document.getElementById("rep-body");
+    function renderTable(rep) {
+      const tbody = document.getElementById("rep-tbody");
       if (!rep || !rep.flagship_v02_emergence) {
-        tbody.innerHTML = DEFAULT_ROWS.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+        tbody.innerHTML = DEFAULT_ROWS.map(r =>
+          `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td style="color:var(--muted);">${r[2]}</td></tr>`
+        ).join("");
         return;
       }
       const ver = rep.runtime_version || "0.3.2-alpha.1";
       const td = rep.flagship_v02_emergence.v03_two_day_facilitated_variation;
-      document.getElementById("ver-note").textContent = `v${ver} (early prototype)`;
-      document.getElementById("rep-title").textContent = `Local bench report (v${ver}, seed ${rep.seed})`;
+      document.getElementById("ver-pill").textContent = `v${ver}`;
+      document.getElementById("rep-heading").textContent =
+        `Loaded Local Bench Report (v${ver} · Seed ${rep.seed} · All Passed = ${rep.all_invariants_passed})`;
+
       const rows = [
-        ["Quiet baseline", `untroubled 0-probe = ${td.untroubled_zero_probes_verified}`, `unshared L0 = ${td.unshared_l0_probes_used} tries`],
-        ["Owner B safety", `${td.lifeop_l2_clobbers_on_shared} overwrites`, `open-loop baseline: ${td.astra_open_loop_clobbers_on_shared} overwrites`],
-        [`Day 2 reuse (seed ${rep.seed})`, `${td.regime_b_tap_exaptation_probes_used} tries (limit ${td.day2_tight_probe_budget})`, `cold-start on seed: ${td.regime_b_cold_start_actuations_required} tries`],
-        ["1-bit memory", `sensor edge: ${(td.regime_c_temporal_edge_toggle_cool_precision * 100).toFixed(1)}%`, `slot tick refused: ${td.regime_d_uncorrelated_honest_zero_shortcut}; public wire: ${(td.regime_d_slot_clocked_public_observer_yield * 100).toFixed(1)}%`],
-        ["Exported .lo & snapshot", `static remount = ${td.frozen_lo_static_remount_verified}`, `cold snapshot exact = ${td.mid_flight_cold_restore_bit_exact}`]
+        ["Quiet baseline", `Untroubled 0-pulse = ${td.untroubled_zero_probes_verified}`, `Unshared direct calibration = ${td.unshared_l0_probes_used} tries`],
+        ["Owner B safety rule", `${td.lifeop_l2_clobbers_on_shared} overwrites · ${(td.day1_free_window_yield * 100).toFixed(1)}% free-slot yield`, `Unprotected baseline caused ${td.astra_open_loop_clobbers_on_shared} overwrites`],
+        [`Day-2 echo reuse (seed ${rep.seed})`, `${td.regime_b_tap_exaptation_probes_used} tries (budget ${td.day2_tight_probe_budget})`, `Cold-start on this seed took ${td.regime_b_cold_start_actuations_required} tries (22–30 across seeds 0–63)`],
+        ["1-bit memory frontier", `Sensor-transition flip: ${(td.regime_c_temporal_edge_toggle_cool_precision * 100).toFixed(1)}%`, `Slot-rhythm flip refused = ${td.regime_d_uncorrelated_honest_zero_shortcut}; public slot wire = ${(td.regime_d_slot_clocked_public_observer_yield * 100).toFixed(1)}%`],
+        ["Exported .lo & snapshot", `Static .lo remount = ${td.frozen_lo_static_remount_verified}`, `Mid-flight cold snapshot exact = ${td.mid_flight_cold_restore_bit_exact}`]
       ];
-      tbody.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+      tbody.innerHTML = rows.map(r =>
+        `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td style="color:var(--muted);">${r[2]}</td></tr>`
+      ).join("");
     }
 
-    document.getElementById("json-in").addEventListener("change", ev => {
+    document.getElementById("json-file").addEventListener("change", ev => {
       const f = ev.target.files[0];
       if (!f) return;
       const r = new FileReader();
       r.onload = e => {
-        try { fillTable(JSON.parse(e.target.result)); }
+        try { renderTable(JSON.parse(e.target.result)); }
         catch (err) { alert("Invalid JSON: " + err); }
       };
       r.readAsText(f);
     });
 
-    updateStage();
-    fillTable(null);
+    updateDemo();
+    renderTable(null);
     fetch("./traces/full_suite_report.json")
       .then(r => r.ok ? r.json() : fetch("/traces/full_suite_report.json").then(r2 => r2.ok ? r2.json() : null))
-      .then(d => { if (d) fillTable(d); })
+      .then(d => { if (d) renderTable(d); })
       .catch(() => {});
   </script>
 </body>

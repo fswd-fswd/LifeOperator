@@ -1,26 +1,28 @@
-# Vision
+# VISION — Towards a Developmental Computing Substrate and Operating System
 
-LifeOperator studies how ideas from biological development can inform the design of programmable computers and runtime systems.
+LifeOperator starts from a question across biology and computer architecture: **how does nature construct adaptable living organisms atop one underlying substrate, and what would a programmable computer and operating system look like if built on those construction laws?**
 
-## 1. The problem
+## 1. Deconstructing the Gap
 
-Living organisms reuse existing structures when new needs arise. Solving an early problem often leaves behind intermediate pathways and signals that were richer than that first task required, giving later functions a lower-cost starting point while older functions keep working.
+Across evolution and individual development, living systems do not operate like pre-wired clockwork, nor do they route every routine reflex through a giant undifferentiated weight matrix. Existing working tissue helps interpret new inputs and participates in constructing the next layer of working tissue, while keeping older vital functions intact.
 
-In computing, programs rarely work that way. Traditional software gives speed, isolation, and readable source code, but its interfaces are fixed before execution. If an earlier component summarizes an interaction into a binary return value, later code that needs a finer distinction has to wait for a human to open the module and rewrite it. Statistical models and LLM agent loops adapt flexibly to novel inputs, yet invoking a large model on routine interactions does not automatically consolidate small, deterministic components that other programs can rely on.
+Stripping away today's two standard answers in computing exposes what is missing:
 
-The aim of this project is to understand what virtual machine abstractions and operating rules would bridge that gap: programs that execute deterministically by default, build small intermediate capabilities inside isolated simulation when existing interfaces fall short, and export what grew back into plain source code.
+1. **Why dense neural weights and eternal agent loops are not enough**:
+   - Updating shared dense weights online entangles capabilities across tasks, risking silent regressions on older dependents and leaving behind opaque matrices whose intermediate steps cannot be selectively tapped, pinned, or audited as plain code by another program.
+   - Wrapping foundation models inside eternal tool loops keeps a billion-parameter reasoner inside routine execution instead of crystallizing fast local circuits and stepping aside (as motor cortex disengages once subcortical pathways consolidate a timed skill; Kawai & Ölveczky, *Neuron* 2015).
+   - Passive feature vectors cannot substitute for active, safety-bounded probing when passive status lines are blind.
+2. **Why conventional POSIX processes, static interfaces, and JITs are not enough**:
+   - Narrow return types (`bool` or fixed schemas) discard the richer intermediate signals elicited while computing an answer, forcing future programs that need finer distinctions to probe from scratch or wait for human refactoring.
+   - `execve` and static ABIs exile structural construction outside execution, while conventional operating systems lack native contracts for active intermediate components shared by multiple programs that choose differently between `follow` (ongoing adaptation) and `pin / freeze` (immutable verified code).
 
-## 2. Four working principles under test
+## 2. Four Core Design Laws Under Test
 
-These principles are working hypotheses being tested in code, not a finished theory:
+1. **Conserved Units, Boundary Growth**: Core program units remain deterministic and quiet during normal operation (`0` background probes when nothing fails), protected by explicit owner invariants (*Promises*). Structural growth concentrates at contact boundaries when actual failures occur.
+2. **Rehearsal Before Reality, Action Into Perception**: Candidate probes and circuits are tested inside isolated simulation copies (*Shadow Spaces*) under hard trial budgets before touching live state, turning bounded micro-actions and finite-delay echoes into persistent sensors and state models.
+3. **Preserving Intermediate Tissue**: Grown structures preserve richer intermediate observations alongside task-specific summaries so future tasks can branch off existing machinery at lower exploration cost without breaking earlier callers.
+4. **Slow Teachers Detach into Readable Code**: External planners or foundation models operate only during novel encounters in rehearsal space, distilling plain, inspectable `.lo` code and detaching completely from routine execution.
 
-1. **Quiet by default, rehearsal before commit**: Programs run as deterministic bytecode until an error or unsatisfied goal appears. Candidate changes are tested inside an isolated copy (`ShadowSpace`) against explicit owner constraints before touching live state.
-2. **Retain intermediate observations**: Keeping rich intermediate echoes alongside compressed binary answers lowers the cost of future adaptation without breaking earlier callers.
-3. **Detach slow teachers after local crystallization**: External planners or models should explore unfamiliar branches in simulation, distill small local guards, and step out of routine execution once local code works.
-4. **Readable, removable artifacts**: Anything grown during execution should decompile back into plain `.lo` code so engineers can read it, pin a version, or remove it cleanly.
+## 3. Five System Modules and Open Horizon
 
-## 3. Open territory
-
-Today's `v0.3.2-alpha.1` codebase is an early laboratory prototype. In the current examples, humans still specify the allowed actions, exposed signals, owner safety rules, trigger timing, and a narrow family of candidate circuit shapes.
-
-Fundamental rules are still missing: how a machine discovers on its own which events in time should update memory, how an operating system versions or branches a component shared by multiple programs while it continues to adapt, how slow models hand off reliably to fast local code in open environments, and how a long-running system prunes unused parts over time.
+Today's `v0.3.2-alpha.1` workspace implements our first working foothold across five modules (`1. Causal Substrate & IR`, `2. Developmental Growth`, `3. Multi-Timescale Learning`, `4. Homeostasis & OS Governance`, and `5. Programs & Embodied World`), while leaving the deepest machine rules — open-ended event and circuit discovery, multi-tenant speciation and pruning, live cortical-to-somatic consolidation, continuous physical substrates, and native boot — wide open for cross-disciplinary exploration.

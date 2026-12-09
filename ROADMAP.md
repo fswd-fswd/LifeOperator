@@ -1,23 +1,32 @@
-# Research Roadmap & Open Questions
+# ROADMAP & OPEN PROBLEMS BY MODULE
 
-LifeOperator (`v0.3.2-alpha.1`) is an early experimental testbed built to test concrete hypotheses about online capability construction and reuse. Today's codebase is a starting point rather than a fixed kernel; internal representations may change substantially as we test what breaks.
+LifeOperator is a long-horizon architectural research program. Today's codebase (`v0.3.2-alpha.1`) provides an initial 9-crate virtual machine and `.lo` language testbed across five system modules, separating working mechanisms from the open core questions still ahead.
 
-## Implemented in the current prototype (`v0.1 – v0.3.2-alpha.1`)
+---
 
-- Core `.lo` virtual machine and isolated units (`lo-core`, `lo-ir`, `lo-kernel`, `lo-lang`): private internal state, public observation and action ports, finite message delays, deterministic replay, and JSON snapshots.
-- Rehearsal-based safety gating (`ShadowSpace`) and explicit owner safety constraints (`Promise`), preventing co-resident state corruption even under adversarial label swaps.
-- Multi-day shared-device experiment (`packages/facilitated_two_day`): Day 1 constructs a safe-window check while retaining `raw_echo_tap`; Day 2 branches off it in `12–16` simulated tries across seeds `0–63` (versus `22–30` from scratch); `lifeop freeze` exports plain `.lo` code usable by an independent third program with constructors disabled (`NONE` vs `COLD_MISS`).
-- Initial counterfactual guard distillation and teacher detachment (`lo-evolve`), C-ABI bindings (`lo-ffi`), Python SDK (`python/`), and optional CUDA batch evaluation (`lo-cuda`).
+## Module 1 · Causal Substrate, Finite-Delay Signals & IR (`lo-core`, `lo-ir`)
 
-## Immediate open machine questions
+- [x] **Running today**: Isolated program `Unit`s with private state, bounded time-window traces (`TemporalTrace`), finite-delay message scheduling, human-readable `.lo` decompiler (`pretty.rs`), and bit-exact `i128` arithmetic (`> 2^53`).
+- [ ] **Open ahead**: `no_std + alloc` kernel split for bare-metal RISC-V / x86_64 unikernels; mapping local handshake and configuration semantics onto spatial cellular hardware / FPGA fabrics.
 
-- **Multi-wire event and clock selection**: In `02_shared_organ.lo`, two 1-bit memory tasks exist side by side. The built-in constructor solves the one triggered by a sensor change, but refuses the one triggered by public time-slot ticks (`b_slot_in`). Open Challenge #1 asks how a non-omniscient constructor with no hardcoded signal names can discover which public event clocks hidden state under tight probe budgets without fitting shortcuts on noise.
-- **Operating rules for shared living components**: Define clean versioning, isolation, and branching semantics when multiple independent programs rely on a grown unit that faces conflicting pressure to adapt further.
-- **Multi-hop relays**: Synthesize intermediate memory and forwarding across delays longer than a single trace retention window.
+## Module 2 · Boundary Development & Organ Formation (`lo-constructors`)
 
-## Longer-horizon research directions
+- [x] **Running today**: Trouble-triggered active probing (`ActiveProbeEcho`), intermediate echo reuse (`TapExaptation`, cutting Day-2 calibration from `22–30` down to `12–16` simulated tries across seeds `0–63`), and 1-bit sensor-edge memory toggles (`EdgeToggle`) under host-locked pre-execution trial ceilings.
+- [ ] **Open ahead**:
+  - **Open Challenge #1 (Temporal Rhythm & Clock Selection)**: Non-omniscient discovery of which public wire at a multi-wire boundary clocks hidden state (solving the time-slot rhythm task in `02_shared_organ.lo` within tight probe budgets and `0%` false shortcuts on noise).
+  - Multi-bit ($k \ge 2$) predictive state models, multi-hop relays when transport delay exceeds a single trace window ($d > W$), and generative circuit grammars beyond hand-supplied templates.
 
-- **Slow foundation models coupled to fast local code**: Wire live LLM/planner teachers via `python/` so they invoke at zero cost during routine execution, wake only on novel `Hesitate` / `SideExit` branches, test candidate structures in simulation, and detach back to compiled `.lo` code.
-- **Sandboxed external constructors**: Support capability-sandboxed guest constructors (such as WebAssembly modules) alongside `.lo` packages.
-- **Continuous signals, physical hardware, and networked programs**: Test whether rehearsal-and-guard rules hold under continuous noise, irreversible physical hardware boundaries (`BoundaryDevice`), and independent programs interacting over networks.
-- **Maintenance and pruning**: Develop clear criteria for retiring stale or redundant grown components over long runs without breaking pinned dependents.
+## Module 3 · Multi-Timescale Learning & Teacher Detachment (`lo-evolve`, `python/`)
+
+- [x] **Running today**: Counterfactual `ShadowSpace` guard distillation, commitment-nullspace port discovery, and ownership-consuming `TutorSession::detach` (`0` post-detach teacher calls).
+- [ ] **Open ahead**: Live foundation-model / RL teacher adapters (`python/lifeoperator`) that sleep at `0` token cost during routine execution, wake only on novel `Hesitate` / `SideExit` traps, verify new `.lo` circuits in rehearsal space, and detach again; capability-sandboxed WASM guest constructors.
+
+## Module 4 · Homeostasis, Isolation & Operating Governance (`lo-kernel`)
+
+- [x] **Running today**: Compile-time opaque `ShadowTrialToken`, transactional `Promise` rollback (`0` co-resident owner corruptions even under adversarial echo swaps), `replay / pin / follow` binding policies, `lifeop freeze` static `.lo` export, and consistent-cut JSON snapshots (`SpaceSnapshot`) preserving in-flight delayed messages.
+- [ ] **Open ahead**: Multi-tenant versioning and clean lineage branching (`Copy-on-Conflict`) when co-resident programs push a shared component in incompatible directions; metabolic maintenance and pruning of obsolete grown structures over months of continuous operation.
+
+## Module 5 · Programs, GPU Populations & Physical Embodiment (`lo-lang`, `lo-cuda`, `lo-ffi`, `lo-cli`)
+
+- [x] **Running today**: `.lo` package/session compiler, userland `.lo` constructors, CLI (`run / inspect / freeze / bench / serve`), C-ABI shared library, zero-dependency Python SDK, and optional `sm_80` CUDA batch kernels.
+- [ ] **Open ahead**: Continuous noisy sensorimotor streams, physical `BoundaryDevice` drivers (instruments, robotics, storage/network) with shadow simulation twins and strict pre-output safety gating, and cross-machine QUIC boundary federation between independent running spaces.
