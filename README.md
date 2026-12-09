@@ -1,129 +1,117 @@
 # LifeOperator
 
-**An Experimental Living Virtual Machine & Governed Target Runtime (`v0.3.2-alpha.1`)**
+**From Static Programs to Developing Software Organisms: An Experimental Virtual Machine & Governed Runtime (`v0.3.2-alpha.1` · Seed Stage)**
 
-> **Observations and guarded actions grown when two `.lo` programs interact online can be persisted, audited, frozen back into plain `.lo` source, and invoked directly by later, independently written programs.**
+[![Interactive Project Page](https://img.shields.io/badge/Project%20Homepage-Interactive%20Illustrated%20Essay-0f766e.svg)](https://fswd-fswd.github.io/LifeOperator/viz/index.html)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-475569.svg)](LICENSE-MIT)
+[![Status: Seed Stage Research Preview](https://img.shields.io/badge/stage-Seed%20Preview%20v0.3.2-1e293b.svg)](ROADMAP.md)
 
-[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-teal.svg)](LICENSE-MIT)
-[![Status: Research Preview v0.3.2-alpha.1](https://img.shields.io/badge/status-research%20preview%20v0.3.2-blue.svg)](docs/non_claims.md)
-[![Stack: Rust + Exact i128 + Optional CUDA + Python FFI](https://img.shields.io/badge/stack-Rust%20%7C%20CUDA%20%7C%20Python%20FFI-orange.svg)](ARCHITECTURE.md)
+**Author & Contact**: Gehua Weng (PhD Researcher, Prof. Chao Tang's Lab, Westlake University) · **`wenggehua@westlake.edu.cn`**
 
-**Author & Contact**: Gehua Weng (Westlake University, Tang Lab) · **`wenggehua@westlake.edu.cn`**
-
-[15-Min `.lo` Quickstart](docs/quickstart_first_lo_program.md) · [Architecture & Math](ARCHITECTURE.md) · [Vision](VISION.md) · [Explicit Non-Claims](docs/non_claims.md) · [Contribute & Out-of-Tree Guide](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Roadmap](ROADMAP.md)
+[**Illustrated Project Homepage**](https://fswd-fswd.github.io/LifeOperator/viz/index.html) · [Vision](VISION.md) · [Roadmap & Open Frontiers](ROADMAP.md) · [15-Min Hands-On Guide](docs/quickstart_first_lo_program.md) · [Architecture](ARCHITECTURE.md) · [Scientific Boundaries](docs/non_claims.md) · [Collaborate](CONTRIBUTING.md)
 
 ---
 
-## 1. See It in 60 Seconds: What Grew Yesterday Shields a Stranger's Program Today
+## 1. Where This Project Comes From: The Question Behind LifeOperator
 
-```bash
-# 1. Run the Two-Day 4-Regime, Guest Follower & Live Drift Governance session
-cargo run --release -p lo-cli -- run packages/facilitated_two_day
+Look at the gap between how humans build computing systems today and how nature constructs living organisms:
 
-# 2. Freeze the runtime-grown organ at J_SHARED into plain, Git-reviewable .lo source
-cargo run --release -p lo-cli -- freeze packages/facilitated_two_day J_SHARED --out target/frozen_j_shared.lo
+- **Conventional Software Is Pre-Wired Clockwork (*Invariance Without Development*)**:
+  Traditional programs are fast, exact, and auditable — yet every interface between modules must be anticipated and hard-coded by a human *before* the program runs. Inside a running process, every function `return` erases lived experience. When two independent modules encounter an unfamiliar situation or drift slightly, they cannot develop a new way to sense or coordinate with each other; they stall until a human opens their internals and rewrites adapter code.
+- **Pure Neural & Agent Loops Swing to the Opposite Extreme (*Plasticity Without Structural Consolidation*)**:
+  Foundation models and neural networks offer remarkable perceptual generality — yet either their weights sit frozen after training, or an AI agent re-reasons from scratch on the 10,000th identical interaction, spending massive compute without consolidating fast, dependable local circuits. Worse, letting an unconstrained learning model rewrite live state directly risks silent, irreversible self-corruption.
+
+**How does nature construct living organisms?**
+
+Nature did not invent separate universes for fast reflexes, active sense organs, working memory, and symbolic tool use. Across species, organisms are different "programs" grown atop **one developmental substrate** (*Kirschner & Gerhart's Facilitated Variation*):
+1. **Conserved Core Processes**: Essential cellular and physiological modules remain stable and protected by strict homeostatic invariants — new adaptations are not allowed to wreck existing functions.
+2. **Plasticity at Contact Boundaries**: Development concentrates where independent modules meet and experience real friction. When passive cues are uninformative, an organism emits a small, bounded exploratory action and reads the returning echo within a physical time window — **turning action into a new sense organ** (much like weakly electric fish sensing murky water).
+3. **Facilitated Variation Across Time (*Exaptation*)**: Solving a simple survival problem today leaves behind intermediate signals and regulatory tissue. Tomorrow, a more complex capability can branch off those intermediate signals at a fraction of the cost of evolving from zero.
+4. **Slow Teachers Crystallize Into Fast Circuits and Detach**: During biological motor learning (*Kawai & Olveczky, Neuron 2015*), higher cortical circuits guide early exploration, distill fast subcortical pathways, and then step out of daily execution.
+
+---
+
+## 2. What LifeOperator Is — Today's Seed and the Architecture It Unlocks
+
+**LifeOperator** is a long-horizon open-source research project building a **computational substrate where software can develop new sensory, memory, and coordination organs online — while remaining as accountable, isolated, and inspectable as systems software**.
+
+```mermaid
+flowchart LR
+    A["Module A (.lo)\nConserved Core Process"] <-->|"Authorized Boundary\n(Wakes Only on Trouble)"| J["Developmental Boundary\nGrows Sense & Control Organ\nin Safe Shadow Sandbox"]
+    J <-->|"Zero Private-State Peeking\nProtects Owner Promises"| B["Module B (.lo)\nIndependent Co-Resident Owner"]
+    C["Later Program C (.lo)\nWritten Independently Tomorrow"] -->|"Invokes Public Intent\nin One Line"| J
+    J -.->|"lifeop freeze"| F["Plain, Readable .lo Source\nReady for Git Audit"]
 ```
 
-1. **Day 1 (1-Bit Safety + Rich Intermediate Echo)**: `Day1Worker` only needs a binary answer (*"is this shared bus window safe right now?"*). At `J_SHARED`, `develop(intent = "safe_shared_commit")` grows an active-probe organ (`safe_window_sense`) that returns `0/1` to callers **while preserving the richer raw echo in an intermediate tap cell (`J_SHARED__raw_echo_tap`)**.
-2. **Day 2 (Facilitated Variation — `12–16` vs. `22–30` Physical Actuations Across Seeds `0–63`)**: A new router needs to separate two states (`PRIMED` vs. `COLD`) that Day 1 merged together. Tapping yesterday's `raw_echo_tap` (`L1b`) finishes in **`12–16` total physical actuations** across all 64 seeds `0–63`, whereas running the **exact same constructor from Cold-Start requires `22–30` physical actuations** (`QuotaExceeded` under the `16`-actuation ceiling).
-3. **Day 3 (A Stranger's Program — [`07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo))**: An independent `.lo` unit knowing **only** the public intent `"opportunistic_direct_commit"` mounts into a **zero-constructor static session** alongside `target/frozen_j_shared.lo` ([Step 4 of the Quickstart](docs/quickstart_first_lo_program.md)):
-   - **With `frozen_j_shared.lo` mounted**: On a `COLD` slot, the grown organ pre-checks `"ECHO_COLD"` and **brakes before touching the device** (`b_day2_witness == "NONE"`, `reader_orders_completed == 0`), then commits cleanly on `PRIMED` (`reader_orders_completed == 1`, `b_clobber_count == 0`).
-   - **Remove `frozen_j_shared.lo`**: `IndependentFollower` blindly hits the cold device, leaving `b_day2_witness == "COLD_MISS"` and failing `assert_cell_eq(b_day2_witness, "NONE")` immediately.
+In the **`v0.3.2-alpha.1` seed substrate** running today:
+- **Conserved Core Modules (`.lo` Units) Stay Deterministic by Default**: Modules declare private internal state and explicit homeostatic invariants (**`Promise`s**). When everything runs smoothly, LifeOperator does **nothing in the dark** — zero background probing, zero hidden mutations.
+- **Trouble-Driven Organ Genesis in `ShadowSpace`**: When independent modules fail to coordinate across an authorized contact boundary (`Junction`), a non-omniscient constructor explores inside reversible **`ShadowSpace` sandboxes** — discovering safe probes, calibrating preconditions, and growing a small connecting organ without reading private internals or clobbering co-resident owners.
+- **Every Grown Organ Remains Accountable Software**: A program written tomorrow can call the newly grown capability by name in one line; co-resident owners retain transactional **`0`-corruption rollback** even under sudden signal swaps; and at any moment **`lifeop freeze`** exports the grown organ back into plain, human-readable `.lo` code for Git review, version locking (`pin`), or deterministic replay (`replay`).
 
-```text
-// Decompiled by `lifeop freeze packages/facilitated_two_day J_SHARED` (0 private cells read):
-unit J_SHARED_grown_unit (owner = caller_13) {
-  cell J_SHARED__raw_echo_tap : Text = "ECHO_PRIMED"
-  cell J_SHARED__safe_window_sense_cell : Int = 1
-  cell J_SHARED__exapt_opportunistic_direct_commit_cell : Int = 1
-  cell J_SHARED__edge_thermal_grade_commit_prev_cell : Int = 1
-  cell J_SHARED__edge_thermal_grade_commit_toggle_cell : Int = 0
-  cell J_SHARED__edge_thermal_grade_commit_sense_cell : Int = 1
-  observe safe_window_sense active_probe(probe = micro_ping, payload = "PING", echo = b_echo_bus,
-    tap = J_SHARED__raw_echo_tap, positive = ["ECHO_COLD", "ECHO_PRIMED"], out = J_SHARED__safe_window_sense_cell)
-  observe exapt_opportunistic_direct_commit_sense tap_exapt(upstream = safe_window_sense,
-    tap = J_SHARED__raw_echo_tap, positive = ["ECHO_PRIMED"], out = J_SHARED__exapt_opportunistic_direct_commit_cell)
-  observe edge_thermal_grade_commit_sense edge_toggle(upstream = safe_window_sense, pass = 1,
-    from = 1, to = 0, phase = 0, prev = J_SHARED__edge_thermal_grade_commit_prev_cell,
-    toggle = J_SHARED__edge_thermal_grade_commit_toggle_cell, out = J_SHARED__edge_thermal_grade_commit_sense_cell)
-  ...
-}
-```
+> For an illustrated, zero-command walkthrough of the philosophy, the three-day growth story, and the open frontiers ahead, visit the [**Interactive Project Homepage**](https://fswd-fswd.github.io/LifeOperator/viz/index.html).
 
 ---
 
-## 2. Three Kernel-Enforced Rules ("Rigid Bone + Living Joints")
+## 3. What Runs Today: A Three-Day Proof of Facilitated Variation
 
-1. **Deterministic `.lo` Iron Bone by Default; Trouble-Driven Growth Only at Authorized Junctions**:
-   - `.lo` `Unit`s compile to a domain-agnostic target-machine IR (`RuleStmt::{SetCell, EmitDelayed, If, HesitateIf, InvokeBound, Repeat}`, `SignalTrigger`, exact `i128` + dual-number `OpGraph` — **`0` application-specific opcodes**). When `frustration_count == 0`, constructors execute **`0` physical actuations and allocate `0` cells**.
-   - Constructors receive only `&JunctionView` and `&mut ConstructCap<'_>` with compile-time opaque linear **`ShadowTrialToken`** checkpoints (`0` private-cell reads) and a **host-locked pre-execution physical actuation ceiling** (`open_construct_cap_with_actuation_limit`: `0` remaining budget emits `0` physical actuations, and external Rust constructors can only tighten — never raise or clear — the ceiling).
-2. **Transactional OS `Promise` Commit Gate (*TxOS* / *Speculator* Model) + `replay` · `pin` · `follow` · `freeze`**:
-   - **Atomic `0`-Clobber `Promise` Trap**: If any live invocation trips a co-resident owner's pinned `Promise` — even under an adversarial **in-vocabulary echo swap** (`"ECHO_BUSY" <-> "ECHO_COLD"`) — `lo-kernel` **aborts and rolls back `FiberState` before commit (`0` state corruption on co-resident owners)** and increments `meter.live_promise_faults`.
-   - **Predictable Control**: **`pin`** locks an exact revision and raises `ActReceipt::AssumptionInvalidated` on drift (`0` silent wrong commits); **`follow`** safely brakes/faults (`0` clobbers) and records `frustration_count` so an explicit `develop(...)` pass can calibrate `rev + 1` in `ShadowSpace`; **`SpaceSnapshot`** (`save_snapshot_json` / `load_snapshot_json`) restores mid-flight delayed messages ($Q_{uv}(K)$) and exact `GovernanceGate` ticket sequences (`[1..k] -> k+1`) into a fresh in-process `Space`.
-3. **One Bit of Memory, Two Different Clocks (Regime C vs. Open Constructor Challenge #1)**:
-   - Both **Regime C** (`b_thermal_grade`) and **Regime D** (`b_entropy_bit`) require just **1 bit of local memory**, yet wire that bit to different events: Regime C flips when `safe_window_sense` transitions (`1 -> 0`), which built-in `DevelopmentalConstructor` (`L1c EdgeToggle`) discovers at `100%` precision; Regime D flips on every `b_slot_in` bus tick (`100%` solvable by a public `b_slot_in`-clocked flip-flop, while sensor-edge `develop(...)` honestly returns `CalibrationFailed`). Discovering *which* public wire at a multi-wire junction should clock local memory is [**Open Constructor Challenge #1**](CONTRIBUTING.md).
+Before scaling to large embodied organisms, a foundational substrate must prove its core law cleanly and falsifiably. Our flagship multi-day experiment ([`packages/facilitated_two_day/`](packages/facilitated_two_day/)) tests whether **lived developmental history genuinely lowers the cost of future adaptation**:
+
+1. **Day 1 — Solving a Binary Safety Problem Leaves Richer Material Behind**:
+   A worker needs to use a shared module whose passive status perpetually reads `"ONLINE"`, while another owner periodically reserves slots. LifeOperator tests bounded pulses in `ShadowSpace`, grows a 1-bit *"is this window safe?"* sensor, **and preserves the richer three-way raw echo in an accessible intermediate tap**.
+2. **Day 2 — Facilitated Variation (`12–16` vs. `22–30` Trials) & Emergent 1-Bit Memory**:
+   - *Spatial Exaptation*: A new program arrives needing to separate *"free and primed"* from *"free but cold"* — two states Day 1 merged together. Branching off Day 1's intermediate echo tap succeeds in **`12–16` total physical actuations** across 64 random seeds (`0–63`), whereas running the **exact same constructor from scratch requires `22–30` physical actuations** (failing under a tight `16`-trial ceiling).
+   - *Temporal Memory*: When another task depends on a hidden thermal cycle where single echoes carry **zero bits of information**, the constructor wires a **1-bit edge-triggered memory flip-flop** behind yesterday's sensor (`100%` precision).
+3. **Day 3 — A Stranger's Program & 1-Line Causal Ablation**:
+   We export the grown organ into plain `.lo` code and mount it in a **fresh session with all constructors disabled**. A newly written 15-line program ([`07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo)) calls `"opportunistic_direct_commit"` by name: with the frozen organ present, cold windows are intercepted cleanly before touching the device; remove the frozen organ, and the program immediately hits a cold miss.
 
 ---
 
-## 3. Falsification Rulers & Matched Baselines (`lifeop bench --seed <S>`)
+## 4. Where We Are Going: Five Open Frontiers Beyond Today's Seed
 
-| Experiment / Falsification Control | Measured Result (`Seeds 0–63 Verified`) | Honest Baseline / Boundary Control |
+`v0.3.2-alpha.1` is **not** the end product — it is the **minimal developmental cell** proving that conserved invariants and runtime structural growth can coexist. Every interface in the workspace is architected with explicit expansion sockets for five much larger frontiers ahead (see [`ROADMAP.md`](ROADMAP.md) and [`VISION.md`](VISION.md)):
+
+| Frontier | What Exists Today (`v0.3` Seed Socket) | The Open Research & Systems Horizon Ahead |
+| :--- | :--- | :--- |
+| **I. Richer Developmental Grammars & World Models** | `LocalConstructorUnit` trait (`&JunctionView` + `&mut ConstructCap`), 1-bit active probes, spatial taps & edge toggles | **Open Challenge #1** (multi-wire rhythm/clock discovery on Regime D), multi-bit predictive state representations (PSRs), multi-hop spatial relays when signal delay exceeds local memory ($d > W$), and deep organ hierarchies grown over weeks |
+| **II. Slow Cortical Models Coupled to Fast Somatic Circuits** | `Tutor` trait, counterfactual `ShadowSpace` guard distillation, ownership-consuming `TutorSession::detach` (`0` post-detach calls), Python C-ABI | Streaming foundation models (LLMs / VLMs / world models) that sleep at `0` cost during routine life, wake *only* on novel `Hesitate` / `SideExit` encounters, design new circuits in `ShadowSpace`, and detach back into sub-microsecond compiled code |
+| **III. Embodied Hardware, Robotics & Bare-Metal Substrates** | `BoundaryDevice` trait (`Pure`, `Shadowable`, `Irreversible`) with pre-output `Promise` gating; `sm_80` CUDA batch kernels; zero-bloat core (`serde` only) | Coupling to physical sensors, robotic actuators, lab instruments, and `no_std` RISC-V / x86_64 unikernels — adapting online to sensor drift, tool wear, and newly attached peripherals under hard physical safety envelopes |
+| **IV. Multi-Organism Ecology & Cross-Network Symbiosis** | Capability-attenuated `Charter`s, finite-delay message scheduler (`d`), consistent-cut `SpaceSnapshot` with in-flight signals | Distributed `Space`s over QUIC where two independently running programs owned by different people or labs meet over a network and grow shared coordination protocols live — without ever merging source repositories |
+| **V. Somatic Maintenance, Apoptosis & Long-Horizon Evolution** | Metabolic `MeterLedger`, surgical unit lesioning (`set_unit_active`), `Copy-on-Conflict` branching | Long-running digital organisms that prune obsolete or metabolically costly organs (**apoptosis**), branch incompatible commitments cleanly (**speciation**), and sustain continuous open-ended adaptation over months and years |
+
+---
+
+## 5. Join the Exploration — Every Discipline Welcome, No Pull Request Required
+
+Because these five frontiers span **quantitative & developmental biology, neuroscience, control theory, operating systems, programming languages, and machine learning**, collaboration is intentionally open well beyond traditional Rust Pull Requests:
+
+- **Cross-Disciplinary Scientists & Theorists (*Zero Code Required*)**: Point out where natural morphogenesis, homeostasis, efference copy, or facilitated variation differs from our model! Share critiques or thought experiments via **GitHub Discussions**, [**Interdisciplinary Idea Issues**](.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md), or direct email (**`wenggehua@westlake.edu.cn`**). Insights that shape experiments or invariants receive full credit in [`CHANGELOG.md`](CHANGELOG.md) and academic publications.
+- **Independent Labs & Out-of-Tree Builders (*Zero Core PR Needed*)**: Publish your own `.lo` organisms or frozen organs in **your own repository**; build new developmental constructors against `LocalConstructorUnit` in **your own Cargo crate** (for instance, tackling **Open Constructor Challenge #1**); or connect external teachers via our zero-dependency [`python/`](python/) SDK and cite [`CITATION.cff`](CITATION.cff).
+- **Core Systems & Falsification Contributors**: Reproducible [**Falsification Counterexamples**](.github/ISSUE_TEMPLATE/03_falsification_counterexample.md) carry our highest priority, and upstream changes follow our Three-Ring stability model ([`GOVERNANCE.md`](GOVERNANCE.md) & [`CONTRIBUTING.md`](CONTRIBUTING.md)) so the core substrate stays clean as the ecosystem grows.
+
+---
+
+## 6. Verified Seed Baselines & Engineer Quickstart
+
+Full boundary conditions and non-claims are documented in [`docs/non_claims.md`](docs/non_claims.md). Step-by-step tutorial: [**Your First 15 Minutes on LifeOperator**](docs/quickstart_first_lo_program.md).
+
+| Seed Invariant / Control | Verified Result (`64 Seeds 0–63`) | Matched Baseline / Honest Boundary |
 | :--- | :---: | :--- |
-| **Parsimony & Host-Locked Actuation Gate** | `frustration == 0` $\implies$ **`0` acts, `0` cells** · `0`-budget probe $\implies$ **`0` physical acts** · Unshared $\implies$ **`L0` (`4–6` acts, `0` cells)** | Host-installed `hard_actuation_ceiling` cannot be widened or cleared by custom Rust constructors |
-| **Transactional `Promise` Gate (`Owner_B`)** | LifeOperator `L2`: **`0` clobbers**, **`0` steady faults**, **`100.0%`** free-window yield | Unprotected open-loop: **`> 0` clobbers** · Gated blind open-loop: **`0` clobbers, `> 0` `PromiseFault`s** |
-| **Mid-Flight Cold JSON `SpaceSnapshot`** | Delayed msg in flight ($Q_{uv}(K) \ge 1$) $\to$ fresh `Space::load_snapshot_json` **literal JSON + ticket `[1..k]->k+1` exact** | Verifies in-process cold JSON serialization/deserialization parity |
-| **Day-2 Regimes A & B (Seeds `0–63`, Budget `16`)** | **Regime A**: `0` trials, **`100%`** · **Regime B** (`L1b` Spatial Tap): **`12–16` total acts (`exp + inh <= 16`)**, **`100%` precision** | Same constructor from Cold-Start requires **`22–30` acts** (**`QuotaExceeded` at `<= 16`**) · 1-Bit Cache: **`50.0%` false miss** |
-| **Day-2 Regimes C & D (Clock-Wiring Boundary)** | **Regime C** (`L1c` sensor-edge `EdgeToggle`): **`100%` cool precision (`0` hot misses)** | Spatial Tap on C: **`CalibrationFailed`** · **Regime D**: sensor-edge `develop` refuses (**`CalibrationFailed`**) vs. public `b_slot_in`-clocked 1-bit flip-flop **`100%`** (*Challenge #1*) |
-| **Live In-Vocab & Out-of-Vocab Drift (`pin` / `follow`)** | **In-Vocab `"ECHO_BUSY"<->"ECHO_COLD"`**: `pin` **`AssumptionInvalidated` (`0` clobbers)** · `follow` + `develop` $\to$ **`rev=2` `100%`** | Out-of-vocab polarity flip + **`ReplayTape`** + **`lifeop freeze` static `.lo` re-mount (`NONE` vs `COLD_MISS`)** |
-| **Core 6 Iron Rulers & Classic Suites (`01`–`03`)** | Late-mount `C -> D` **`100%`**, Delay $d=35\text{ms} > W=20\text{ms}$ **`TraceExpired`**, Surgical Lesion **`100% -> 0% -> 100%`** | `TutorSession::detach` (`0` LLM calls), 4-actuator nullspace (`< 1e-12`), `> 2^53` `i128` lattice |
-
----
-
-## 4. Build, Test, Visual Inspector & Python SDK
-
-Requires Rust stable (`1.78+`). Core crates depend **only on `serde` and `serde_json`** (optional `--features cuda` compiles `sm_80` NVIDIA CUDA batch kernels).
+| **Quiet Baseline & Host-Locked Quota** | `0` probes & `0` cells when untroubled; `0`-budget call emits `0` physical actuations | Custom Rust constructors cannot widen or clear the host's `hard_actuation_ceiling` |
+| **Transactional `Promise` Homeostasis** | **`0` co-resident clobbers** & `100%` free-window yield (even under `"ECHO_BUSY"<->"ECHO_COLD"` swaps) | Unprotected open-loop clobbers reserved owner batches; external hardware uses pre-output gating |
+| **Facilitated Variation (Day 1 -> Day 2)** | **`12–16` total physical actuations** (`100%` precision) via Day-1 intermediate echo tap | Same constructor from Cold-Start requires **`22–30` actuations** (fails at `<= 16`) |
+| **Clock-Wiring Frontier (Regimes C & D)** | **Regime C** sensor-edge flip-flop: `100%` precision; **Regime D**: honest `CalibrationFailed` refusal | Public slot-clocked 1-bit control hits `100%` on Regime D (**Open Challenge #1**) |
+| **Teacher Detachment & Exact Math** | `TutorSession::detach` $\implies$ **`0` post-detach teacher calls**; exact `> 2^53` `i128` nullspaces | Out-of-distribution inputs trigger safe `Hesitate` braking rather than unguarded guesses |
 
 ```bash
-# 1. Full workspace unit tests (opaque ShadowTrialToken, host-locked 0-budget gate, freeze round-trip)
+# Requires Rust stable (1.78+). Core crates depend only on serde & serde_json.
 cargo test --workspace
-
-# 2. Run multi-seed quantitative falsification benchmark & export visual traces
-cargo run --release -p lo-cli -- bench --seed 20261209 \
-  --out benchmarks/reports/falsification_v0.3.2_seed_20261209.json \
-  --trace-dir viz/traces
-
-# 3. Launch zero-build HTML5/SVG Visual Inspector at http://127.0.0.1:8765
+cargo run --release -p lo-cli -- run packages/facilitated_two_day
+cargo run --release -p lo-cli -- freeze packages/facilitated_two_day J_SHARED --out target/frozen_j_shared.lo
+cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces
 cargo run --release -p lo-cli -- serve 8765
-
-# 4. Build C-ABI shared library & run zero-dependency Python Tutor SDK (`0.3.2a1`)
-cargo build --release -p lo-ffi
-pip install ./python
-python3 python/examples/custom_python_tutor.py
 ```
 
 ---
 
-## 5. Workspace Architecture (`v0.3.2-alpha.1` — Three Governance Rings)
-
-| Ring | Crate / Directory | Role & Enforced Boundaries |
-| :---: | :--- | :--- |
-| **Ring 0** | [`crates/lo-core`](crates/lo-core), [`crates/lo-ir`](crates/lo-ir), [`crates/lo-kernel`](crates/lo-kernel) | Domain-agnostic target-machine IR, transactional `Promise` commit gate, opaque `ShadowTrialToken`, host-locked `hard_actuation_ceiling`, `SpaceSnapshot`, `ReplayTape`, `.lo` decompiler |
-| **Ring 1** | [`crates/lo-constructors`](crates/lo-constructors), [`crates/lo-evolve`](crates/lo-evolve), [`crates/lo-lang`](crates/lo-lang), [`crates/lo-cuda`](crates/lo-cuda), [`crates/lo-ffi`](crates/lo-ffi), [`python/`](python) | Unified `DevelopmentalConstructor` (`Silence -> L0 -> L1a -> L1b -> L1c -> L2`), kernel-gated `SynthesisBudget`, SVD/`i128` nullspace genesis, `.lo` compiler, CUDA `sm_80`, Python SDK (`0.3.2a1`) |
-| **Ring 2** | [`packages/`](packages), [`organisms/`](organisms), [`crates/lo-cli`](crates/lo-cli), [`viz/`](viz), [`docs/`](docs) | Modular `.lo` unit ecosystems (`facilitated_two_day`, `flagship_emergence`), `lifeop` CLI (`run`, `inspect`, `freeze`, `demo`, `bench`, `serve`), visual inspector, and tutorials |
-
----
-
-## 6. Build & Participate Across Disciplines (With or Without a Core Pull Request)
-
-You do **not** need to open a Rust Pull Request against `main` to build on or contribute to LifeOperator:
-
-- **Out-of-Tree `.lo` Packages, Rust Constructors & Python Tutors (Zero Core PR Needed)**:
-  - Publish standalone `.lo` `Unit` ecosystems or `lifeop freeze`-exported organs in **your own repository** and mount them via `lifeop run`.
-  - Depend on `lo-kernel` + `lo-constructors` in **your own Cargo crate** to implement and benchmark custom `LocalConstructorUnit` algorithms (such as solving **Open Constructor Challenge #1**), or embed `liblo_ffi` / [`python/lifeoperator`](python/lifeoperator) in your own ML/robotics stack and cite [`CITATION.cff`](CITATION.cff).
-- **Zero-Git Cross-Disciplinary Dialogue (Biology, Neuroscience, Control, OS/PL)**:
-  - Share critiques, biological counterexamples, or testable predictions via **GitHub Discussions**, [**Interdisciplinary Idea Issues**](.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md), [**Falsification Counterexamples**](.github/ISSUE_TEMPLATE/03_falsification_counterexample.md), or direct academic email (**`wenggehua@westlake.edu.cn`**) — **no Rust required**.
-- **Managed Core Contributions**:
-  - Upstream PRs follow our Three-Ring stability model ([`GOVERNANCE.md`](GOVERNANCE.md)), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`SECURITY.md`](SECURITY.md), and **DCO 1.1 (`Signed-off-by`) + `MIT OR Apache-2.0` inbound=outbound** declarations — see [**`CONTRIBUTING.md`**](CONTRIBUTING.md).
-
-- **Lead Author & Maintainer**: Gehua Weng (PhD Researcher, Prof. Chao Tang's Lab, Westlake University) · **`wenggehua@westlake.edu.cn`**
-- **License**: Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+- **Maintainer**: Gehua Weng (PhD Researcher, Prof. Chao Tang's Lab, Westlake University) · **`wenggehua@westlake.edu.cn`**
+- **Governance & Legal**: Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [Governance](GOVERNANCE.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)

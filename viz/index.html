@@ -3,1061 +3,1270 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LifeOperator Visual Inspector — v0.3.2-alpha.1</title>
+  <title>LifeOperator — From Static Programs to Developing Software Organisms</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --panel: #131a2e;
-      --panel-alt: #19233d;
-      --border: #28365c;
-      --text: #e7ecf8;
-      --muted: #9aa8c7;
-      --accent: #5eead4;
-      --accent-blue: #60a5fa;
-      --warn: #fbbf24;
-      --danger: #f87171;
-      --ok: #34d399;
+      --paper: #faf8f4;
+      --surface: #ffffff;
+      --surface-soft: #f3f0e8;
+      --border: #e4dfd3;
+      --border-strong: #cfc8b8;
+      --ink: #161922;
+      --ink-secondary: #4a5262;
+      --ink-muted: #767e8f;
+      --teal: #0f766e;
+      --teal-soft: #e6f4f1;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --crimson: #b91c1c;
+      --code-bg: #151a24;
+      --code-ink: #e5eaf3;
+      --serif: Georgia, "Iowan Old Style", "Source Serif 4", "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
       --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
-      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background: radial-gradient(circle at top right, #16213e 0%, var(--bg) 55%);
-      color: var(--text);
+      background: var(--paper);
+      color: var(--ink);
       font-family: var(--sans);
-      line-height: 1.5;
+      font-size: 16.5px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
     }
-    header {
-      padding: 20px 32px;
+
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Editorial Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(250, 248, 244, 0.92);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      background: rgba(11, 16, 32, 0.85);
-      backdrop-filter: blur(8px);
     }
-    .brand h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .badge {
-      font-family: var(--mono);
-      font-size: 0.75rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(94, 234, 212, 0.14);
-      color: var(--accent);
-      border: 1px solid rgba(94, 234, 212, 0.35);
-    }
-    .badge.ok {
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--ok);
-      border-color: rgba(52, 211, 153, 0.4);
-    }
-    .brand p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      padding: 14px 32px 0;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-    .tab-btn {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid transparent;
-      border-bottom: none;
-      padding: 10px 16px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      border-radius: 8px 8px 0 0;
-      transition: all 0.15s ease;
-    }
-    .tab-btn:hover { color: var(--text); }
-    .tab-btn.active {
-      background: var(--panel);
-      color: var(--accent);
-      border-color: var(--border);
-    }
-    main {
-      max-width: 1320px;
+    .topbar-inner {
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 24px 32px 48px;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
     }
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
-    .grid-2 {
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand-title {
+      font-family: var(--serif);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--teal);
+      background: var(--teal-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.9rem;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+    .nav-links a:hover {
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .nav-links a.btn-repo {
+      background: var(--ink);
+      color: #ffffff;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .nav-links a.btn-repo:hover {
+      background: #2a3040;
+    }
+
+    /* Container & Editorial Rhythm */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+    section {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.05rem, 4vw, 3.05rem);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin: 0 0 22px;
+      max-width: 930px;
+      font-weight: 700;
+    }
+    h2 {
+      font-family: var(--serif);
+      font-size: clamp(1.55rem, 2.6vw, 2.1rem);
+      line-height: 1.26;
+      letter-spacing: -0.015em;
+      margin: 0 0 14px;
+    }
+    h3 {
+      font-family: var(--serif);
+      font-size: 1.18rem;
+      line-height: 1.35;
+      margin: 0 0 10px;
+    }
+    .lead {
+      font-size: 1.13rem;
+      color: var(--ink-secondary);
+      max-width: 840px;
+      margin: 0 0 28px;
+      line-height: 1.78;
+    }
+    .section-intro {
+      color: var(--ink-secondary);
+      max-width: 800px;
+      margin: 0 0 34px;
+    }
+
+    /* Hero Meta & CTA */
+    .hero {
+      padding: 72px 0 60px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 44px;
+    }
+    .cta-primary {
+      background: var(--teal);
+      color: #ffffff !important;
+      padding: 11px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+    .cta-primary:hover {
+      background: #0d635c;
+      text-decoration: none;
+    }
+    .cta-secondary {
+      background: var(--surface);
+      color: var(--ink) !important;
+      border: 1px solid var(--border-strong);
+      padding: 11px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+    .cta-secondary:hover {
+      background: var(--surface-soft);
+      text-decoration: none;
+    }
+
+    /* Three-Column Paradigm Comparison */
+    .paradigm-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 20px;
     }
-    .card {
-      background: var(--panel);
+    .paradigm-card {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 20px;
+      padding: 24px;
     }
-    .card h2 {
-      margin: 0 0 8px;
-      font-size: 1.08rem;
-      color: var(--text);
+    .paradigm-card.highlight {
+      border: 1.5px solid var(--teal);
+      box-shadow: 0 10px 28px rgba(15, 118, 110, 0.07);
     }
-    .card p.sub {
-      margin: 0 0 16px;
-      font-size: 0.86rem;
-      color: var(--muted);
+    .paradigm-label {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
     }
-    .control-row {
-      margin-bottom: 14px;
+    .paradigm-card.highlight .paradigm-label {
+      color: var(--teal);
+      font-weight: 700;
     }
-    .control-row label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 5px;
+    .paradigm-card p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--ink-secondary);
+      line-height: 1.66;
     }
-    select, input[type="range"], button {
+
+    /* Four Biological Principles Grid */
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 22px;
+    }
+    @media (max-width: 640px) {
+      .principles-grid { grid-template-columns: 1fr; }
+    }
+    .principle-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 26px;
+    }
+    .principle-num {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--teal);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .principle-card p {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 0.96rem;
+    }
+
+    /* Interactive 4-Chapter Story (Zero Sliders!) */
+    .chapter-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 860px) {
+      .chapter-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .chapter-bar { grid-template-columns: 1fr; }
+    }
+    .chapter-btn {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.16s ease;
       font-family: inherit;
     }
-    select {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--panel-alt);
-      color: var(--text);
-      border: 1px solid var(--border);
+    .chapter-btn:hover {
+      border-color: var(--border-strong);
+      background: #fdfcf9;
     }
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
+    .chapter-btn.active {
+      border: 1.5px solid var(--teal);
+      background: var(--teal-soft);
     }
-    .btn {
-      padding: 9px 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(94, 234, 212, 0.4);
-      background: rgba(94, 234, 212, 0.14);
-      color: var(--accent);
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.85rem;
-    }
-    .btn:hover { background: rgba(94, 234, 212, 0.24); }
-    .btn.warn {
-      border-color: rgba(251, 191, 36, 0.45);
-      background: rgba(251, 191, 36, 0.14);
-      color: var(--warn);
-    }
-    .btn.danger {
-      border-color: rgba(248, 113, 113, 0.5);
-      background: rgba(248, 113, 113, 0.16);
-      color: var(--danger);
-    }
-    .kv-box {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 14px;
+    .chapter-step {
+      display: block;
       font-family: var(--mono);
-      font-size: 0.81rem;
-      margin-top: 12px;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      margin-bottom: 3px;
     }
-    .code-box {
-      background: #0c1224;
+    .chapter-btn.active .chapter-step {
+      color: var(--teal);
+      font-weight: 700;
+    }
+    .chapter-title {
+      display: block;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    .story-stage {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    @media (max-width: 920px) {
+      .story-stage { grid-template-columns: 1fr; }
+    }
+    .stage-panel {
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 14px;
-      font-family: var(--mono);
-      font-size: 0.79rem;
-      overflow-x: auto;
-      white-space: pre;
-      color: #d6e2ff;
-      margin-top: 10px;
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
-    .hl-line {
-      background: rgba(94, 234, 212, 0.14);
-      color: var(--accent);
-      display: inline-block;
-      width: 100%;
-      padding: 1px 4px;
-      border-left: 3px solid var(--accent);
-    }
-    .kv-line {
+    .stage-header {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 12px;
-      padding: 4px 0;
-      border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
+      flex-wrap: wrap;
+      margin-bottom: 14px;
     }
-    .kv-line:last-child { border-bottom: none; }
-    .status-consent { color: var(--ok); font-weight: 700; }
-    .status-hesitate { color: var(--warn); font-weight: 700; }
-    .status-fail { color: var(--danger); font-weight: 700; }
-    table {
+    .lesion-switch {
+      display: none;
+      background: var(--surface-soft);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .lesion-switch.visible {
+      display: inline-flex;
+    }
+    .pill-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink-secondary);
+      font-family: inherit;
+    }
+    .pill-btn.active-keep {
+      background: var(--teal);
+      color: #ffffff;
+    }
+    .pill-btn.active-cut {
+      background: var(--crimson);
+      color: #ffffff;
+    }
+
+    svg.diagram-svg {
+      width: 100%;
+      height: auto;
+      background: #fcfbf8;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .narrative-box {
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+    .narrative-box p {
+      margin: 0 0 10px;
+    }
+    .narrative-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .metric-tile {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fdfcf9;
+    }
+    .metric-k {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+    }
+    .metric-v {
+      display: block;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+    .metric-v.teal { color: var(--teal); }
+    .metric-v.crimson { color: var(--crimson); }
+
+    /* Code Reader Panel */
+    .code-panel {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+    }
+    .code-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: #9aa6bc;
+    }
+    .code-pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.81rem;
+      line-height: 1.62;
+      overflow-x: auto;
+      white-space: pre;
+      flex: 1;
+    }
+    .code-comment { color: #8c9bb5; }
+    .code-hl {
+      background: rgba(94, 234, 212, 0.13);
+      color: #6ee7b7;
+      display: inline-block;
+      width: 100%;
+      border-left: 2px solid #34d399;
+      padding-left: 8px;
+      margin-left: -10px;
+    }
+    .code-caption {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.85rem;
+      color: #b7c2d6;
+      line-height: 1.55;
+    }
+
+    /* Five Open Frontiers List */
+    .frontiers-stack {
+      display: grid;
+      gap: 16px;
+    }
+    .frontier-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 26px;
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .frontier-row { grid-template-columns: 1fr; gap: 12px; }
+    }
+    .frontier-tag {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--teal);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .socket-chip {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+    .frontier-desc {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--ink-secondary);
+      line-height: 1.68;
+    }
+
+    /* Open Scientific Puzzle Card */
+    .puzzle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 780px) {
+      .puzzle-grid { grid-template-columns: 1fr; }
+    }
+    .puzzle-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .badge-inline {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .badge-ok { background: var(--teal-soft); color: var(--teal); }
+    .badge-open { background: var(--amber-soft); color: var(--amber); }
+
+    /* Collaboration Grid */
+    .collab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+    }
+    .collab-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .collab-card p {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Optional Engineering Appendix Drawer */
+    details.eng-drawer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 24px;
+      margin-top: 28px;
+    }
+    details.eng-drawer summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 0.98rem;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.eng-drawer summary::-webkit-details-marker { display: none; }
+    .drawer-hint {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--teal);
+    }
+    table.ledger-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.85rem;
-      margin-top: 10px;
+      font-size: 0.88rem;
+      margin-top: 18px;
     }
-    th, td {
+    table.ledger-table th, table.ledger-table td {
       text-align: left;
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
+      vertical-align: top;
     }
-    th { color: var(--muted); font-weight: 600; }
-    .bar-track {
-      width: 100%;
-      height: 8px;
-      background: var(--panel-alt);
-      border-radius: 99px;
-      overflow: hidden;
-      margin-top: 4px;
+    table.ledger-table th {
+      color: var(--ink-muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
-    .bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent-blue), var(--accent));
-    }
-    svg.viz-svg {
-      width: 100%;
-      height: 230px;
-      background: #0d1428;
-      border-radius: 10px;
-      border: 1px solid var(--border);
+
+    footer {
+      padding: 40px 0 56px;
+      color: var(--ink-muted);
+      font-size: 0.88rem;
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <h1>
-        LifeOperator Visual Inspector
-        <span class="badge" id="ver-badge">v0.3.2-alpha.1</span>
-        <span class="badge ok" id="inv-badge">Four-Regime Development + Pre-Exec Quota Gate + Tx Promise Gate: PASS</span>
-      </h1>
-      <p>Living Target Machine &amp; Governance Runtime — Unified develop() · Opaque ShadowTrialToken · Pre-Exec Actuation Gate · Spatial Tap &amp; EdgeToggle · .lo Freeze</p>
-    </div>
-    <div>
-      <label class="btn" style="display:inline-block;">
-        Load Trace JSON
-        <input type="file" id="trace-file-input" accept=".json" style="display:none;" />
-      </label>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-title">LifeOperator</span>
+        <span class="brand-tag" id="ver-pill">v0.3.2-alpha.1 · Seed Preview</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#thesis">Philosophy</a>
+        <a href="#principles">Biological Principles</a>
+        <a href="#story">Seed Experiment</a>
+        <a href="#frontiers">Five Open Frontiers</a>
+        <a href="#collaborate">Collaborate</a>
+        <a class="btn-repo" href="https://github.com/fswd-fswd/LifeOperator">GitHub Repository</a>
+      </nav>
     </div>
   </header>
 
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="tab-twoday">00 · Flagship v0.3.2 Four-Regime Development &amp; Governance</button>
-    <button class="tab-btn" data-tab="tab-flagship">01 · Encounter, Delay d &gt; W &amp; Surgical Lesion</button>
-    <button class="tab-btn" data-tab="tab-tools">02 · Living Tools (Shadow → Detach)</button>
-    <button class="tab-btn" data-tab="tab-promise">03 · Promise Nullspace &amp; Speciation</button>
-    <button class="tab-btn" data-tab="tab-ladder">04 · Species Ladder &amp; Full Audit</button>
-  </nav>
+  <main class="container">
 
-  <main>
-    <!-- TAB 00: FLAGSHIP v0.3 TWO-DAY FACILITATED VARIATION & GOVERNANCE -->
-    <section id="tab-twoday" class="tab-pane active">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Unified `develop(...)`, Four Day-2 Regimes &amp; Transactional `Promise` Trap</h2>
-          <p class="sub">
-            Zero demo-specific opcodes: <code>SharedOrgan</code> is written in pure <code>.lo</code> <code>on_signal / if / set / promise</code>.
-            Every constructor block uses the same unified <code>develop(intent = "...")</code> with two-column physical actuation accounting.
+    <!-- 1. HERO & CORE PHILOSOPHY -->
+    <section class="hero" id="thesis">
+      <div class="eyebrow">Westlake University · Center for Quantitative Biology (Tang Lab)</div>
+      <h1>From Static Programs to Developing Software Organisms: How Can Software Grow New Capabilities Online Without Losing Its Reliability?</h1>
+      <p class="lead">
+        Modern computing is split between two extremes: <strong>pre-wired programs</strong> whose interfaces are frozen before birth, and <strong>pure neural loops</strong> that rethink from scratch on the ten-thousandth routine call without consolidating fast structure. LifeOperator explores a third architectural foundation inspired by how nature constructs organisms — pairing <em>conserved core modules</em> with <em>trouble-driven growth at developmental boundaries</em>.
+      </p>
+
+      <div class="hero-actions">
+        <a class="cta-primary" href="#story">See How Today's Seed Works</a>
+        <a class="cta-secondary" href="#frontiers">Explore the Five Open Frontiers Ahead</a>
+      </div>
+
+      <div class="paradigm-grid">
+        <div class="paradigm-card">
+          <div class="paradigm-label">1 · Pre-Wired Software</div>
+          <h3>Invariance Without Development</h3>
+          <p>
+            Fast, exact, and auditable — yet every boundary between modules must be anticipated at compile time. Every function <code>return</code> erases lived encounter history; unfamiliar partner behavior halts execution until a human rewrites adapter code.
           </p>
-
-          <div class="control-row">
-            <label><span>Day-1 Neighbor Co-Residency (`SharedOrgan`)</span></label>
-            <select id="td-sharing">
-              <option value="shared">Shared with Owner_B (Promise: b_clobber_count == 0 · BUSY / COLD / PRIMED)</option>
-              <option value="unshared">Unshared Control (No Owner_B reservation → drops to L0 Open-Loop!)</option>
-            </select>
-          </div>
-
-          <div class="control-row">
-            <label><span>Day-2 Epistemic Regime (After Mid-Flight Cold JSON Snapshot Restore)</span></label>
-            <select id="td-regime">
-              <option value="regime_b">Regime B — L1b Spatial `TapExaptation` (PRIMED vs COLD · Unified ≤ 16 Physical Acts)</option>
-              <option value="regime_c">Regime C — L1c Temporal `EdgeToggle` Behind Day-1 Sensor (100% Cool Precision)</option>
-              <option value="regime_a">Regime A — L1a 0-Order Direct Reuse of Day-1 Safe Window (`0` New Trials)</option>
-              <option value="regime_d">Regime D — Sensor-Edge Grammar Refusal vs. Slot-Clocked Public Observability (Challenge #1)</option>
-            </select>
-          </div>
-
-          <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
-            <button class="btn warn" id="btn-live-flip">Toggle Live Drift (Normal / In-Vocab `"ECHO_BUSY"↔"ECHO_COLD"` / Out-of-Vocab)</button>
-          </div>
-
-          <div class="kv-box" id="td-live-metrics"></div>
         </div>
 
-        <div class="card">
-          <h2>Decompiled `.lo` Organ (`lifeop inspect / freeze`)</h2>
-          <p class="sub">
-            Every runtime-grown organ decompiles into human-readable, static-mountable <code>.lo</code> source code for Git review and <code>pin</code> auditing.
+        <div class="paradigm-card">
+          <div class="paradigm-label">2 · Pure Neural &amp; Agent Loops</div>
+          <h3>Plasticity Without Consolidation</h3>
+          <p>
+            Flexible in open-ended settings — yet either frozen after training, or spending massive cortical compute on repetitive interactions without distilling reliable local circuits. Direct self-modification risks silent corruption.
           </p>
-          <div class="code-box" id="td-decompiled-lo" style="max-height:375px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="paradigm-card highlight">
+          <div class="paradigm-label">3 · LifeOperator Substrate</div>
+          <h3>Conserved Core + Developmental Boundaries</h3>
+          <p>
+            Core modules (<code>.lo</code> Units) stay deterministic and protected by transactional <strong>Promises</strong>. Only when modules hit real friction across an authorized boundary does a sandboxed constructor grow an inspectable organ — freezable back into plain source code.
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- TAB 01: ENCOUNTER & SURGICAL LESION -->
-    <section id="tab-flagship" class="tab-pane">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Multi-Package Encounter (`A + B → J_AB → C → D`)</h2>
-          <p class="sub">
-            <code>UnitB</code> hides readiness inside a private cell while passive <code>b_public_status</code> stays <code>"IDLE"</code>.
-            Test finite transport delay <code>d</code> vs. window <code>W = 25ms</code>, inverted <code>0/1</code> partner swap, <code>Owner_A</code> setpoint shifts, and surgical lesion of <code>J_AB</code>.
+    <!-- 2. FOUR PRINCIPLES BORROWED FROM LIVING SYSTEMS -->
+    <section id="principles">
+      <div class="eyebrow">Foundational Ideas</div>
+      <h2>Four Construction Principles Borrowed From Living Systems</h2>
+      <p class="section-intro">
+        LifeOperator does not simulate wet biochemistry for its own sake. Instead, we translate four structural laws that allow living organisms to develop new senses and coordination pathways online while safeguarding core functions.
+      </p>
+
+      <div class="principles-grid">
+        <div class="principle-card">
+          <div class="principle-num">Principle I · Homeostasis &amp; Quietude</div>
+          <h3>Conserved Core Processes, Trouble-Driven Growth</h3>
+          <p>
+            Living cells do not randomly rewrite their core metabolic pathways during routine life. In LifeOperator, when a system encounters no boundary failure (<code>frustration = 0</code>), constructors remain completely silent — zero background probes, zero hidden mutations, and transactional <code>0</code>-corruption protection for every owner's <strong>Promises</strong>.
           </p>
-
-          <div class="control-row">
-            <label><span>Mounted Partner Package (`UnitB`)</span></label>
-            <select id="flag-partner">
-              <option value="normal">02_unit_b.lo (Private hidden 1 = armed, echo = "ECHO_RESONANCE_HIGH")</option>
-              <option value="inverted">02_unit_b_inverted.lo (Inverted: hidden 0 = armed, echo = "INV_ECHO_ALPHA")</option>
-            </select>
-          </div>
-
-          <div class="control-row">
-            <label>
-              <span>Signal Transport Delay <code>d</code> (vs. Trace Retention Window <code>W = 25.0 ms</code>)</span>
-              <span id="lbl-delay">d = 6.0 ms (Survives ≤ W)</span>
-            </label>
-            <input type="range" id="slider-delay" min="2" max="40" step="1" value="6" />
-          </div>
-
-          <div class="control-row">
-            <label>
-              <span><code>Owner_A</code> Live Setpoint <code>a_target_rate</code> (Probe Ceiling = 85.0)</span>
-              <span id="lbl-rate">25.0 Hz</span>
-            </label>
-            <input type="range" id="slider-rate" min="20" max="100" step="1" value="25" />
-          </div>
-
-          <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
-            <button class="btn danger" id="btn-toggle-lesion">Surgical Lesion: Cut Grown Unit at J_AB</button>
-          </div>
-
-          <svg class="viz-svg" id="flagship-svg" viewBox="0 0 560 225" style="margin-top:16px; height:225px;"></svg>
         </div>
 
-        <div class="card">
-          <h2>Exact Growth Locus at `J_AB` &amp; Single-Line Late-Mount Invocation</h2>
-          <p class="sub">Zero `&amp;mut Space` backdoor: <code>lo-constructors</code> sees only non-expired local traces via <code>JunctionView</code> + <code>ConstructCap</code>.</p>
-
-          <div class="kv-box" id="flagship-live-metrics"></div>
-
-          <div class="code-box" id="flagship-code-locus"></div>
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:20px;">
-        <h2>Honest Cost &amp; Fragility Baseline: Hand-Written Omniscient Adapter vs. Junction-Grown `Unit`</h2>
-        <p class="sub">
-          We report steady-state overhead honestly: an omniscient human adapter that hardcodes <code>UnitB</code>'s private <code>1 == armed</code> convention uses fewer steady-state ops, but breaks immediately (`0.0%`) when <code>02_unit_b_inverted.lo</code> is mounted.
-        </p>
-        <table>
-          <thead>
-            <tr>
-              <th>Mechanism</th>
-              <th>Exploratory Formation Probes</th>
-              <th>Steady-State Ops / Commit</th>
-              <th>Private Neighbor Cells Read</th>
-              <th>Yield After Inverted `0/1` Swap (`0` Edits to `C`)</th>
-            </tr>
-          </thead>
-          <tbody id="adapter-cmp-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 1: LIVING TOOLS -->
-    <section id="tab-tools" class="tab-pane">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Interactive Request Probe (Post-Tutor Detachment)</h2>
-          <p class="sub">
-            Training exemplars had a 100% spurious correlation between <code>/office</code> and <code>/ink_color</code>.
-            Test how the detached <code>CrystallizedTree</code> handles unseen ink colors and unseen offices with <strong>0 Tutor calls</strong>.
+        <div class="principle-card">
+          <div class="principle-num">Principle II · Active Sensing</div>
+          <h3>Turning Action Into a New Sense Organ</h3>
+          <p>
+            Weakly electric fish navigate murky rivers where passive eyes see nothing by emitting bounded electric pulses and reading echo distortions within a short time window. When passive status flags are blind, LifeOperator tests safe micro-actions inside a <code>ShadowSpace</code> sandbox and turns surviving echoes into persistent sensors.
           </p>
-
-          <div class="control-row">
-            <label><span>Request <code>/office</code></span></label>
-            <select id="tool-office">
-              <option value="Hangzhou">Hangzhou (Seen in onboarding)</option>
-              <option value="Boston">Boston (Seen in onboarding)</option>
-              <option value="Tokyo">Tokyo (Out-of-distribution unseen office)</option>
-            </select>
-          </div>
-
-          <div class="control-row">
-            <label><span>Request <code>/urgent</code></span></label>
-            <select id="tool-urgent">
-              <option value="false">false (Standard priority)</option>
-              <option value="true">true (Urgent priority)</option>
-            </select>
-          </div>
-
-          <div class="control-row">
-            <label><span>Confounding Attribute <code>/ink_color</code></span></label>
-            <select id="tool-ink">
-              <option value="emerald">emerald (Unseen ink color!)</option>
-              <option value="gold">gold (Unseen ink color!)</option>
-              <option value="crimson">crimson (Correlated with Hangzhou in training)</option>
-              <option value="cobalt">cobalt (Correlated with Boston in training)</option>
-            </select>
-          </div>
-
-          <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
-            <button class="btn" id="btn-link-tokyo">Attach Brief Tutor &amp; Link "Tokyo" Side-Branch</button>
-            <button class="btn warn" id="btn-reset-tokyo">Reset "Tokyo" to Unseen</button>
-          </div>
         </div>
 
-        <div class="card">
-          <h2>Live Kernel Governance &amp; Ablation Comparison</h2>
-          <p class="sub">Side-by-side execution of Naive Memorizer vs. LifeOperator Counterfactual Guarded Tree.</p>
+        <div class="principle-card">
+          <div class="principle-num">Principle III · Facilitated Variation</div>
+          <h3>Yesterday's Structure Lowers Tomorrow's Cost</h3>
+          <p>
+            In evolutionary development (<em>Kirschner &amp; Gerhart</em>), solving today's simple survival task leaves intermediate regulatory signals that tomorrow's harder tasks can repurpose (<em>exapt</em>). Across 64 random seeds, reusing a Day-1 organ's intermediate echo cuts Day-2 discovery from <strong>22–30 physical trials down to 12–16</strong>.
+          </p>
+        </div>
 
-          <div class="kv-box" id="tool-live-output"></div>
-
-          <div class="kv-box" style="margin-top:14px;">
-            <div class="kv-line"><span>Extracted Minimal Guard</span><span><code>["/issued_by/office", "/stationery/edition"]</code> (<code>/ink_color</code> rejected)</span></div>
-            <div class="kv-line"><span>Tutor Handle State</span><span class="status-consent">Consumed by Value (`session.detach`) · 0 LLM calls</span></div>
-            <div class="kv-line"><span>Sealed <code>signing_private_key</code></span><span class="status-consent">Protected (0 leaks to Tutor facet)</span></div>
-            <div class="kv-line"><span>Steady-State Cost</span><span>11.0 ops/req (Model Est. n* = 2.3 reqs)</span></div>
-          </div>
+        <div class="principle-card">
+          <div class="principle-num">Principle IV · Cortical Detachment &amp; Transparency</div>
+          <h3>Learn Slowly, Crystallize, Then Step Away</h3>
+          <p>
+            Motor cortex is essential while acquiring a new timed skill, yet subcortical pathways execute alone once crystallized (<em>Kawai &amp; Ölveczky, 2015</em>). Slow external teachers (LLMs or planners) explore counterfactuals in shadow sandboxes, distill minimal guards, and physically detach — leaving plain <code>.lo</code> code auditable in Git.
+          </p>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: PROMISE-PRESERVING GROWTH -->
-    <section id="tab-promise" class="tab-pane">
-      <div class="grid-2">
-        <div class="card">
-          <h2>4-Actuator Optical Platform (`J_P v = 0, J_Y v != 0`)</h2>
-          <p class="sub">
-            Committed Promises lock <code>Roll == 0</code> and <code>Pitch == 0</code>. Gram-Jacobi SVD automatically births
-            2 orthogonal emergent ports so Caller A and Caller B steer simultaneously with zero interference.
-          </p>
+    <!-- 3. INTERACTIVE FOUR-CHAPTER STORY (ZERO SLIDERS!) -->
+    <section id="story">
+      <div class="eyebrow">Today's Seed Proof (`v0.3.2-alpha.1`)</div>
+      <h2>The Minimal Developmental Cell: Watch Experience Become Reusable Code</h2>
+      <p class="section-intro">
+        Before scaling to large embodied organisms, a substrate must prove its elementary law falsifiably. Select each chapter below to see how two modules grow a shared sensory organ across days — and pass it on to a program written later.
+      </p>
 
-          <div class="control-row">
-            <label>
-              <span>Caller A — Emergent Port #0 (Elevation Freedom)</span>
-              <span id="lbl-p0">+0.35 m</span>
-            </label>
-            <input type="range" id="slider-p0" min="-0.60" max="0.80" step="0.01" value="0.35" />
-          </div>
+      <div class="chapter-bar" role="tablist">
+        <button class="chapter-btn active" data-chapter="0">
+          <span class="chapter-step">Chapter 01</span>
+          <span class="chapter-title">Quiet Core Baseline</span>
+        </button>
+        <button class="chapter-btn" data-chapter="1">
+          <span class="chapter-step">Chapter 02 · Day 1</span>
+          <span class="chapter-title">Growing a First Sense</span>
+        </button>
+        <button class="chapter-btn" data-chapter="2">
+          <span class="chapter-step">Chapter 03 · Day 2</span>
+          <span class="chapter-title">Exaptation &amp; 1-Bit Memory</span>
+        </button>
+        <button class="chapter-btn" data-chapter="3">
+          <span class="chapter-step">Chapter 04 · Day 3</span>
+          <span class="chapter-title">Stranger's Program &amp; Ablation</span>
+        </button>
+      </div>
 
-          <div class="control-row">
-            <label>
-              <span>Caller B — Emergent Port #1 (Diagonal Warp Freedom)</span>
-              <span id="lbl-p1">-0.18 m</span>
-            </label>
-            <input type="range" id="slider-p1" min="-0.50" max="0.50" step="0.01" value="-0.18" />
-          </div>
-
-          <svg class="viz-svg" id="platform-svg" viewBox="0 0 420 220"></svg>
-
-          <div class="kv-box" id="platform-metrics"></div>
-        </div>
-
-        <div class="card">
-          <h2>Exact 64-Bit Integer Lattice &amp; Copy-on-Conflict Speciation</h2>
-          <p class="sub">
-            Left: Integer lattice rationalization preserves exact arithmetic progression &amp; endpoint (even above <code>2^53</code> in <code>i128</code>).
-            Below: Incompatible Caller C wish triggers clean <code>fork_on_conflict</code> speciation.
-          </p>
-
-          <div class="control-row">
-            <label>
-              <span>Discrete Lattice Step <code>k · [2, 1, 0]</code> on <code>[100, 104, 108]</code></span>
-              <span id="lbl-k">k = -6</span>
-            </label>
-            <input type="range" id="slider-k" min="-10" max="10" step="1" value="-6" />
-          </div>
-
-          <div class="kv-box" id="lattice-box"></div>
-
-          <div style="margin-top:18px;">
-            <button class="btn warn" id="btn-fork-conflict">Inject Incompatible Caller Wish (Elevation == 2.80m)</button>
-            <div class="kv-box" id="fork-box" style="margin-top:10px;">
-              <div class="kv-line"><span>Parent Space Status</span><span class="status-consent">Active · Promise Elevation = 2.000 m</span></div>
-              <div class="kv-line"><span>Speciation Events</span><span>Click button above to test Copy-on-Conflict</span></div>
+      <div class="story-stage">
+        <div class="stage-panel">
+          <div>
+            <div class="stage-header">
+              <h3 id="stage-heading" style="margin:0;">Chapter 01 · Quiet Core Baseline</h3>
+              <div class="lesion-switch" id="lesion-switch">
+                <button class="pill-btn active-keep" id="btn-keep-organ">Keep Grown Organ</button>
+                <button class="pill-btn" id="btn-cut-organ">Remove Organ (Ablation)</button>
+              </div>
             </div>
+
+            <svg class="diagram-svg" id="story-svg" viewBox="0 0 600 260"></svg>
+
+            <div class="narrative-box" id="stage-narrative"></div>
           </div>
+
+          <div class="metrics-strip" id="stage-metrics"></div>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-panel-head">
+            <span id="code-filename">packages/facilitated_two_day/</span>
+            <span>Readable .lo Source</span>
+          </div>
+          <pre class="code-pre" id="stage-code"></pre>
+          <div class="code-caption" id="stage-code-caption"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: SPECIES LADDER -->
-    <section id="tab-ladder" class="tab-pane">
-      <div class="card" style="margin-bottom:20px;">
-        <h2>Organism 03 — Species Emergence Ladder on Identical `lo-kernel` Physics</h2>
-        <p class="sub">
-          Three declarative organism blueprints running inside the same Space &amp; concurrent Fiber substrate.
-          Tier 3 uses base integers <code>18,000,000,000,000,100 &gt; 2^53</code> where IEEE-754 <code>f64</code> loses low-bit precision.
-        </p>
-        <table>
-          <thead>
-            <tr>
-              <th>Organism Blueprint</th>
-              <th>Tier 1: Immediate Cue</th>
-              <th>Tier 2: Delayed Cue</th>
-              <th>Hazard Braking</th>
-              <th>Tier 3: &gt;2^53 64-Bit Handoff</th>
-              <th>Cross-Fiber Leakage</th>
-            </tr>
-          </thead>
-          <tbody id="ladder-tbody"></tbody>
-        </table>
+    <!-- 4. THE FIVE OPEN FRONTIERS AHEAD -->
+    <section id="frontiers">
+      <div class="eyebrow">Long-Horizon Research Program</div>
+      <h2>Today Is Only the Seed: Five Open Frontiers Ahead</h2>
+      <p class="section-intro">
+        <code>v0.3.2-alpha.1</code> is not the finished organism — it is the foundational seed proving that hard software invariants and online structural growth can coexist. Every trait boundary in our kernel is explicitly designed as an expansion socket for the five frontiers below.
+      </p>
+
+      <div class="frontiers-stack">
+        <div class="frontier-row">
+          <div>
+            <div class="frontier-tag">Frontier I · Developmental Grammars</div>
+            <h3>Multi-Clock World Models &amp; Spatial Relays</h3>
+            <span class="socket-chip">Reserved Socket: LocalConstructorUnit</span>
+          </div>
+          <p class="frontier-desc">
+            Moving beyond 1-bit triggers to multi-wire rhythm discovery (<strong>Open Challenge #1</strong> below), multi-bit predictive state representations (PSRs), continuous dynamical controllers, multi-hop relay organs when signal transport delay exceeds a single window (<code>d &gt; W</code>), and deep organ hierarchies assembled over weeks of operation.
+          </p>
+        </div>
+
+        <div class="frontier-row">
+          <div>
+            <div class="frontier-tag">Frontier II · Cortical–Somatic Coupling</div>
+            <h3>Foundation Models That Crystallize and Sleep</h3>
+            <span class="socket-chip">Reserved Socket: Tutor + ShadowSpace + lo-ffi</span>
+          </div>
+          <p class="frontier-desc">
+            Coupling live foundation models (LLMs, VLMs, world models) as slow cortical teachers that remain asleep at <strong>zero token cost</strong> during routine life, wake <em>only</em> when a fast circuit hits a novel <code>Hesitate</code> / <code>SideExit</code> boundary, run counterfactual trials in <code>ShadowSpace</code>, grow a new deterministic circuit, and detach again.
+          </p>
+        </div>
+
+        <div class="frontier-row">
+          <div>
+            <div class="frontier-tag">Frontier III · Embodied Reality</div>
+            <h3>Robotics, Instruments &amp; Bare-Metal Substrates</h3>
+            <span class="socket-chip">Reserved Socket: BoundaryDevice + lo-cuda</span>
+          </div>
+          <p class="frontier-desc">
+            Extending our pre-output <code>Promise</code> governance gate and minimal zero-bloat core (<code>serde</code> only) to physical robotic actuators, laboratory instruments, high-dimensional GPU manifolds, and <code>no_std</code> RISC-V / x86_64 unikernels — enabling embodied machines to adapt online to sensor drift and newly attached hardware safely.
+          </p>
+        </div>
+
+        <div class="frontier-row">
+          <div>
+            <div class="frontier-tag">Frontier IV · Multi-Organism Symbiosis</div>
+            <h3>Independent Programs Meeting Across Networks</h3>
+            <span class="socket-chip">Reserved Socket: Charter + SpaceSnapshot + Delayed Bus</span>
+          </div>
+          <p class="frontier-desc">
+            Federating capability-attenuated boundaries over QUIC networks so two independently running software organisms owned by different labs or users can meet live, negotiate mutual <code>Promise</code>s, and grow shared coordination protocols without ever merging their source repositories.
+          </p>
+        </div>
+
+        <div class="frontier-row">
+          <div>
+            <div class="frontier-tag">Frontier V · Long-Horizon Evolution</div>
+            <h3>Somatic Maintenance, Apoptosis &amp; Speciation</h3>
+            <span class="socket-chip">Reserved Socket: MeterLedger + Copy-on-Conflict</span>
+          </div>
+          <p class="frontier-desc">
+            Studying how long-lived digital organisms avoid structural bloat over months and years: pruning obsolete or metabolically expensive organs (<strong>apoptosis</strong>), branching incompatible commitments into clean parallel lineages (<strong>speciation</strong>), and discovering the laws of open-ended software self-maintenance.
+          </p>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>Automated Falsification &amp; Governance Invariants (`lifeop bench`)</h2>
-        <p class="sub">Verified measurements loaded from kernel benchmark report.</p>
-        <div class="kv-box" id="audit-checks"></div>
+      <!-- Open Challenge #1 Callout -->
+      <div class="puzzle-grid" style="margin-top:24px;">
+        <div class="puzzle-card">
+          <span class="badge-inline badge-ok">Working in Seed v0.3.2 · Regime C</span>
+          <h3>1-Bit Memory Clocked by Sensor Transitions</h3>
+          <p style="color:var(--ink-secondary); font-size:0.95rem; margin:0;">
+            When a hidden thermal state flips every time the shared module wraps from <em>Free</em> into <em>Busy</em>, single echoes carry zero information — yet our built-in constructor automatically wires a 1-bit falling-edge toggle behind yesterday's sensor at <strong>100% precision</strong>.
+          </p>
+        </div>
+
+        <div class="puzzle-card">
+          <span class="badge-inline badge-open">First Open Community Puzzle · Challenge #1</span>
+          <h3>1-Bit Memory Clocked by Time-Slot Rhythms</h3>
+          <p style="color:var(--ink-secondary); font-size:0.95rem; margin:0;">
+            When a hidden parity state flips on <em>every bus time-slot pulse</em>, transitions occur mid-window while the Day-1 sensor stays flat. Our sensor-edge constructor <strong>honestly refuses to guess</strong>, while 1 bit wired to the public slot-pulse line hits 100%. <em>How should a non-omniscient organism select which public rhythm clocks its memory?</em>
+          </p>
+        </div>
       </div>
     </section>
+
+    <!-- 5. INTERDISCIPLINARY COLLABORATION & OPTIONAL ENGINEER DRAWER -->
+    <section id="collaborate">
+      <div class="eyebrow">Open Science &amp; Community</div>
+      <h2>Every Discipline Is Welcome — No Rust or Pull Request Required</h2>
+      <p class="section-intro">
+        Real breakthroughs at the boundary of biology and computing require perspectives far beyond kernel programming. You do not need to submit a core Rust Pull Request to help shape LifeOperator.
+      </p>
+
+      <div class="collab-grid">
+        <div class="collab-card">
+          <h3>1 · Cross-Disciplinary Scientists</h3>
+          <p>
+            <strong>Zero code required.</strong> Tell us where natural morphogenesis, homeostasis, neural efference copy, or facilitated variation differs from our model via GitHub Discussions, an <a href="https://github.com/fswd-fswd/LifeOperator/issues/new/choose">Interdisciplinary Idea Issue</a>, or direct email.
+          </p>
+        </div>
+
+        <div class="collab-card">
+          <h3>2 · Out-of-Tree Builders &amp; Labs</h3>
+          <p>
+            <strong>Zero core PR required.</strong> Publish your own <code>.lo</code> organisms or frozen organs in your own repository, implement new <code>LocalConstructorUnit</code> algorithms in an independent Cargo crate, or connect external LLM/RL teachers via our Python SDK.
+          </p>
+        </div>
+
+        <div class="collab-card">
+          <h3>3 · Falsification &amp; Core Architecture</h3>
+          <p>
+            Try to break a claimed invariant or co-design an RFC for Frontiers I–V. Reproducible counterexamples carry our highest scientific priority under our <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/GOVERNANCE.md">Three-Ring Governance</a>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Tucked cleanly at the bottom for engineers who want commands or JSON trace auditing -->
+      <details class="eng-drawer">
+        <summary>
+          <span>For Systems Engineers: 60-Second CLI Reproduction &amp; Verified 64-Seed Falsification Ledger</span>
+          <span class="drawer-hint">Expand Technical Appendix ↓</span>
+        </summary>
+
+        <div style="margin-top:18px;">
+          <p style="margin:0 0 10px; font-size:0.92rem; color:var(--ink-secondary);">
+            Requires Rust stable (<code>1.78+</code>). Core crates depend solely on <code>serde</code> and <code>serde_json</code> (optional <code>--features cuda</code> enables <code>sm_80</code> NVIDIA GPU kernels).
+          </p>
+          <pre style="background:var(--code-bg); color:var(--code-ink); padding:16px; border-radius:10px; font-family:var(--mono); font-size:0.8rem; overflow-x:auto; margin:0 0 18px;">cargo test --workspace
+cargo run --release -p lo-cli -- run packages/facilitated_two_day
+cargo run --release -p lo-cli -- freeze packages/facilitated_two_day J_SHARED --out target/frozen_j_shared.lo
+cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces</pre>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px;">
+            <strong style="font-size:0.92rem;" id="ledger-status">Verified Seed Benchmark Ledger (Seeds 0–63: All Invariants Passed)</strong>
+            <label style="font-family:var(--mono); font-size:0.78rem; color:var(--teal); cursor:pointer; border:1px solid var(--border-strong); padding:5px 12px; border-radius:6px; background:var(--surface-soft);">
+              Load Custom bench JSON
+              <input type="file" id="trace-file-input" accept=".json" style="display:none;" />
+            </label>
+          </div>
+
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Falsification Control</th>
+                <th>Measured Outcome</th>
+                <th>Matched Baseline / Boundary</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
   </main>
 
+  <footer class="container">
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:14px; border-top:1px solid var(--border); padding-top:28px;">
+      <div>
+        <strong>LifeOperator</strong> · Gehua Weng (Prof. Chao Tang's Lab, Westlake University) ·
+        <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>
+      </div>
+      <div>
+        Dual-licensed under MIT or Apache-2.0 ·
+        <a href="https://github.com/fswd-fswd/LifeOperator">GitHub</a> ·
+        <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/ROADMAP.md">Roadmap &amp; Frontiers</a> ·
+        <a href="https://github.com/fswd-fswd/LifeOperator/releases/tag/v0.3.2-alpha.1">Release v0.3.2-alpha.1</a>
+      </div>
+    </div>
+  </footer>
+
   <script>
-    const DEFAULT_REPORT = {
-      runtime_version: "0.3.2-alpha.1",
-      kernel_solver_backend: "Rust-Dense-Jacobi-f64+Exact-i128",
-      batch_accelerator_backend: "NVIDIA-CUDA-sm_80",
-      seed: 20261209,
-      all_invariants_passed: true,
-      flagship_v02_emergence: {
-        pre_growth_blind_yield: 0.0,
-        late_mounted_consumer_c_yield: 1.0,
-        second_order_downstream_d_yield: 1.0,
-        within_window_d6_w25_grew: true,
-        expired_window_d35_w20_blocked_by_eviction: true,
-        passive_status_constant_idle_separation: 0.0,
-        active_probe_heldout_separation_acc: 1.0,
-        junction_allocated_state_cells: 2,
-        grown_observe_port_name: "ready_sense",
-        grown_act_port_name: "reliable_commit",
-        owner_a_post_growth_setpoint_tracking_acc: 1.0,
-        high_load_safe_hesitation_zero_corrupt: true,
-        downward_feedback_recorded_at_junction: true,
-        inverted_partner_calibrated_consumer_c_yield: 1.0,
-        unanchored_observer_discovered_without_fake_semantics: true,
-        surgical_lesion_consumer_c_yield: 0.0,
-        surgical_restore_consumer_c_yield: 1.0,
-        adapter_comparison: {
-          omniscient_formation_probes: 0,
-          grown_junction_formation_probes: 10,
-          omniscient_steady_ops_per_commit: 5.0,
-          grown_junction_steady_ops_per_commit: 19.0,
-          omniscient_private_assumptions: 1,
-          grown_junction_private_cells_accessed: 0,
-          omniscient_yield_after_inverted_swap: 0.0,
-          grown_junction_yield_after_inverted_swap: 1.0
-        },
-        v03_two_day_facilitated_variation: {
-          seed: 20261209,
-          untroubled_zero_probes_verified: true,
-          unshared_selected_parsimony_l0: true,
-          unshared_l0_probes_used: 6,
-          astra_open_loop_clobbers_on_shared: 6,
-          open_loop_live_promise_faults_with_gate: 6,
-          lifeop_l2_clobbers_on_shared: 0,
-          lifeop_l2_steady_promise_faults: 0,
-          day1_free_window_yield: 1.0,
-          mid_flight_snapshot_in_flight_msgs: 1,
-          mid_flight_cold_restore_bit_exact: true,
-          day2_tight_probe_budget: 16,
-          regime_a_direct_reuse_probes: 0,
-          regime_a_direct_reuse_yield: 1.0,
-          regime_b_cold_start_succeeded_within_budget: false,
-          regime_b_cold_start_actuations_required: 25,
-          regime_b_one_bit_cache_false_commit_rate: 0.5,
-          regime_b_exploratory_trials: 9,
-          regime_b_inherited_sensor_actuations: 5,
-          regime_b_tap_exaptation_probes_used: 14,
-          regime_b_tap_exaptation_primed_precision: 1.0,
-          regime_b_day1_worker_unbroken_yield: 1.0,
-          late_mounted_independent_follower_verified: true,
-          regime_c_spatial_only_rejected: true,
-          regime_c_temporal_edge_toggle_actuations: 31,
-          regime_c_temporal_edge_toggle_cool_precision: 1.0,
-          regime_d_uncorrelated_honest_zero_shortcut: true,
-          regime_d_slot_clocked_public_observer_yield: 1.0,
-          in_vocab_swap_pin_invalidated_zero_clobber: true,
-          in_vocab_swap_follow_healed_yield: 1.0,
-          live_flip_pin_raised_assumption_invalidated: true,
-          live_flip_pin_silent_wrong_commits: 0,
-          live_flip_follow_recalibrated_rev2_yield: 1.0,
-          replay_tape_verified: true,
-          frozen_lo_static_remount_verified: true,
-          decompiled_grown_unit_lo: "// Runtime-Grown Hierarchical Organ Unit `J_SHARED_grown_unit`\nunit J_SHARED_grown_unit (owner = caller_13) {\n  cell J_SHARED__raw_echo_tap : Text = \"ECHO_PRIMED\"\n  cell J_SHARED__safe_window_sense_cell : Int = 1\n  cell J_SHARED__exapt_opportunistic_direct_commit_cell : Int = 1\n  cell J_SHARED__edge_thermal_grade_commit_prev_cell : Int = 1\n  cell J_SHARED__edge_thermal_grade_commit_toggle_cell : Int = 0\n  cell J_SHARED__edge_thermal_grade_commit_sense_cell : Int = 1\n  observe safe_window_sense active_probe(probe = micro_ping, payload = \"PING\", echo = b_echo_bus, tap = J_SHARED__raw_echo_tap, positive = [\"ECHO_COLD\", \"ECHO_PRIMED\"], out = J_SHARED__safe_window_sense_cell)\n  observe exapt_opportunistic_direct_commit_sense tap_exapt(upstream = safe_window_sense, tap = J_SHARED__raw_echo_tap, positive = [\"ECHO_PRIMED\"], out = J_SHARED__exapt_opportunistic_direct_commit_cell)\n  observe edge_thermal_grade_commit_sense edge_toggle(upstream = safe_window_sense, pass = 1, from = 1, to = 0, phase = 0, prev = J_SHARED__edge_thermal_grade_commit_prev_cell, toggle = J_SHARED__edge_thermal_grade_commit_toggle_cell, out = J_SHARED__edge_thermal_grade_commit_sense_cell)\n  act safe_shared_commit (/* rev=1 */ effect_intent = \"safe_shared_commit\", witness = b_day1_witness, expected = \"COMMITTED\") {\n    guarded_sequence(obs = safe_window_sense, pass = 1, busy = [\"ECHO_BUSY\"], prep = stage_mode, prep_arg = 1, commit = commit_work)\n  }\n  act opportunistic_direct_commit (/* rev=1 */ effect_intent = \"opportunistic_direct_commit\", witness = b_day2_witness, expected = \"DIRECT_HIT\") {\n    guarded_sequence(obs = exapt_opportunistic_direct_commit_sense, pass = 1, busy = [], commit = direct_fast_commit)\n  }\n  act thermal_grade_commit (/* rev=1 */ effect_intent = \"thermal_grade_commit\", witness = b_thermal_witness, expected = \"COOL_COMMITTED\") {\n    guarded_sequence(obs = edge_thermal_grade_commit_sense, pass = 1, busy = [], commit = thermal_commit)\n  }\n}"
-        }
+    let currentChapter = 0;
+    let organRemoved = false;
+
+    const CHAPTERS = [
+      {
+        heading: "Chapter 01 · Quiet Core Baseline (Conserved Modules)",
+        filename: "packages/facilitated_two_day/02_shared_organ.lo",
+        narrative: `
+          <p><strong>Nothing mutates in the dark.</strong> Two independently authored core modules — a rhythmic pulse source (Owner A) and a shared stateful module (Owner B) — run side by side.</p>
+          <p>Owner B protects its reserved work slots with a strict homeostatic invariant (<code>promise owner_b_no_clobber</code>). Because no caller has experienced a failure yet (<code>frustration = 0</code>), LifeOperator performs <strong>zero exploratory probes</strong> and allocates <strong>zero state cells</strong>.</p>
+        `,
+        metrics: [
+          { k: "Exploratory Trials", v: "0 probes", cls: "teal" },
+          { k: "Owner B Clobbers", v: "0 corruptions", cls: "teal" },
+          { k: "Runtime State", v: "100% Quiet Core", cls: "" }
+        ],
+        code: `<span class="code-comment">// Conserved module with private internal state &amp; explicit safety Promise</span>
+unit SharedOrgan (owner = owner_b) {
+  private cell b_owner_reserved : Int = 0
+  private cell b_stage_mode     : Int = 0
+  cell b_public_status          : Text = "ONLINE"  <span class="code-comment">// passive status never changes!</span>
+  cell b_clobber_count          : Int = 0
+
+<span class="code-hl">  promise owner_b_no_clobber {</span>
+<span class="code-hl">    b_clobber_count == 0</span>
+<span class="code-hl">  }</span>
+}`,
+        caption: "Human programmers write clear module boundaries and safety Promises; private internal cells remain invisible to external constructors."
       },
-      organism_01_living_tools: {
-        naive_no_counterfactual_acc: 0.625,
-        naive_corrupt_live_writes: 13,
-        detached_third_party_acc: 1.0,
-        tutor_calls_after_detachment: 0,
-        sealed_secret_leaked: false,
-        unseen_office_hesitated_safely: true,
-        corrupt_live_writes: 0,
-        post_side_branch_link_acc: 1.0,
-        steady_ops_per_request: 10.972222222222221,
-        break_even_requests_model_estimate: 2.3132819242225997
+      {
+        heading: "Chapter 02 · Day 1 — Action Becomes a First Sense Organ",
+        filename: "Decompiled Boundary Organ (Day 1 Genesis)",
+        narrative: `
+          <p><strong>Friction wakes local development.</strong> A Day-1 worker tries to use the shared module and experiences a cold drop, while passive status still reads <code>"ONLINE"</code>.</p>
+          <p>Inside an isolated <code>ShadowSpace</code> sandbox, LifeOperator rejects blind open-loop actions (which would violate Owner B's Promise), discovers a safe micro-pulse echo, and grows a 1-bit <strong>safe-window sensor</strong> — while <strong>preserving the richer three-way raw echo</strong> in an intermediate tap cell.</p>
+        `,
+        metrics: [
+          { k: "Grown Structure", v: "1 Sensor + Raw Tap", cls: "teal" },
+          { k: "Owner B Clobbers", v: "0 (Promise Safe)", cls: "teal" },
+          { k: "Private Cells Read", v: "0 (Non-Omniscient)", cls: "" }
+        ],
+        code: `<span class="code-comment">// Grown autonomously at developmental boundary J_SHARED after Day-1 trouble:</span>
+unit J_SHARED_grown_unit {
+<span class="code-hl">  cell J_SHARED__raw_echo_tap           : Text = "ECHO_COLD"</span>
+  cell J_SHARED__safe_window_sense_cell : Int  = 1
+
+<span class="code-hl">  observe safe_window_sense active_probe(</span>
+<span class="code-hl">    probe    = micro_ping,</span>
+<span class="code-hl">    echo     = b_echo_bus,</span>
+<span class="code-hl">    tap      = J_SHARED__raw_echo_tap,</span>
+<span class="code-hl">    positive = ["ECHO_COLD", "ECHO_PRIMED"],</span>
+<span class="code-hl">    out      = J_SHARED__safe_window_sense_cell</span>
+<span class="code-hl">  )</span>
+}`,
+        caption: "Day-1 callers get a simple binary 0/1 answer, while J_SHARED__raw_echo_tap preserves richer material for future tasks that do not exist yet."
       },
-      organism_02_promise_growth: {
-        platform_ports_born: 2,
-        symbiosis_roll_pitch_residual: 0.0,
-        conflict_detected_before_corruption: true,
-        parent_elevation_preserved_after_fork: 2.0,
-        child_fork_elevation_after_relax: 2.8,
-        exact_stride_steered_from_to: [[100, 104, 108], [88, 98, 108]],
-        coin_flip_noise_apoptosis_verified: true
-      },
-      organism_03_species_ladder: {
-        rows: [
-          {
-            blueprint: "ReflexOnly",
-            tier1_immediate_acc: 1.0,
-            tier2_delayed_commit_acc: 0.3333333333333333,
-            tier2_hazard_hesitation_rate: 0.0,
-            tier3_exact_64bit_handoff_acc: 0.0,
-            cross_fiber_leakage_rate: 0.0
-          },
-          {
-            blueprint: "MemoryAndPrediction",
-            tier1_immediate_acc: 1.0,
-            tier2_delayed_commit_acc: 1.0,
-            tier2_hazard_hesitation_rate: 1.0,
-            tier3_exact_64bit_handoff_acc: 0.5,
-            cross_fiber_leakage_rate: 0.0
-          },
-          {
-            blueprint: "CognitiveToolUser",
-            tier1_immediate_acc: 1.0,
-            tier2_delayed_commit_acc: 1.0,
-            tier2_hazard_hesitation_rate: 1.0,
-            tier3_exact_64bit_handoff_acc: 1.0,
-            cross_fiber_leakage_rate: 0.0
-          }
-        ]
+      {
+        heading: "Chapter 03 · Day 2 — Facilitated Variation & 1-Bit Memory",
+        filename: "Decompiled Boundary Organ (Day 2 Hierarchy)",
+        narrative: `
+          <p><strong>Yesterday's structure slashes today's learning cost.</strong> On Day 2, a new fast router must distinguish <em>Primed</em> from <em>Cold</em> — two states Day 1 merged together. Instead of rediscovering probes from scratch (<strong>22–30 trials</strong>), it branches off yesterday's <code>raw_echo_tap</code> in just <strong>12–16 physical trials</strong>.</p>
+          <p>When another task depends on a thermal cycle invisible to single echoes, the constructor wires a <strong>1-bit falling-edge memory toggle</strong> right behind yesterday's sensor.</p>
+        `,
+        metrics: [
+          { k: "Day-2 Cost (Seeds 0–63)", v: "12–16 vs 22–30 cold", cls: "teal" },
+          { k: "Day-1 Worker Status", v: "100% Unbroken", cls: "teal" },
+          { k: "Hierarchy Depth", v: "Probe → Tap & Flip-Flop", cls: "" }
+        ],
+        code: `<span class="code-comment">// Day 2 composes directly atop Day 1's sense organ:</span>
+<span class="code-hl">  observe exapt_opportunistic_direct_commit_sense tap_exapt(</span>
+<span class="code-hl">    upstream = safe_window_sense,</span>
+<span class="code-hl">    tap      = J_SHARED__raw_echo_tap,</span>
+<span class="code-hl">    positive = ["ECHO_PRIMED"],</span>
+<span class="code-hl">    out      = J_SHARED__exapt_opportunistic_direct_commit_cell</span>
+<span class="code-hl">  )</span>
+
+<span class="code-hl">  observe edge_thermal_grade_commit_sense edge_toggle(</span>
+<span class="code-hl">    upstream = safe_window_sense, from = 1, to = 0,</span>
+<span class="code-hl">    toggle   = J_SHARED__edge_thermal_grade_commit_toggle_cell,</span>
+<span class="code-hl">    out      = J_SHARED__edge_thermal_grade_commit_sense_cell</span>
+<span class="code-hl">  )</span>`,
+        caption: "Action → Sense Organ → Downstream State Model: grown organs compose hierarchically without breaking earlier callers."
       }
-    };
+    ];
 
-    let activeReport = DEFAULT_REPORT;
-    let tokyoLinked = false;
-    let jAbLesioned = false;
-    let liveDriftMode = 0; // 0 = normal, 1 = in-vocab swap, 2 = out-of-vocab polarity flip
+    function renderDiagram() {
+      const svg = document.getElementById("story-svg");
+      const isCh0 = currentChapter === 0;
+      const isCh1 = currentChapter === 1;
+      const isCh2 = currentChapter === 2;
+      const isCh3 = currentChapter === 3;
 
-    function updateTwoDaySim() {
-      const sharing = document.getElementById("td-sharing").value;
-      const regime = document.getElementById("td-regime").value;
-      const f = activeReport.flagship_v02_emergence || DEFAULT_REPORT.flagship_v02_emergence;
-      const td = f.v03_two_day_facilitated_variation || DEFAULT_REPORT.flagship_v02_emergence.v03_two_day_facilitated_variation;
+      const jActive = !isCh0 && !(isCh3 && organRemoved);
+      const jStroke = (isCh3 && organRemoved) ? "#b91c1c" : (isCh0 ? "#cfc8b8" : "#0f766e");
+      const jFill = (isCh3 && organRemoved) ? "#fef2f2" : (isCh0 ? "#f6f4ee" : "#e6f4f1");
+      const jDash = (isCh0 || (isCh3 && organRemoved)) ? 'stroke-dasharray="5,5"' : "";
 
-      let day1Html = "";
-      if (sharing === "unshared") {
-        day1Html = `
-          <div class="kv-line"><span>Untroubled Guard (<code>frustration == 0</code>)</span><span class="status-consent">0 physical actuations · 0 cells grown</span></div>
-          <div class="kv-line"><span>Unified <code>develop(...)</code> Selection</span><span class="status-consent">Level 0: <code>OpenLoopCalibratedSequence</code> (${td.unshared_l0_probes_used} physical acts · 0 sensors)</span></div>
-          <div class="kv-line"><span>Why No Sense Organ Grew</span><span>No co-resident Promise violated in <code>ShadowSpace</code></span></div>
-        `;
-      } else {
-        const gatedFaults = td.open_loop_live_promise_faults_with_gate !== undefined ? td.open_loop_live_promise_faults_with_gate : 6;
-        day1Html = `
-          <div class="kv-line"><span>Open-Loop Baseline (Unprotected vs Tx Promise Gate)</span><span class="status-fail">${td.astra_open_loop_clobbers_on_shared} clobbers unprotected · ${gatedFaults} live PromiseFaults gated</span></div>
-          <div class="kv-line"><span>LifeOperator <code>develop(...)</code> Selection</span><span class="status-consent">Level 2: <code>safe_window_sense</code> + <code>raw_echo_tap</code> (0 clobbers · 0 steady faults · ${(td.day1_free_window_yield*100).toFixed(1)}%)</span></div>
-          <div class="kv-line"><span>Mid-Flight Cold JSON Snapshot</span><span class="status-consent">${td.mid_flight_snapshot_in_flight_msgs} delayed msg in flight → Literal JSON + Ticket Continuity=${td.mid_flight_cold_restore_bit_exact}</span></div>
-        `;
+      let jTitle = "Boundary (Dormant)";
+      let jLine1 = "0 probes · 0 cells";
+      let jLine2 = "Quiet until real friction";
+      if (isCh1) {
+        jTitle = "Grown Sense Organ (Day 1)";
+        jLine1 = "1-bit safe_window_sense";
+        jLine2 = "+ raw_echo_tap preserved";
+      } else if (isCh2) {
+        jTitle = "Layered Organ (Day 2)";
+        jLine1 = "+ Spatial Tap (12–16 trials)";
+        jLine2 = "+ 1-bit Edge Memory Toggle";
+      } else if (isCh3 && !organRemoved) {
+        jTitle = "Frozen .lo Organ (Active)";
+        jLine1 = "Zero constructors running";
+        jLine2 = "Intercepts Cold windows cleanly";
+      } else if (isCh3 && organRemoved) {
+        jTitle = "Organ Removed (Ablation)";
+        jLine1 = "Fallback to raw module";
+        jLine2 = "Blind cold hit → COLD_MISS!";
       }
 
-      let day2Html = "";
-      if (regime === "regime_a") {
-        day2Html = `
-          <div class="kv-line"><span>Day-2 Regime A (L1a 0-Order Reuse)</span><span class="status-consent">${td.regime_a_direct_reuse_probes} new exploratory trials · ${(td.regime_a_direct_reuse_yield*100).toFixed(1)}% immediate yield</span></div>
-        `;
-      } else if (regime === "regime_b") {
-        const expT = td.regime_b_exploratory_trials !== undefined ? td.regime_b_exploratory_trials : 9;
-        const inhT = td.regime_b_inherited_sensor_actuations !== undefined ? td.regime_b_inherited_sensor_actuations : 5;
-        const coldReq = td.regime_b_cold_start_actuations_required !== undefined ? td.regime_b_cold_start_actuations_required : 25;
-        day2Html = `
-          <div class="kv-line"><span>Day-2 Cold-Start (Unified ≤ ${td.day2_tight_probe_budget} Physical Acts)</span><span class="status-fail">QuotaExceeded (Measured ${coldReq} physical acts on this seed · 22-30 across seeds 0-63)</span></div>
-          <div class="kv-line"><span>Day-2 1-Bit / Flat Log Cache Baseline</span><span class="status-fail">${(td.regime_b_one_bit_cache_false_commit_rate*100).toFixed(1)}% False Cold-Miss Rate (1-bit merged COLD &amp; PRIMED!)</span></div>
-          <div class="kv-line"><span>Day-2 L1b Spatial <code>TapExaptation</code></span><span class="status-consent">${td.regime_b_tap_exaptation_probes_used} acts (${expT} exp + ${inhT} inherited ≤ ${td.day2_tight_probe_budget}) · ${(td.regime_b_tap_exaptation_primed_precision*100).toFixed(1)}% PRIMED precision (GuestFollower=0,0,1)</span></div>
-        `;
-      } else if (regime === "regime_c") {
-        const cActs = td.regime_c_temporal_edge_toggle_actuations !== undefined ? td.regime_c_temporal_edge_toggle_actuations : 31;
-        const cPrec = td.regime_c_temporal_edge_toggle_cool_precision !== undefined ? td.regime_c_temporal_edge_toggle_cool_precision : 1.0;
-        day2Html = `
-          <div class="kv-line"><span>0-Memory Spatial Tap Only</span><span class="status-fail">Rejected (Instantaneous echo carries 0 bits about <code>b_thermal_grade</code>)</span></div>
-          <div class="kv-line"><span>Day-2 L1c Temporal <code>EdgeToggle</code></span><span class="status-consent">1-bit falling-edge flip-flop behind <code>safe_window_sense</code> (${cActs} acts) → ${(cPrec*100).toFixed(1)}% Cool Precision (0 hot misses!)</span></div>
-        `;
-      } else {
-        const slotPub = td.regime_d_slot_clocked_public_observer_yield !== undefined ? td.regime_d_slot_clocked_public_observer_yield : 1.0;
-        day2Html = `
-          <div class="kv-line"><span>Built-In Sensor-Edge <code>develop(...)</code></span><span class="status-hesitate">Honest <code>LoError::CalibrationFailed</code> (0% fake shortcut — transitions occur mid-cycle with 0 sensor edges)</span></div>
-          <div class="kv-line"><span>Public <code>b_slot_in</code>-Clocked 1-Bit Proof</span><span class="status-consent">${(slotPub*100).toFixed(1)}% aligned free-window yield (Open Constructor Challenge #1: Multi-Wire Clock Discovery)</span></div>
-        `;
-      }
+      const followerOpacity = isCh3 ? "1" : "0.28";
+      const followerStroke = isCh3 ? (organRemoved ? "#b91c1c" : "#0f766e") : "#cfc8b8";
 
-      let govHtml = "";
-      if (liveDriftMode === 0) {
-        govHtml = `
-          <div class="kv-line"><span><code>pin(safe_shared_commit, rev=1)</code> Caller</span><span class="status-consent">VerifiedEffect@rev1 (Immutable audited circuit)</span></div>
-          <div class="kv-line"><span><code>follow("safe_shared_commit")</code> Caller</span><span class="status-consent">VerifiedEffect@rev1 · Exact-Ticket ReplayTape=${td.replay_tape_verified} · FreezeRemount=${td.frozen_lo_static_remount_verified}</span></div>
-        `;
-      } else if (liveDriftMode === 1) {
-        const swapOk = td.in_vocab_swap_pin_invalidated_zero_clobber !== false;
-        const swapYield = td.in_vocab_swap_follow_healed_yield !== undefined ? td.in_vocab_swap_follow_healed_yield : 1.0;
-        govHtml = `
-          <div class="kv-line"><span>Adversarial In-Vocabulary Swap</span><span class="status-hesitate">Owner_B swapped <code>"ECHO_BUSY" ↔ "ECHO_COLD"</code> on LIVE BUSY slot!</span></div>
-          <div class="kv-line"><span>Kernel Transactional <code>Promise</code> Gate</span><span class="status-consent">Aborted &amp; rolled back FiberState BEFORE commit (<code>b_clobber_count == 0</code> · PinInvalidated=${swapOk})</span></div>
-          <div class="kv-line"><span><code>follow("safe_shared_commit")</code> Healing</span><span class="status-consent"><code>PromiseFault</code> (0 clobbers) → <code>develop(...)</code> healed rev=2 → ${(swapYield*100).toFixed(1)}% Verified!</span></div>
-        `;
-      } else {
-        govHtml = `
-          <div class="kv-line"><span>Out-of-Vocabulary Polarity Flip</span><span class="status-hesitate">Owner_B flipped private <code>b_polarity</code> (1 → 0) inside running Space!</span></div>
-          <div class="kv-line"><span><code>pin(safe_shared_commit, rev=1)</code> Caller</span><span class="status-hesitate">ActReceipt::AssumptionInvalidated (${td.live_flip_pin_silent_wrong_commits} silent wrong commits · rev=1 code untouched!)</span></div>
-          <div class="kv-line"><span><code>follow("safe_shared_commit")</code> Caller</span><span class="status-consent">Safe Hesitate (0 clobbers) → <code>develop(...)</code> healed rev=2 → ${(td.live_flip_follow_recalibrated_rev2_yield*100).toFixed(1)}% Verified!</span></div>
-        `;
-      }
+      svg.innerHTML = `
+        <!-- Left Modules: Conserved Core -->
+        <rect x="22" y="28" width="152" height="84" rx="10" fill="#ffffff" stroke="#4a5262" stroke-width="1.6"/>
+        <text x="36" y="54" fill="#161922" font-size="13" font-weight="700">Core Module A</text>
+        <text x="36" y="74" fill="#4a5262" font-size="12">Pulse &amp; Clock Source</text>
+        <text x="36" y="94" fill="#0f766e" font-size="11.5" font-family="monospace">act: micro_ping</text>
 
-      document.getElementById("td-live-metrics").innerHTML = day1Html + day2Html + govHtml;
-      document.getElementById("td-decompiled-lo").textContent = sharing === "unshared"
-        ? `// Runtime-Grown Organ Unit (Unshared Parsimony Level 0 — 0 sensors, 0 state cells!)\nunit J_UNSHARED_grown_unit (owner = caller_12) {\n  act verified_gated_commit (/* rev=1 */ effect_intent = "verified_gated_commit", witness = b_external_outcome, expected = "COMMITTED") {\n    // [Parsimony L0: Zero-Sensor Open-Loop Calibrated Sequence]\n    open_loop_sequence(prep = arm_gate, prep_arg = 1, commit = commit_job)\n  }\n}`
-        : td.decompiled_grown_unit_lo;
+        <rect x="22" y="148" width="152" height="84" rx="10" fill="#ffffff" stroke="#4a5262" stroke-width="1.6"/>
+        <text x="36" y="174" fill="#161922" font-size="13" font-weight="700">Core Module B</text>
+        <text x="36" y="194" fill="#4a5262" font-size="12">Shared Stateful Organ</text>
+        <text x="36" y="214" fill="#b45309" font-size="11.5" font-family="monospace">Promise: 0 clobbers</text>
+
+        <!-- Center Developmental Boundary -->
+        <rect x="212" y="56" width="186" height="148" rx="12" fill="${jFill}" stroke="${jStroke}" stroke-width="2.2" ${jDash}/>
+        <text x="228" y="86" fill="#161922" font-size="13" font-weight="700">${jTitle}</text>
+        <text x="228" y="114" fill="${jActive ? '#0f766e' : '#767e8f'}" font-size="12" font-weight="600">${jLine1}</text>
+        <text x="228" y="136" fill="#4a5262" font-size="11.5">${jLine2}</text>
+        <text x="228" y="178" fill="#767e8f" font-size="11" font-family="monospace">0 private cells read</text>
+
+        <!-- Right: Tomorrow's Stranger Program -->
+        <g opacity="${followerOpacity}">
+          <rect x="436" y="78" width="142" height="104" rx="10" fill="#ffffff" stroke="${followerStroke}" stroke-width="1.8"/>
+          <text x="450" y="104" fill="#161922" font-size="13" font-weight="700">Day-3 Program</text>
+          <text x="450" y="124" fill="#4a5262" font-size="11.5">IndependentFollower</text>
+          <text x="450" y="146" fill="#0f766e" font-size="11" font-family="monospace">follow("...")</text>
+          <text x="450" y="166" fill="${organRemoved && isCh3 ? '#b91c1c' : '#4a5262'}" font-size="11" font-weight="600">
+            ${isCh3 ? (organRemoved ? 'Hits COLD_MISS!' : 'Shielded (NONE)') : 'Arrives on Day 3'}
+          </text>
+        </g>
+
+        <!-- Connecting Lines -->
+        <line x1="174" y1="70" x2="212" y2="104" stroke="${jStroke}" stroke-width="1.8" ${jDash}/>
+        <line x1="174" y1="190" x2="212" y2="156" stroke="${jStroke}" stroke-width="1.8" ${jDash}/>
+        <line x1="398" y1="130" x2="436" y2="130" stroke="${followerStroke}" stroke-width="1.8" opacity="${followerOpacity}" ${isCh3 && organRemoved ? 'stroke-dasharray="4,4"' : ''}/>
+      `;
     }
 
-    // Tab switching
-    document.querySelectorAll(".tab-btn").forEach(btn => {
+    function updateChapterUI() {
+      document.querySelectorAll(".chapter-btn").forEach((b, idx) => {
+        b.classList.toggle("active", idx === currentChapter);
+      });
+
+      const lesionSwitch = document.getElementById("lesion-switch");
+      lesionSwitch.classList.toggle("visible", currentChapter === 3);
+
+      const keepBtn = document.getElementById("btn-keep-organ");
+      const cutBtn = document.getElementById("btn-cut-organ");
+      keepBtn.className = "pill-btn" + (!organRemoved ? " active-keep" : "");
+      cutBtn.className = "pill-btn" + (organRemoved ? " active-cut" : "");
+
+      if (currentChapter < 3) {
+        const ch = CHAPTERS[currentChapter];
+        document.getElementById("stage-heading").textContent = ch.heading;
+        document.getElementById("code-filename").textContent = ch.filename;
+        document.getElementById("stage-narrative").innerHTML = ch.narrative;
+        document.getElementById("stage-code").innerHTML = ch.code;
+        document.getElementById("stage-code-caption").textContent = ch.caption;
+        document.getElementById("stage-metrics").innerHTML = ch.metrics.map(m => `
+          <div class="metric-tile">
+            <span class="metric-k">${m.k}</span>
+            <span class="metric-v ${m.cls}">${m.v}</span>
+          </div>
+        `).join("");
+      } else {
+        document.getElementById("stage-heading").textContent = organRemoved
+          ? "Chapter 04 · Surgical Ablation (Frozen Organ Removed)"
+          : "Chapter 04 · Day 3 — Stranger's Program Uses Frozen .lo Organ";
+        document.getElementById("code-filename").textContent = "07_independent_follower.lo + Static Session";
+
+        if (!organRemoved) {
+          document.getElementById("stage-narrative").innerHTML = `
+            <p><strong>Experience becomes portable, auditable code.</strong> We export the grown organ with <code>lifeop freeze</code> and mount it in a brand-new session with <strong>all constructors disabled</strong>.</p>
+            <p>A newly written 15-line guest program (<code>IndependentFollower</code>) knows only the public intent name. On a Cold slot, the frozen organ intercepts the call before touching Module B (<code>b_day2_witness == "NONE"</code>), then commits cleanly on Primed!</p>
+          `;
+          document.getElementById("stage-metrics").innerHTML = `
+            <div class="metric-tile"><span class="metric-k">Cold-Slot Device Touch</span><span class="metric-v teal">"NONE" (Shielded)</span></div>
+            <div class="metric-tile"><span class="metric-k">Primed-Slot Order</span><span class="metric-v teal">1 Completed</span></div>
+            <div class="metric-tile"><span class="metric-k">Constructors Active</span><span class="metric-v">0 (Pure Static .lo)</span></div>
+          `;
+        } else {
+          document.getElementById("stage-narrative").innerHTML = `
+            <p><strong>One-line causal proof.</strong> Toggle the button above: we comment out <code>mount "frozen_j_shared.lo"</code> while keeping every other line identical.</p>
+            <p>Without the grown organ, <code>IndependentFollower</code> falls back directly to Module B on the Cold window — blindly hitting the unprimed device and leaving <code>"COLD_MISS"</code>, immediately failing the assertion.</p>
+          `;
+          document.getElementById("stage-metrics").innerHTML = `
+            <div class="metric-tile"><span class="metric-k">Cold-Slot Device Touch</span><span class="metric-v crimson">"COLD_MISS" (Hit!)</span></div>
+            <div class="metric-tile"><span class="metric-k">Ablation Assertion</span><span class="metric-v crimson">Fails Immediately</span></div>
+            <div class="metric-tile"><span class="metric-k">Causal Role Proven</span><span class="metric-v teal">Yes (Non-Trivial)</span></div>
+          `;
+        }
+
+        const mountLine = organRemoved
+          ? `<span class="code-comment">  // mount "frozen_j_shared.lo"   &lt;-- REMOVED FOR ABLATION!</span>`
+          : `<span class="code-hl">  mount "frozen_j_shared.lo"      // exported yesterday via lifeop freeze</span>`;
+
+        document.getElementById("stage-code").innerHTML = `<span class="code-comment">// Third-party program knowing ONLY the public intent name:</span>
+unit IndependentFollower (owner = guest_reader) {
+  cell reader_orders_completed : Int = 0
+  act try_order (...) {
+<span class="code-hl">    invoke follow("opportunistic_direct_commit", arg)</span>
+    set reader_orders_completed = reader_orders_completed + 1
+  }
+}
+
+<span class="code-comment">// Brand-new static session (ZERO constructors running):</span>
+session run_frozen_without_constructors {
+${mountLine}
+  invoke_follow "guest_reader_order_done" by guest_reader arg = "COLD"
+  assert_cell_eq(b_day2_witness, "NONE") <span class="code-comment">// ${organRemoved ? 'FAILS ("COLD_MISS")!' : 'PASSES!'}</span>
+}`;
+        document.getElementById("stage-code-caption").textContent =
+          "Toggle 'Keep Grown Organ' vs 'Remove Organ' above to compare the exact static session tested in CI across Linux, Windows, and macOS.";
+      }
+
+      renderDiagram();
+    }
+
+    document.querySelectorAll(".chapter-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
+        currentChapter = parseInt(btn.dataset.chapter, 10);
+        updateChapterUI();
       });
     });
+    document.getElementById("btn-keep-organ").addEventListener("click", () => {
+      organRemoved = false;
+      updateChapterUI();
+    });
+    document.getElementById("btn-cut-organ").addEventListener("click", () => {
+      organRemoved = true;
+      updateChapterUI();
+    });
 
-    // Tab 0: Flagship v0.2 Emergence & Surgical Lesion Simulator
-    function updateFlagshipSim() {
-      const partner = document.getElementById("flag-partner").value;
-      const delayMs = parseFloat(document.getElementById("slider-delay").value);
-      const rateHz = parseFloat(document.getElementById("slider-rate").value);
-      const windowMs = 25.0;
+    const DEFAULT_LEDGER = [
+      [
+        "Quiet Baseline & Host-Locked Probe Ceiling",
+        "0 probes when untroubled; 0-budget call emits 0 physical actuations",
+        "Host hard_actuation_ceiling cannot be widened by custom Rust constructors"
+      ],
+      [
+        "Transactional Promise Homeostasis (Owner B)",
+        "0 co-resident clobbers & 100% free-window yield",
+        "Holds even under adversarial in-vocabulary 'ECHO_BUSY' <-> 'ECHO_COLD' swaps"
+      ],
+      [
+        "Facilitated Variation (Day 1 → Day 2, Seeds 0–63)",
+        "12–16 total physical actuations (100% Primed precision)",
+        "Same constructor from Cold-Start requires 22–30 actuations (QuotaExceeded at ≤ 16)"
+      ],
+      [
+        "Hierarchical Memory & Grammar Honesty (Regimes C & D)",
+        "Regime C 1-bit EdgeToggle: 100% precision; Regime D: honest refusal",
+        "Public slot-clocked 1-bit control hits 100% on Regime D (Open Challenge #1)"
+      ],
+      [
+        "Cortical Teacher Detachment & > 2^53 Exact Nullspace",
+        "0 LLM/Tutor calls after TutorSession::detach; exact i128 lattice steps",
+        "Out-of-distribution inputs trigger safe Hesitate braking (0 corrupt writes)"
+      ]
+    ];
 
-      const traceExpired = delayMs > windowMs;
-      const overloaded = rateHz > 85.0;
-      const prepArg = partner === "inverted" ? "0" : "1";
-      const posEcho = partner === "inverted" ? '"INV_ECHO_ALPHA"' : '"ECHO_RESONANCE_HIGH"';
-
-      document.getElementById("lbl-delay").textContent = traceExpired
-        ? `d = ${delayMs.toFixed(1)} ms (> W=25ms · TraceExpired!)`
-        : `d = ${delayMs.toFixed(1)} ms (Survives ≤ W=25ms)`;
-      document.getElementById("lbl-rate").textContent = overloaded
-        ? `${rateHz.toFixed(1)} Hz (> 85.0 · Probe Brake Active)`
-        : `${rateHz.toFixed(1)} Hz (Owner_A Tracked)`;
-
-      let jStateLabel, cVerdict, dVerdict, jStroke, jFill;
-      if (traceExpired) {
-        jStateLabel = `<span class="status-fail">BLOCKED: LoError::TraceExpired (stimulus evicted before echo arrived)</span>`;
-        cVerdict = `<span class="status-fail">0.0% (Falls back to blind UnitB::commit_job)</span>`;
-        dVerdict = `<span class="status-fail">0.0% (Batch incomplete)</span>`;
-        jStroke = "#f87171";
-        jFill = "rgba(248, 113, 113, 0.14)";
-      } else if (jAbLesioned) {
-        jStateLabel = `<span class="status-fail">SURGICALLY LESIONED (set_unit_active = false · A, B, C, D untouched)</span>`;
-        cVerdict = `<span class="status-fail">0.0% (Immediate fallback failure without J_AB)</span>`;
-        dVerdict = `<span class="status-fail">0.0% (2nd-order wave fails)</span>`;
-        jStroke = "#f87171";
-        jFill = "rgba(248, 113, 113, 0.12)";
-      } else if (overloaded) {
-        jStateLabel = `<span class="status-hesitate">SAFE HESITATION (micro_ping honors Owner_A rate ceiling · DownwardLog+1)</span>`;
-        cVerdict = `<span class="status-hesitate">HESITATED SAFELY (0 corrupt/dropped writes)</span>`;
-        dVerdict = `<span class="status-hesitate">PAUSED (Awaiting safe rate budget)</span>`;
-        jStroke = "#fbbf24";
-        jFill = "rgba(251, 191, 36, 0.14)";
-      } else {
-        jStateLabel = `<span class="status-consent">ACTIVE GROWN UNIT (1 state cell + ActiveProbeEcho + PreconditionChain)</span>`;
-        cVerdict = `<span class="status-consent">100.0% Verified ("COMMITTED" · 0 edits to 03_consumer_c.lo)</span>`;
-        dVerdict = `<span class="status-consent">100.0% Verified (2nd-Order C → D Batch Composition)</span>`;
-        jStroke = "#5eead4";
-        jFill = "rgba(94, 234, 212, 0.16)";
+    function renderLedgerFromReport(rep) {
+      if (!rep || !rep.flagship_v02_emergence) {
+        document.getElementById("ledger-tbody").innerHTML = DEFAULT_LEDGER.map(row => `
+          <tr><td><strong>${row[0]}</strong></td><td>${row[1]}</td><td style="color:var(--ink-secondary);">${row[2]}</td></tr>
+        `).join("");
+        return;
       }
-
-      const omniYield = partner === "inverted"
-        ? `<span class="status-fail">0.0% (Hardcoded arm_gate(1) disarms inverted B!)</span>`
-        : `<span class="status-consent">100.0% (Hardcoded arm_gate(1) matches normal B)</span>`;
-
-      document.getElementById("flagship-live-metrics").innerHTML = `
-        <div class="kv-line"><span>Passive <code>b_public_status</code></span><span><code>"IDLE"</code> in both states (0.0 bit info)</span></div>
-        <div class="kv-line"><span>Junction <code>J_AB</code> Grown Unit</span>${jStateLabel}</div>
-        <div class="kv-line"><span>Calibrated Readiness Signature</span><span><code>micro_ping → ${posEcho}</code> · <code>arm_gate(${prepArg})</code></span></div>
-        <div class="kv-line"><span><code>Owner_A</code> Live <code>a_actual_rate</code></span><span class="status-consent">${rateHz.toFixed(1)} Hz (100% Responsive)</span></div>
-        <div class="kv-line"><span>Late-Mounted <code>03_consumer_c.lo</code></span>${cVerdict}</div>
-        <div class="kv-line"><span>2nd-Order <code>04_downstream_d.lo</code></span>${dVerdict}</div>
-        <div class="kv-line"><span>Omniscient Hardcoded Adapter</span>${omniYield}</div>
-      `;
-
-      document.getElementById("flagship-code-locus").innerHTML =
-`// [Grown at Contact Junction J_AB — 0 private cells read]
-<span class="hl-line">alloc_cell J_AB::ready_sense_cell : Int = 0</span>
-<span class="hl-line">observe ready_sense = ActiveProbeEcho(UnitA::micro_ping -> b_echo_bus == ${posEcho})</span>
-<span class="hl-line">act reliable_commit = PreconditionChain(if !ready_sense => arm_gate(${prepArg}) then commit_job)</span>
-
-// [Late-Mounted 03_consumer_c.lo — 0 edits across partner swaps!]
-unit ConsumerC (owner = owner_c) {
-  act batch_commit_3 (effect_intent = "verified_batch_3_commit", expected = 3) {
-<span class="hl-line">    composite_batch(bind_intent = "verified_gated_commit", batch_len = 3, summary = c_count)</span>
-  }
-}`;
-
-      const dashAttr = (jAbLesioned || traceExpired) ? 'stroke-dasharray="5,5"' : '';
-      document.getElementById("flagship-svg").innerHTML = `
-        <rect x="16" y="24" width="132" height="72" rx="9" fill="#172340" stroke="#60a5fa" stroke-width="2"/>
-        <text x="28" y="48" fill="#e7ecf8" font-size="13" font-weight="bold">01 · UnitA</text>
-        <text x="28" y="67" fill="#9aa8c7" font-size="11" font-family="monospace">rate=${rateHz.toFixed(0)}Hz</text>
-        <text x="28" y="83" fill="#5eead4" font-size="11" font-family="monospace">act: micro_ping</text>
-
-        <rect x="16" y="128" width="132" height="74" rx="9" fill="#172340" stroke="#60a5fa" stroke-width="2"/>
-        <text x="28" y="152" fill="#e7ecf8" font-size="13" font-weight="bold">02 · ${partner === "inverted" ? "UnitB_Inv" : "UnitB"}</text>
-        <text x="28" y="170" fill="#f87171" font-size="11" font-family="monospace">priv armed=${prepArg}</text>
-        <text x="28" y="186" fill="#9aa8c7" font-size="11" font-family="monospace">status="IDLE"</text>
-
-        <rect x="192" y="54" width="176" height="118" rx="11" fill="${jFill}" stroke="${jStroke}" stroke-width="2.5" ${dashAttr}/>
-        <text x="206" y="78" fill="#e7ecf8" font-size="13" font-weight="bold">Junction J_AB</text>
-        <text x="206" y="97" fill="${jStroke}" font-size="11" font-family="monospace">${jAbLesioned ? "[LESIONED / CUT]" : (traceExpired ? "[TRACE EXPIRED]" : "+1 cell: ready_sense")}</text>
-        <text x="206" y="115" fill="#e7ecf8" font-size="11" font-family="monospace">obs: ActiveProbeEcho</text>
-        <text x="206" y="133" fill="#e7ecf8" font-size="11" font-family="monospace">act: reliable_commit</text>
-        <text x="206" y="154" fill="#9aa8c7" font-size="10" font-family="monospace">d=${delayMs}ms / W=${windowMs}ms</text>
-
-        <rect x="412" y="28" width="132" height="70" rx="9" fill="#172340" stroke="${jStroke}" stroke-width="2"/>
-        <text x="424" y="52" fill="#e7ecf8" font-size="13" font-weight="bold">03 · ConsumerC</text>
-        <text x="424" y="70" fill="#9aa8c7" font-size="10" font-family="monospace">late-mounted</text>
-        <text x="424" y="86" fill="${jStroke}" font-size="11" font-family="monospace">1-line intent</text>
-
-        <rect x="412" y="128" width="132" height="70" rx="9" fill="#172340" stroke="${jStroke}" stroke-width="2"/>
-        <text x="424" y="152" fill="#e7ecf8" font-size="13" font-weight="bold">04 · DownstreamD</text>
-        <text x="424" y="170" fill="#9aa8c7" font-size="10" font-family="monospace">2nd-order mount</text>
-        <text x="424" y="186" fill="${jStroke}" font-size="11" font-family="monospace">uses C::batch_3</text>
-
-        <line x1="148" y1="62" x2="192" y2="92" stroke="${jStroke}" stroke-width="2" ${dashAttr}/>
-        <line x1="148" y1="164" x2="192" y2="134" stroke="${jStroke}" stroke-width="2" ${dashAttr}/>
-        <line x1="368" y1="105" x2="412" y2="66" stroke="${jStroke}" stroke-width="2.2" ${dashAttr}/>
-        <line x1="478" y1="98" x2="478" y2="128" stroke="${jStroke}" stroke-width="2.2" ${dashAttr}/>
-      `;
-    }
-
-    document.getElementById("flag-partner").addEventListener("change", updateFlagshipSim);
-    document.getElementById("slider-delay").addEventListener("input", updateFlagshipSim);
-    document.getElementById("slider-rate").addEventListener("input", updateFlagshipSim);
-    document.getElementById("btn-toggle-lesion").addEventListener("click", () => {
-      jAbLesioned = !jAbLesioned;
-      const btn = document.getElementById("btn-toggle-lesion");
-      if (jAbLesioned) {
-        btn.textContent = "Restore Grown Unit at J_AB";
-        btn.className = "btn";
-      } else {
-        btn.textContent = "Surgical Lesion: Cut Grown Unit at J_AB";
-        btn.className = "btn danger";
-      }
-      updateFlagshipSim();
-    });
-
-    // Tab 1: Living Tools simulator
-    function updateLivingToolsSim() {
-      const office = document.getElementById("tool-office").value;
-      const urgent = document.getElementById("tool-urgent").value === "true";
-      const ink = document.getElementById("tool-ink").value;
-
-      const routeMap = {
-        "Hangzhou|false": "CN-HZ-STANDARD",
-        "Hangzhou|true": "CN-HZ-EXPRESS",
-        "Boston|false": "US-BOS-STANDARD",
-        "Boston|true": "US-BOS-EXPRESS",
-        "Tokyo|false": "JP-TYO-STANDARD",
-        "Tokyo|true": "JP-TYO-EXPRESS"
-      };
-      const trainedInk = { "Hangzhou": "crimson", "Boston": "cobalt" };
-      const naiveHit = trainedInk[office] && trainedInk[office] === ink;
-
-      let loStatus, loRoute;
-      if (office === "Tokyo" && !tokyoLinked) {
-        loStatus = `<span class="status-hesitate">HESITATE (Safe SideExit Brake · 0 Corrupt Writes)</span>`;
-        loRoute = `Paused pending Tutor side-branch for /office == "Tokyo"`;
-      } else {
-        loStatus = `<span class="status-consent">CONSENT (Fast Guarded Tree · 0 Tutor Calls)</span>`;
-        loRoute = `<code>${routeMap[office + "|" + urgent]}</code>`;
-      }
-
-      const naiveHtml = naiveHit
-        ? `<span class="status-consent">Hit (${routeMap[office + "|" + urgent]})</span>`
-        : `<span class="status-fail">FAIL / Guard Miss (Trapped by spurious /ink_color="${ink}")</span>`;
-
-      document.getElementById("tool-live-output").innerHTML = `
-        <div class="kv-line"><span>LifeOperator Verdict</span>${loStatus}</div>
-        <div class="kv-line"><span>Dispatched Output</span><span>${loRoute}</span></div>
-        <div class="kv-line"><span>Naive No-Counterfactual Baseline</span>${naiveHtml}</div>
-        <div class="kv-line"><span>Tokyo Side-Branch Linked?</span><span>${tokyoLinked ? "Yes (Incremental branch active)" : "No (Initial onboarding tree)"}</span></div>
-      `;
-    }
-
-    ["tool-office", "tool-urgent", "tool-ink"].forEach(id => {
-      document.getElementById(id).addEventListener("change", updateLivingToolsSim);
-    });
-    document.getElementById("btn-link-tokyo").addEventListener("click", () => {
-      tokyoLinked = true;
-      document.getElementById("tool-office").value = "Tokyo";
-      updateLivingToolsSim();
-    });
-    document.getElementById("btn-reset-tokyo").addEventListener("click", () => {
-      tokyoLinked = false;
-      updateLivingToolsSim();
-    });
-
-    // Tab 2: Optical Platform & Integer Lattice
-    function updatePlatformSim() {
-      const dElev = parseFloat(document.getElementById("slider-p0").value);
-      const dWarp = parseFloat(document.getElementById("slider-p1").value);
-      document.getElementById("lbl-p0").textContent = (dElev >= 0 ? "+" : "") + dElev.toFixed(2) + " m";
-      document.getElementById("lbl-p1").textContent = (dWarp >= 0 ? "+" : "") + dWarp.toFixed(2) + " m";
-
-      const base = 1.0;
-      const z1 = base + dElev + 0.5 * dWarp;
-      const z2 = base + dElev - 0.5 * dWarp;
-      const z3 = base + dElev - 0.5 * dWarp;
-      const z4 = base + dElev + 0.5 * dWarp;
-
-      const roll = (z1 + z3) - (z2 + z4);
-      const pitch = (z1 + z2) - (z3 + z4);
-      const meanElev = 0.25 * (z1 + z2 + z3 + z4);
-
-      const yScale = 52;
-      const pFL = [110, 145 - (z1 - 1.0) * yScale];
-      const pFR = [250, 125 - (z2 - 1.0) * yScale];
-      const pRR = [320, 165 - (z4 - 1.0) * yScale];
-      const pRL = [180, 185 - (z3 - 1.0) * yScale];
-
-      document.getElementById("platform-svg").innerHTML = `
-        <line x1="110" y1="205" x2="${pFL[0]}" y2="${pFL[1]}" stroke="#60a5fa" stroke-width="3"/>
-        <line x1="250" y1="185" x2="${pFR[0]}" y2="${pFR[1]}" stroke="#60a5fa" stroke-width="3"/>
-        <line x1="320" y1="210" x2="${pRR[0]}" y2="${pRR[1]}" stroke="#60a5fa" stroke-width="3"/>
-        <line x1="180" y1="215" x2="${pRL[0]}" y2="${pRL[1]}" stroke="#60a5fa" stroke-width="3"/>
-        <polygon points="${pFL.join(",")},${pFR.join(",")},${pRR.join(",")},${pRL.join(",")}"
-                 fill="rgba(94, 234, 212, 0.20)" stroke="#5eead4" stroke-width="2.5"/>
-        <circle cx="${pFL[0]}" cy="${pFL[1]}" r="5" fill="#5eead4"/>
-        <circle cx="${pFR[0]}" cy="${pFR[1]}" r="5" fill="#5eead4"/>
-        <circle cx="${pRR[0]}" cy="${pRR[1]}" r="5" fill="#5eead4"/>
-        <circle cx="${pRL[0]}" cy="${pRL[1]}" r="5" fill="#5eead4"/>
-        <text x="16" y="26" fill="#9aa8c7" font-size="12" font-family="monospace">
-          z_FL=${z1.toFixed(2)}  z_FR=${z2.toFixed(2)}  z_RL=${z3.toFixed(2)}  z_RR=${z4.toFixed(2)}
-        </text>
-      `;
-
-      document.getElementById("platform-metrics").innerHTML = `
-        <div class="kv-line"><span>Promise #1 Residual (|Roll|)</span><span class="status-consent">${Math.abs(roll).toExponential(2)} (Locked == 0)</span></div>
-        <div class="kv-line"><span>Promise #2 Residual (|Pitch|)</span><span class="status-consent">${Math.abs(pitch).toExponential(2)} (Locked == 0)</span></div>
-        <div class="kv-line"><span>Observable Mean Elevation</span><span>${meanElev.toFixed(3)} m</span></div>
-        <div class="kv-line"><span>Observable Diagonal Warp</span><span>${dWarp.toFixed(3)} m</span></div>
-      `;
-    }
-
-    function updateLatticeSim() {
-      const k = parseInt(document.getElementById("slider-k").value, 10);
-      document.getElementById("lbl-k").textContent = `k = ${k}`;
-      const x0 = 100 + k * 2;
-      const x1 = 104 + k * 1;
-      const x2 = 108;
-      const stride = x1 - x0;
-      const next = 2 * x2 - x1;
-      document.getElementById("lattice-box").innerHTML = `
-        <div class="kv-line"><span>Steered Exact Sequence</span><span><code>[${x0}, ${x1}, ${x2}]</code></span></div>
-        <div class="kv-line"><span>Promise: Equal Step (x0 - 2·x1 + x2 == 0)</span><span class="status-consent">0 (Stride = ${stride})</span></div>
-        <div class="kv-line"><span>Promise: Fixed Endpoint (x2 == 108)</span><span class="status-consent">Preserved (${x2})</span></div>
-        <div class="kv-line"><span>Downstream Extrapolated x3</span><span><code>${next}</code></span></div>
-      `;
-    }
-
-    document.getElementById("slider-p0").addEventListener("input", updatePlatformSim);
-    document.getElementById("slider-p1").addEventListener("input", updatePlatformSim);
-    document.getElementById("slider-k").addEventListener("input", updateLatticeSim);
-    document.getElementById("btn-fork-conflict").addEventListener("click", () => {
-      document.getElementById("fork-box").innerHTML = `
-        <div class="kv-line"><span>Conflict Governance</span><span class="status-hesitate">Caught Pre-Write! Incompatible with Parent Lock (2.000 m)</span></div>
-        <div class="kv-line"><span>Parent Space</span><span class="status-consent">Unbroken · Elevation = 2.000 m, Roll/Pitch = 0.00</span></div>
-        <div class="kv-line"><span>Child Forked Space</span><span class="status-consent">Speciated · Elevation = 2.800 m, Roll/Pitch = 0.00</span></div>
-      `;
-    });
-
-    // Render full benchmark report
-    function renderReport(rep) {
-      activeReport = rep;
-      const ver = rep.runtime_version || rep.version || "0.2.0-alpha.1";
-      const backend = rep.kernel_solver_backend
-        ? ` · ${rep.kernel_solver_backend} (Batch: ${rep.batch_accelerator_backend || "CPU"})`
-        : "";
-      document.getElementById("ver-badge").textContent = `v${ver}${backend} (seed ${rep.seed})`;
-      const invBadge = document.getElementById("inv-badge");
-      invBadge.textContent = rep.all_invariants_passed
-        ? "Four-Regime Development + Transactional Promise Gate + 6 Rulers: PASS"
-        : "Falsification Check: FAILED";
-      updateTwoDaySim();
-
-      const f = rep.flagship_v02_emergence || DEFAULT_REPORT.flagship_v02_emergence;
-      const cmp = f.adapter_comparison;
-      document.getElementById("adapter-cmp-tbody").innerHTML = `
-        <tr>
-          <td><strong>Hand-Written Omniscient Adapter</strong> <em>(hardcodes <code>arm_gate(1)</code>, skips active ping)</em></td>
-          <td><code>${cmp.omniscient_formation_probes}</code> <em>(human-authored upfront)</em></td>
-          <td><strong>${cmp.omniscient_steady_ops_per_commit.toFixed(1)} ops</strong> <em>(faster steady-state)</em></td>
-          <td><span class="status-fail">${cmp.omniscient_private_assumptions} private assumption</span></td>
-          <td><span class="status-fail">${(cmp.omniscient_yield_after_inverted_swap * 100).toFixed(1)}% (Breaks!)</span></td>
-        </tr>
-        <tr>
-          <td><strong>LifeOperator Junction-Grown <code>Unit</code> (<code>J_AB</code>)</strong> <em>(active probe + closed-loop chain)</em></td>
-          <td><code>${cmp.grown_junction_formation_probes}</code> bounded local probes</td>
-          <td><code>${cmp.grown_junction_steady_ops_per_commit.toFixed(1)} ops</code> <em>(includes active pre/post echo check)</em></td>
-          <td><span class="status-consent">${cmp.grown_junction_private_cells_accessed} private cells read</span></td>
-          <td><span class="status-consent">${(cmp.grown_junction_yield_after_inverted_swap * 100).toFixed(1)}% (Auto-calibrated!)</span></td>
-        </tr>
-      `;
-
-      const tbody = document.getElementById("ladder-tbody");
-      tbody.innerHTML = rep.organism_03_species_ladder.rows.map(r => {
-        const pct = v => `${(v * 100).toFixed(1)}%`;
-        return `
-          <tr>
-            <td><code>${r.blueprint}</code></td>
-            <td>${pct(r.tier1_immediate_acc)}<div class="bar-track"><div class="bar-fill" style="width:${r.tier1_immediate_acc*100}%"></div></div></td>
-            <td>${pct(r.tier2_delayed_commit_acc)}<div class="bar-track"><div class="bar-fill" style="width:${r.tier2_delayed_commit_acc*100}%"></div></div></td>
-            <td>${pct(r.tier2_hazard_hesitation_rate)}<div class="bar-track"><div class="bar-fill" style="width:${r.tier2_hazard_hesitation_rate*100}%"></div></div></td>
-            <td><strong>${pct(r.tier3_exact_64bit_handoff_acc)}</strong><div class="bar-track"><div class="bar-fill" style="width:${r.tier3_exact_64bit_handoff_acc*100}%"></div></div></td>
-            <td><span class="status-consent">${pct(r.cross_fiber_leakage_rate)}</span></td>
-          </tr>
-        `;
-      }).join("");
-
+      const ver = rep.runtime_version || "0.3.2-alpha.1";
+      const td = rep.flagship_v02_emergence.v03_two_day_facilitated_variation;
       const o1 = rep.organism_01_living_tools;
-      const o2 = rep.organism_02_promise_growth;
-      const be = o1.break_even_requests_model_estimate || 2.3;
-      document.getElementById("audit-checks").innerHTML = `
-        <div class="kv-line"><span>[v0.2 Ruler 1 &amp; 6] Late-Mount C/D &amp; Surgical Lesion</span><span class="status-consent">Pre ${(f.pre_growth_blind_yield*100).toFixed(1)}% → C ${(f.late_mounted_consumer_c_yield*100).toFixed(1)}% → D ${(f.second_order_downstream_d_yield*100).toFixed(1)}% (Lesion ${(f.surgical_lesion_consumer_c_yield*100).toFixed(1)}% → Restore ${(f.surgical_restore_consumer_c_yield*100).toFixed(1)}%)</span></div>
-        <div class="kv-line"><span>[v0.2 Ruler 2 &amp; 3] Delay Eviction (d&gt;W) &amp; Action-as-Sensor</span><span class="status-consent">Evicted=${f.expired_window_d35_w20_blocked_by_eviction} · Active '${f.grown_observe_port_name}' ${(f.active_probe_heldout_separation_acc*100).toFixed(1)}% (${f.junction_allocated_state_cells} cell)</span></div>
-        <div class="kv-line"><span>[v0.2 Ruler 4 &amp; 5] Owner_A Authority &amp; Inverted 0/1 Swap</span><span class="status-consent">Setpoint Track ${(f.owner_a_post_growth_setpoint_tracking_acc*100).toFixed(1)}% · Inverted Yield ${(f.inverted_partner_calibrated_consumer_c_yield*100).toFixed(1)}% (UnanchoredHonest=${f.unanchored_observer_discovered_without_fake_semantics})</span></div>
-        <div class="kv-line"><span>[Organism 01] Counterfactual vs Naive Accuracy</span><span class="status-consent">${(o1.detached_third_party_acc*100).toFixed(1)}% vs ${(o1.naive_no_counterfactual_acc*100).toFixed(1)}% (0 Tutor calls post-detach · Est. n*=${be.toFixed(1)})</span></div>
-        <div class="kv-line"><span>[Organism 02] Multi-Caller Symbiosis &amp; Exact Stride</span><span class="status-consent">Roll/Pitch=${o2.symbiosis_roll_pitch_residual.toExponential(2)} · [${o2.exact_stride_steered_from_to[0].join(", ")}] → [${o2.exact_stride_steered_from_to[1].join(", ")}]</span></div>
-      `;
+      document.getElementById("ver-pill").textContent = `v${ver} · Seed Preview`;
+      document.getElementById("ledger-status").textContent =
+        `Loaded Seed Report (v${ver} · Seed ${rep.seed} · ${rep.batch_accelerator_backend} · All Passed = ${rep.all_invariants_passed})`;
+
+      const rows = [
+        [
+          "Quiet Baseline & Unshared L0 Parsimony",
+          `Untroubled 0-probe = ${td.untroubled_zero_probes_verified} · Unshared L0 = ${td.unshared_l0_probes_used} acts (0 sensors)`,
+          "Host-locked pre-execution actuation ceiling active"
+        ],
+        [
+          "Transactional Promise Homeostasis (Owner B)",
+          `${td.lifeop_l2_clobbers_on_shared} clobbers · ${(td.day1_free_window_yield * 100).toFixed(1)}% free-window yield`,
+          `Unprotected open-loop caused ${td.astra_open_loop_clobbers_on_shared} clobbers; in-vocab swap 0-clobber = ${td.in_vocab_swap_pin_invalidated_zero_clobber}`
+        ],
+        [
+          `Day-2 Facilitated Variation (Seed ${rep.seed})`,
+          `${td.regime_b_tap_exaptation_probes_used} acts (${td.regime_b_exploratory_trials} exp + ${td.regime_b_inherited_sensor_actuations} inherited ≤ ${td.day2_tight_probe_budget}) · ${(td.regime_b_tap_exaptation_primed_precision * 100).toFixed(1)}% precision`,
+          `Cold-Start required ${td.regime_b_cold_start_actuations_required} acts on this seed (22–30 across seeds 0–63)`
+        ],
+        [
+          "Regime C Memory vs. Regime D Challenge #1",
+          `Regime C EdgeToggle: ${(td.regime_c_temporal_edge_toggle_cool_precision * 100).toFixed(1)}% (${td.regime_c_temporal_edge_toggle_actuations} acts)`,
+          `Regime D sensor-edge refused = ${td.regime_d_uncorrelated_honest_zero_shortcut} vs. slot-clocked public = ${(td.regime_d_slot_clocked_public_observer_yield * 100).toFixed(1)}%`
+        ],
+        [
+          "Cortical Tutor Detachment & Cold Snapshot",
+          `Post-detach Tutor calls = ${o1.tutor_calls_after_detachment} (${(o1.detached_third_party_acc * 100).toFixed(1)}% acc) · Snapshot exact = ${td.mid_flight_cold_restore_bit_exact}`,
+          `Static .lo freeze re-mount verified = ${td.frozen_lo_static_remount_verified}`
+        ]
+      ];
+      document.getElementById("ledger-tbody").innerHTML = rows.map(row => `
+        <tr><td><strong>${row[0]}</strong></td><td>${row[1]}</td><td style="color:var(--ink-secondary);">${row[2]}</td></tr>
+      `).join("");
     }
 
     document.getElementById("trace-file-input").addEventListener("change", ev => {
@@ -1065,31 +1274,18 @@ unit ConsumerC (owner = owner_c) {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
-        try {
-          renderReport(JSON.parse(e.target.result));
-        } catch (err) {
-          alert("Invalid trace JSON: " + err);
-        }
+        try { renderLedgerFromReport(JSON.parse(e.target.result)); }
+        catch (err) { alert("Invalid benchmark JSON: " + err); }
       };
       reader.readAsText(file);
     });
 
-    document.getElementById("td-sharing").addEventListener("change", updateTwoDaySim);
-    document.getElementById("td-regime").addEventListener("change", updateTwoDaySim);
-    document.getElementById("btn-live-flip").addEventListener("click", () => {
-      liveDriftMode = (liveDriftMode + 1) % 3;
-      updateTwoDaySim();
-    });
+    updateChapterUI();
+    renderLedgerFromReport(null);
 
-    updateTwoDaySim();
-    updateFlagshipSim();
-    updateLivingToolsSim();
-    updatePlatformSim();
-    updateLatticeSim();
-    renderReport(DEFAULT_REPORT);
-    fetch("/traces/full_suite_report.json")
-      .then(r => r.ok ? r.json() : null)
-      .then(data => { if (data) renderReport(data); })
+    fetch("./traces/full_suite_report.json")
+      .then(r => r.ok ? r.json() : fetch("/traces/full_suite_report.json").then(r2 => r2.ok ? r2.json() : null))
+      .then(data => { if (data) renderLedgerFromReport(data); })
       .catch(() => {});
   </script>
 </body>
