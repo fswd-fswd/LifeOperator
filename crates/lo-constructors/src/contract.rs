@@ -61,19 +61,10 @@ impl SynthesisBudget {
                 limit: self.max_probes as u64,
             });
         }
-        let prev_ceiling = cap.actuation_ceiling();
         let phys_before = cap.physical_actuations_used();
-        let local_ceiling = (
-            phys_before.saturating_add(rem as u64),
-            self.max_probes as u64,
-        );
-        let effective = match prev_ceiling {
-            Some((c, l)) if c <= local_ceiling.0 => (c, l),
-            _ => local_ceiling,
-        };
-        cap.set_raw_actuation_ceiling(Some(effective));
-        let res = cap.issue_probe(act_port, payload);
-        cap.set_raw_actuation_ceiling(prev_ceiling);
+        let res = cap.with_tightened_actuation_limit(rem, self.max_probes, |c| {
+            c.issue_probe(act_port, payload)
+        });
         let delta = cap.physical_actuations_used().saturating_sub(phys_before) as usize;
         if delta > 0 {
             self.probes_used += delta;
@@ -93,19 +84,9 @@ impl SynthesisBudget {
         obs_id: ObservePortId,
     ) -> Result<Value, LoError> {
         let rem = self.max_probes.saturating_sub(self.probes_used);
-        let prev_ceiling = cap.actuation_ceiling();
         let phys_before = cap.physical_actuations_used();
-        let local_ceiling = (
-            phys_before.saturating_add(rem as u64),
-            self.max_probes as u64,
-        );
-        let effective = match prev_ceiling {
-            Some((c, l)) if c <= local_ceiling.0 => (c, l),
-            _ => local_ceiling,
-        };
-        cap.set_raw_actuation_ceiling(Some(effective));
-        let res = cap.eval_observe_port(obs_id);
-        cap.set_raw_actuation_ceiling(prev_ceiling);
+        let res = cap
+            .with_tightened_actuation_limit(rem, self.max_probes, |c| c.eval_observe_port(obs_id));
         let delta = cap.physical_actuations_used().saturating_sub(phys_before) as usize;
         if delta > 0 {
             self.probes_used += delta;

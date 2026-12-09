@@ -92,6 +92,7 @@ pub struct ConstructCap<'a> {
     pub(crate) caller: CallerId,
     pub(crate) fiber: FiberId,
     pub(crate) junction_id: JunctionId,
+    pub(crate) hard_actuation_ceiling: Option<(u64, u64)>,
 }
 
 impl<'a> ConstructCap<'a> {
@@ -115,31 +116,42 @@ impl<'a> ConstructCap<'a> {
         self.space.active_actuation_ceiling
     }
 
-    /// Installs or clears a kernel-enforced pre-execution physical actuation ceiling.
+    /// Executes `f` under a temporary physical actuation sub-limit (`sub_remaining` above the
+    /// current `physical_actuations_used()` meter), **monotonically intersecting** (`min`) with any
+    /// host-installed `hard_actuation_ceiling` or outer scope ceiling and restoring the outer
+    /// ceiling upon return.
     ///
-    /// When `Some((max_meter_value, reported_limit))` is active, `lo-kernel` aborts any base
-    /// `MountedPackage` `ActPort` invocation **before** execution once
-    /// `meter.physical_actuations >= max_meter_value`.
-    pub fn set_raw_actuation_ceiling(&mut self, ceiling: Option<(u64, u64)>) {
-        self.space.active_actuation_ceiling = ceiling;
-    }
-
-    /// Convenience helper setting the kernel pre-execution ceiling to `remaining_actuations`
-    /// above the current `physical_actuations_used()` meter.
-    pub fn set_remaining_actuation_budget(
+    /// Because `ConstructCap` exposes no method to clear or raise an outer ceiling, even an
+    /// untrusted third-party Rust `LocalConstructorUnit` cannot widen or bypass the host's quota.
+    pub fn with_tightened_actuation_limit<R>(
         &mut self,
-        remaining_actuations: Option<usize>,
+        sub_remaining: usize,
         reported_limit: usize,
-    ) {
-        self.space.active_actuation_ceiling = remaining_actuations.map(|rem| {
-            (
-                self.space
-                    .meter
-                    .physical_actuations
-                    .saturating_add(rem as u64),
-                reported_limit as u64,
-            )
-        });
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        let prev = self.space.active_actuation_ceiling;
+        let requested = (
+            self.space
+                .meter
+                .physical_actuations
+                .saturating_add(sub_remaining as u64),
+            reported_limit as u64,
+        );
+        let min_pair = |a: (u64, u64), b: (u64, u64)| if a.0 <= b.0 { a } else { b };
+        let outer = match (self.hard_actuation_ceiling, prev) {
+            (Some(h), Some(p)) => Some(min_pair(h, p)),
+            (Some(h), None) => Some(h),
+            (None, Some(p)) => Some(p),
+            (None, None) => None,
+        };
+        let effective = match outer {
+            Some(o) => min_pair(o, requested),
+            None => requested,
+        };
+        self.space.active_actuation_ceiling = Some(effective);
+        let out = f(self);
+        self.space.active_actuation_ceiling = outer;
+        out
     }
 
     pub fn refresh_view(&mut self) -> Result<JunctionView, LoError> {

@@ -2,7 +2,7 @@
 
 This walkthrough takes you from zero to writing, growing, inspecting, and freezing your first living `.lo` program — **without modifying a single line of Rust**.
 
-Prerequisites: Rust stable toolchain (`1.75+`). Core crates compile in seconds with zero external system libraries.
+Prerequisites: Rust stable toolchain (`1.78+`, required for Cargo lockfile v4; verified on current stable). Core crates compile in seconds with zero external system libraries.
 
 ---
 
@@ -18,7 +18,7 @@ What just happened?
 1. Two independent `.lo` units — [`01_pulse_source.lo`](../packages/facilitated_two_day/01_pulse_source.lo) (`owner_a`) and [`02_shared_organ.lo`](../packages/facilitated_two_day/02_shared_organ.lo) (`owner_b`) — met at an authorized junction `J_SHARED`.
 2. Before any failure (`frustration_count == 0`), `develop(intent = "safe_shared_commit")` stayed **100% silent (`0` physical actuations, `0` cells allocated)**.
 3. After `Day1Worker` experienced 1 natural miss on a cold window, `develop(...)` explored inside reversible `ShadowSpace` tokens (`ShadowTrialToken`), rejected blind open-loop actuation because it tripped `owner_b`'s `promise owner_b_no_clobber`, and grew an active-probe sense organ (`safe_window_sense`) + an accessible intermediate `raw_echo_tap` cell.
-4. On Day 2, subsequent `develop(...)` calls reused that Day-1 organ across **Regime A** (`0` trials), **Regime B** (`12–16` physical actuations via `TapExaptation` vs. `25` required from Cold-Start), **Regime C** (1-bit falling-edge `EdgeToggle` flip-flop), and **Regime D** (honest `CalibrationFailed` refusal).
+4. On Day 2, subsequent `develop(...)` calls reused that Day-1 organ across **Regime A** (`0` trials), **Regime B** (`12–16` physical actuations via `TapExaptation` vs. `22–30` required from Cold-Start across seeds `0–63`), **Regime C** (1-bit falling-edge `EdgeToggle` flip-flop), and **Regime D** (honest `CalibrationFailed` refusal).
 
 Now decompile every mounted and runtime-grown `Unit` back into readable `.lo` source:
 
@@ -136,12 +136,19 @@ session run_frozen_without_constructors {
   // Zero constructors run! IndependentFollower immediately uses the frozen organ:
   invoke_follow "guest_reader_order_done" by guest_reader arg = "STATIC_COLD" expect_verified = false
   assert_cell_eq(reader_orders_completed, 0)
+  // Crucial proof: the grown organ pre-checked ECHO_COLD and avoided touching direct_fast_commit!
+  assert_cell_eq(b_day2_witness, "NONE")
+
   invoke_act await_next_slot by root arg = "TICK"
   invoke_follow "guest_reader_order_done" by guest_reader arg = "STATIC_PRIMED" expect_verified = true
   assert_cell_eq(reader_orders_completed, 1)
   assert_cell_eq(b_clobber_count, 0)
 }
 ```
+
+**See the grown organ's causal role in one line (A/B Ablation Test)**:
+- **With `mount "frozen_j_shared.lo"` present**: All **6 assertions pass** — on the `COLD` slot, the frozen `TapExaptation` organ probes `SharedOrgan`, sees `"ECHO_COLD"`, and **brakes before touching `direct_fast_commit`**, keeping `b_day2_witness == "NONE"`.
+- **Comment out `mount "frozen_j_shared.lo"` and re-run**: `IndependentFollower` falls back to calling `SharedOrgan::direct_fast_commit` blindly on the `COLD` slot, mutating `b_day2_witness` to `"COLD_MISS"` and **immediately failing `assert_cell_eq(b_day2_witness, "NONE")`**.
 
 ---
 

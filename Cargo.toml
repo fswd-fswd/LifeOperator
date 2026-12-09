@@ -17,7 +17,7 @@ version = "0.3.2-alpha.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Gehua Weng <wenggehua@westlake.edu.cn>"]
-repository = "https://github.com/gehuaweng/LifeOperator"
+repository = "https://github.com/fswd-fswd/LifeOperator"
 
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }

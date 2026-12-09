@@ -693,7 +693,7 @@
         const inhT = td.regime_b_inherited_sensor_actuations !== undefined ? td.regime_b_inherited_sensor_actuations : 5;
         const coldReq = td.regime_b_cold_start_actuations_required !== undefined ? td.regime_b_cold_start_actuations_required : 25;
         day2Html = `
-          <div class="kv-line"><span>Day-2 Cold-Start (Unified ≤ ${td.day2_tight_probe_budget} Physical Acts)</span><span class="status-fail">QuotaExceeded (Measured ${coldReq} physical actuations from scratch!)</span></div>
+          <div class="kv-line"><span>Day-2 Cold-Start (Unified ≤ ${td.day2_tight_probe_budget} Physical Acts)</span><span class="status-fail">QuotaExceeded (Measured ${coldReq} physical acts on this seed · 22-30 across seeds 0-63)</span></div>
           <div class="kv-line"><span>Day-2 1-Bit / Flat Log Cache Baseline</span><span class="status-fail">${(td.regime_b_one_bit_cache_false_commit_rate*100).toFixed(1)}% False Cold-Miss Rate (1-bit merged COLD &amp; PRIMED!)</span></div>
           <div class="kv-line"><span>Day-2 L1b Spatial <code>TapExaptation</code></span><span class="status-consent">${td.regime_b_tap_exaptation_probes_used} acts (${expT} exp + ${inhT} inherited ≤ ${td.day2_tight_probe_budget}) · ${(td.regime_b_tap_exaptation_primed_precision*100).toFixed(1)}% PRIMED precision (GuestFollower=0,0,1)</span></div>
         `;

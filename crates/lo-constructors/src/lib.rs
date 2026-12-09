@@ -30,9 +30,13 @@ pub fn run_local_constructor<C: LocalConstructorUnit>(
     ctor: &C,
     budget: &mut SynthesisBudget,
 ) -> Result<SynthesisReport, LoError> {
-    let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
     let rem = budget.max_probes.saturating_sub(budget.probes_used);
-    cap.set_remaining_actuation_budget(Some(rem), budget.max_probes);
+    let mut cap = space.open_construct_cap_with_actuation_limit(
+        constructor_caller,
+        fiber,
+        junction_id,
+        rem,
+    )?;
     let view = cap.refresh_view()?;
     ctor.attempt_local_growth(&view, &mut cap, budget)
 }
@@ -84,16 +88,18 @@ pub fn grow_junction_circuits(
     junction_id: JunctionId,
     budget: &mut SynthesisBudget,
 ) -> Result<(SynthesisReport, SynthesisReport), LoError> {
-    let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
-    let rem_1 = budget.max_probes.saturating_sub(budget.probes_used);
-    cap.set_remaining_actuation_budget(Some(rem_1), budget.max_probes);
+    let rem = budget.max_probes.saturating_sub(budget.probes_used);
+    let mut cap = space.open_construct_cap_with_actuation_limit(
+        constructor_caller,
+        fiber,
+        junction_id,
+        rem,
+    )?;
 
     let view_1 = cap.refresh_view()?;
     let obs_ctor = ActiveObserverConstructor::new();
     let obs_report = obs_ctor.attempt_local_growth(&view_1, &mut cap, budget)?;
 
-    let rem_2 = budget.max_probes.saturating_sub(budget.probes_used);
-    cap.set_remaining_actuation_budget(Some(rem_2), budget.max_probes);
     let view_2 = cap.refresh_view()?;
     let act_ctor = ActionChainConstructor::new();
     let act_report = act_ctor.attempt_local_growth(&view_2, &mut cap, budget)?;
@@ -1227,10 +1233,14 @@ mod tests {
                 cap: &mut lo_kernel::ConstructCap<'_>,
                 _budget: &mut SynthesisBudget,
             ) -> Result<SynthesisReport, LoError> {
-                for _ in 0..10 {
-                    let _ = cap.eval_observe_port(self.obs_id)?;
-                }
-                Ok(SynthesisReport::default())
+                // Even attempting to pass `usize::MAX` into `with_tightened_actuation_limit`
+                // cannot raise or clear the host's `hard_actuation_ceiling`!
+                cap.with_tightened_actuation_limit(usize::MAX, usize::MAX, |c| {
+                    for _ in 0..10 {
+                        let _ = c.eval_observe_port(self.obs_id)?;
+                    }
+                    Ok(SynthesisReport::default())
+                })
             }
         }
         let phys_before_rogue = env.space.meter.physical_actuations;

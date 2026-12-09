@@ -2107,7 +2107,30 @@ impl Space {
             caller,
             fiber,
             junction_id,
+            hard_actuation_ceiling: None,
         })
+    }
+
+    /// Opens a `ConstructCap` permanently bounded by an unforgeable kernel-enforced pre-execution
+    /// physical actuation ceiling (`max_physical_actuations`) for its entire lifetime.
+    pub fn open_construct_cap_with_actuation_limit(
+        &mut self,
+        caller: CallerId,
+        fiber: FiberId,
+        junction_id: JunctionId,
+        max_physical_actuations: usize,
+    ) -> Result<ConstructCap<'_>, LoError> {
+        let mut cap = self.open_construct_cap(caller, fiber, junction_id)?;
+        let hard = (
+            cap.space
+                .meter
+                .physical_actuations
+                .saturating_add(max_physical_actuations as u64),
+            max_physical_actuations as u64,
+        );
+        cap.hard_actuation_ceiling = Some(hard);
+        cap.space.active_actuation_ceiling = Some(hard);
+        Ok(cap)
     }
 
     pub(crate) fn build_junction_view(

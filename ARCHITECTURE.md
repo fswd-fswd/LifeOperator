@@ -49,9 +49,9 @@ flowchart TD
 2. **Compile-Time Non-Omniscient Capability Boundary (`ConstructCap` + `ShadowTrialToken`)**:
    - Each `Unit` enforces strict authority isolation over `private_cells: BTreeSet<CellId>` (excluded from `JunctionView` and unreadable by external `Unit`s).
    - `ConstructCap::begin_shadow_trial(&mut self) -> ShadowTrialToken` wraps `SpaceSnapshot` inside a `pub(crate)` private field (without `Clone`, `Serialize`, or field-leaking `Debug`), making it a **compile-time guarantee** that external Rust constructors cannot read private neighbor cells via shadow-trial checkpoints.
-3. **Kernel-Enforced Pre-Execution Physical Actuation Ceiling (`Space::active_actuation_ceiling`)**:
-   - At the entry of `Space::invoke_act_port_revision`, **before** incrementing `meter.physical_actuations` or executing any statement of a `UnitOrigin::MountedPackage` base `ActPort`, `lo-kernel` checks `active_actuation_ceiling`.
-   - Once `meter.physical_actuations >= ceiling` (including when remaining budget is `0`), `lo-kernel` immediately returns `Err(LoError::QuotaExceeded { resource: "constructor_physical_actuations", .. })` with **`0` extra physical actuations emitted** — halting even a rogue custom constructor that calls `ConstructCap` directly while ignoring `SynthesisBudget`.
+3. **Host-Locked Pre-Execution Physical Actuation Ceiling (`Space::open_construct_cap_with_actuation_limit`)**:
+   - The host opens `ConstructCap` with an immutable `hard_actuation_ceiling`, while `ConstructCap::with_tightened_actuation_limit` permits only monotonic intersection (`min`) — exposing zero public method to raise or clear the ceiling.
+   - At the entry of `Space::invoke_act_port_revision`, **before** incrementing `meter.physical_actuations` or executing any statement of a `UnitOrigin::MountedPackage` base `ActPort`, `lo-kernel` checks `active_actuation_ceiling`, returning `Err(LoError::QuotaExceeded)` with **`0` extra physical actuations emitted** even against an untrusted custom Rust constructor.
 4. **Transactional OS `Promise` Commit Gate (*TxOS* / *Speculator* Model)**:
    - On every outermost live `ActPort` transaction (`shadow_trial_depth == 0`), `lo-kernel` snapshots `FiberState` prior to execution and checks `check_pinned_promises_ok(fiber)` prior to commit.
    - If a live invocation trips any co-resident owner's pinned `Promise` — even when an adversarial **in-vocabulary echo swap** (`"ECHO_BUSY" <-> "ECHO_COLD"`) fools an older `rev = 1` sensor — `lo-kernel` **atomically rolls back `FiberState` traces and queued messages before commit (`0` clobbers on `Owner B`)**, increments `meter.live_promise_faults += 1`, and returns `ActReceipt::AssumptionInvalidated` (under `Pin`) or `ActReceipt::PromiseFault` (under `Follow` / direct calls).
@@ -77,7 +77,7 @@ All constructors operate strictly via `(&JunctionView, &mut ConstructCap, &mut S
    - **Silence**: `0` actuations and `0` cells when `frustration_count == 0`.
    - **Compositional Hierarchy over Inherited Sense Organs (`L1a -> L1b -> L1c`)**:
      - **L1a (`Direct Reuse`)**: `0` new cells when the upstream 1-bit sensor already suffices (**Regime A**).
-     - **L1b (`TapExaptation`)**: `1` cell tapping `raw_echo_tap` within `12–16 <= 16` total physical actuations vs. `22–25` required from Cold-Start (**Regime B**).
+     - **L1b (`TapExaptation`)**: `1` cell tapping `raw_echo_tap` within `12–16 <= 16` total physical actuations vs. `22–30` required from Cold-Start across seeds `0–63` (**Regime B**).
      - **L1c (`EdgeToggle`)**: `3` local cells attaching a homing-calibrated 1-bit edge-triggered T-flip-flop behind the upstream sensor across 3 verified cycles (**Regime C**: $\text{Action} \to \text{Sense Organ} \to \text{Internal State Model}$).
      - **Honest Grammar-Boundary Refusal (**Regime D**)**: Returns `Err(LoError::CalibrationFailed)` when neither spatial tap values nor sensor-edge 1-bit histories predict a period-2 slot-clocked sequence (while [`flagship.rs`](crates/lo-cli/src/flagship.rs) verifies `100%` public `b_slot_in`-clocked observability, grounding **Open Constructor Challenge #1**).
    - **De Novo / Drift-Healing Ladder (`L0 -> L1 Passive -> L2 ActiveProbeEcho`)**: Selects `L0` open-loop (`4–6` actuations, `0` cells) when unshared, `L1` passive status when informative, or `L2` active-probe synthesis when shared/drifted.
