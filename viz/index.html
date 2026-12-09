@@ -451,7 +451,7 @@
     <div class="prose">
       <h1>Exploring a Developmental Computing Substrate, Programming Model, and Operating System</h1>
       <p class="lead">
-        Observations, memory, and guarded actions grown when two programs interact online become first-class readable software units — ready to be audited, frozen into plain source code, or built upon by later, independently written programs.
+        Observations, memory, and guarded actions formed when two programs interact at runtime become readable software units that can be audited, frozen into plain source code, or called by later independent programs.
       </p>
       <div class="byline">
         Gehua Weng · Prof. Chao Tang's Lab, Center for Quantitative Biology, Westlake University ·
@@ -460,10 +460,10 @@
 
       <h2 id="nature-vs-eecs">1. Why We Are Building This: Nature's Substrate vs. Modern EECS</h2>
       <p>
-        Think about how nature constructs living organisms. Nature did not invent separate substrates for fast reflexes, active sense organs, working memory, and tool use. It built one underlying developmental medium — and nematodes, fruit flies, mice, and humans can be understood as different programs running on that same medium. Without specifying every wire in DNA (a human genome carries roughly 25 MB of coding sequence yet reliably grows 10<sup>15</sup> neural connections), living systems construct new capabilities throughout life while keeping vital core functions intact.
+        Nature did not build separate substrates for reflexes, active sense organs, working memory, and tool use. Nematodes, fruit flies, mice, and humans develop atop one medium. Without specifying every final wire in DNA (~25 MB of coding sequence vs. 10<sup>15</sup> neural connections), living systems construct new abilities throughout life while keeping core vital functions intact.
       </p>
       <p>
-        Why can living organisms do that, whereas our largest software systems and neural models either freeze after deployment or tangle under their own glue code? Beneath the surface, conventional software (C++ / Linux) and modern deep learning (PyTorch / foundation models) actually share the same root EECS assumption: <em>a passive machine built from the outside</em>. Yet each substrate grants very different strengths:
+        Conventional systems software (C++, Linux) and deep learning (PyTorch, foundation models) start from a different assumption: design or training sits outside deployment, shipping a finished binary or weight set. Each substrate gives systems very different capabilities:
       </p>
     </div>
 
@@ -480,21 +480,21 @@
         <tbody>
           <tr>
             <td><strong>1. Building vs. Running</strong></td>
-            <td><strong>Separated.</strong> An outside compiler or outside Python <code>backward()</code> trainer builds the system, then ships a frozen binary or frozen weights.<br><em>Grants: speed, repeatability, exact specs.</em></td>
-            <td><strong>Unified inside one lifetime.</strong> No external trainer pauses the universe; action, local feedback, protection, and structural growth occur online.<br><em>Grants: lifelong adaptation in unforeseen worlds.</em></td>
-            <td><strong>Quiet precision by default; safe rehearsal on failure.</strong> Programs run deterministically (<code>0</code> probes when untroubled) and rehearse new circuits in isolated copies only when real friction occurs.</td>
+            <td>Compilation or <code>backward()</code> training sits outside deployed execution (<code>eval()</code>), even with JIT optimization.<br><em>Grants: speed, repeatability, exact specs.</em></td>
+            <td>Action, local feedback, protection, and structural growth run concurrently inside one lifetime.<br><em>Grants: lifelong adaptation in unforeseen worlds.</em></td>
+            <td>Deterministic execution when nothing fails (<code>0</code> background probes), paired with isolated rehearsal when real friction occurs.</td>
           </tr>
           <tr>
             <td><strong>2. How Parts Connect</strong></td>
-            <td><strong>Pre-agreed point-to-point wiring.</strong> Exact function signatures, addresses, or tensor shapes; an unanticipated mismatch halts execution until a human rewrites glue code.</td>
-            <td><strong>Multiscale local competency.</strong> Coarse blueprints set boundaries; when unfamiliar tissues meet, local probing and feedback self-organize a working interface on the spot.</td>
-            <td><strong>Boundary organogenesis without private peeking.</strong> Modules keep private state sealed; authorized boundaries actively probe and align without reading neighbor internals.</td>
+            <td>Modules rely on pre-agreed signatures, addresses, or tensor shapes; unanticipated mismatches stall until a programmer updates glue code.</td>
+            <td>Coarse blueprints set boundaries; when unfamiliar tissues meet, local probing and feedback organize a working interface on contact.</td>
+            <td>Sealed private state combined with boundary probing, so modules form working interfaces without reading neighbor internals.</td>
           </tr>
           <tr>
             <td><strong>3. How Experience Accumulates</strong></td>
-            <td><strong>Discarded or entangled.</strong> Narrow <code>yes / no</code> returns erase intermediate sensing signals; updating shared dense weights risks silently breaking older tasks, and LLM loops re-think from scratch on the 10,000th call.</td>
-            <td><strong>Structural inheritance &amp; cortical detachment.</strong> Intermediate tissue stays alive so later adaptations cost far less (<em>facilitated variation</em>), while slow cortical learning crystallizes fast subcortical habits and steps aside.</td>
-            <td><strong>Readable intermediate organs + teacher detachment.</strong> Grown parts keep intermediate signals tappable, export to plain <code>.lo</code> code, and let external AI teachers detach to <code>0</code> token cost.</td>
+            <td>Narrow <code>yes / no</code> returns discard intermediate sensing signals; updating dense weights risks breaking older tasks, and LLM loops re-reason from zero on routine calls.</td>
+            <td>Intermediate tissue stays usable so later adaptations cost far less (<em>facilitated variation</em>), while slow cortical learning distills fast subcortical habits and steps aside.</td>
+            <td>Intermediate signals remain tappable for later programs, grown units export to plain <code>.lo</code> code, and external teachers detach to <code>0</code> token cost.</td>
           </tr>
         </tbody>
       </table>
@@ -502,30 +502,30 @@
 
     <div class="prose">
       <p>
-        Our long-term goal is a general-purpose programmable computer and native operating environment built on that synthesis. Today (<code>v0.3.2-alpha.1</code>), we have <em>not</em> finished that core machine: this repository is our first 9-crate Rust virtual machine and <code>.lo</code> language lab bench, built so every architectural hypothesis can be tested and falsified in runnable code.
+        Our long-term goal is a general-purpose programmable computer and native operating environment built on that synthesis. Today (<code>v0.3.2-alpha.1</code>), the core machine rules remain open research; this repository is our first 9-crate Rust virtual machine and <code>.lo</code> lab bench for testing and falsifying hypotheses in runnable code.
       </p>
 
       <h2 id="dual-core">2. The Core Idea: A Dual-Core Developmental Architecture</h2>
       <p>
-        To unite EECS precision with biological growth without degenerating into either static scripts or opaque neural blobs, LifeOperator is organized around two coupled mechanisms (<strong>Dual Construction</strong>):
+        LifeOperator connects two coupled mechanisms (<strong>Dual Construction</strong>):
       </p>
     </div>
 
     <div class="wide" style="max-width:880px;">
       <div class="dual-grid">
         <div class="dual-box">
-          <div class="dual-kicker">Core I · Reciprocal Co-Generation</div>
+          <div class="dual-kicker">Core I · Co-Generation</div>
           <h3>Sensing ↔ Acting Closed Loop</h3>
           <p>
-            In unfamiliar situations, passive status readings are frequently blind. Emitting a small, safety-bounded test action inside a rehearsal sandbox and catching its returning echo within a finite time window turns <strong>an action into a new sense organ</strong> (like weakly electric fish probing murky water). That new distinction unlocks a reliable multi-step action — and later callers using that action create new encounters that drive the next layer of sensory and memory differentiation.
+            When passive status labels are blind, emitting a small test action in an isolated rehearsal sandbox and catching its echo within a finite time window turns an action into a new sense organ (like weakly electric fish probing murky water). That distinction unlocks a reliable multi-step action. Today's prototype demonstrates observation reuse and exported action calls; whether a newly grown action can itself serve as tomorrow's exploratory probe to uncover new distinctions remains our central open conjecture.
           </p>
         </div>
 
         <div class="dual-box">
-          <div class="dual-kicker">Core II · Structural Isomorphism</div>
+          <div class="dual-kicker">Core II · Shared Unit Representation</div>
           <h3>Written Code == Grown Organ (<code>Unit</code>)</h3>
           <p>
-            Whether a module is hand-written by a programmer or grown online where two running programs meet, <strong>both paths produce the exact same first-class citizen (<code>Unit</code>)</strong> — addressable, isolated, and exportable back into plain human-readable <code>.lo</code> code. An independent Program C arriving tomorrow can call what A and B grew today, build another organ on top of it (<code>A + B → Organ₁ → C → Organ₂</code>), <code>follow</code> ongoing growth, or <code>freeze</code> a verified version into Git.
+            Whether a module is written by a human programmer or grown online where two programs meet, both produce the same first-class runtime object (<code>Unit</code>): addressable, isolated, and exportable back into readable <code>.lo</code> code. An independent Program C arriving tomorrow can call what A and B grew today, build another circuit on top of it (<code>A + B → Organ₁ → C → Organ₂</code>), <code>follow</code> ongoing growth, or <code>freeze</code> a verified version into Git.
           </p>
         </div>
       </div>
@@ -686,7 +686,7 @@ cargo run --release -p lo-cli -- freeze packages/facilitated_two_day \
     <div class="prose">
       <h3>Where this first bench hits the open frontier (Challenge #1)</h3>
       <p>
-        In today's prototype, humans pre-supplied the allowed actions, boundary wires, safety rule, trigger timing, and three small circuit templates. Inside the very same resource (<code>02_shared_organ.lo</code>), two tasks each require just <strong>1 bit of memory</strong> (Figure 3): when the hidden state flips on a sensor transition, our built-in builder solves it automatically; when it flips on <em>every public time-slot pulse</em> while Day 1's sensor stays flat, 1 bit wired to the public slot pulse solves it at 100%, yet our current builder gives up — exposing the open problem of how an organism discovers from lived experience which rhythm should clock its memory.
+        In this prototype, humans pre-supplied the allowed actions, boundary wires, safety rule, construction trigger, and three small circuit templates. Inside <code>02_shared_organ.lo</code>, two tasks each require 1 bit of memory (Figure 3): when hidden state flips on a sensor transition, our built-in builder finds it automatically; when it flips on every public time-slot pulse while Day 1's sensor stays flat, 1 bit wired to the slot pulse solves it at 100%, yet the current builder refuses because it cannot discover on its own which rhythm should clock its memory.
       </p>
     </div>
 

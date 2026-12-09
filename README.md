@@ -2,45 +2,43 @@
 
 **Exploring a Developmental Computing Substrate, Programming Model, and Operating System (`v0.3.2-alpha.1`)**
 
-> **Observations, memory, and guarded actions grown when two `.lo` programs interact online are first-class readable software units — ready to be audited, frozen back into plain source code, or built upon by later, independently written programs.**
+> Observations, memory, and guarded actions formed when two `.lo` programs interact at runtime become readable `.lo` units that can be audited, frozen into plain source code, or called by later independent programs.
 
 **Author & Contact**: Gehua Weng (PhD Researcher, Prof. Chao Tang's Lab, Center for Quantitative Biology, Westlake University) · **`wenggehua@westlake.edu.cn`**
 
-[Illustrated Project Page (`viz/`)](viz/index.html) · [15-Min Hands-On Guide](docs/quickstart_first_lo_program.md) · [Vision](VISION.md) · [Roadmap & Open Problems](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Explicit Non-Claims](docs/non_claims.md) · [Collaborate](CONTRIBUTING.md) · [Governance](GOVERNANCE.md)
+[Illustrated Project Page](https://fswd-fswd.github.io/LifeOperator/viz/index.html) · [15-Min Hands-On Guide](docs/quickstart_first_lo_program.md) · [Vision](VISION.md) · [Roadmap & Open Problems](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Explicit Non-Claims](docs/non_claims.md) · [Collaborate](CONTRIBUTING.md) · [Governance](GOVERNANCE.md)
 
 ---
 
 ## 1. Why We Are Building This: Nature's Substrate vs. Modern EECS
 
-Think about how nature constructs living organisms. Nature did not invent separate substrates for fast reflexes, active sense organs, working memory, and tool use. Instead, it built **one underlying developmental medium** — and nematodes, fruit flies, mice, and humans can be viewed as different "programs" running on that same medium. Without hard-coding every wire in DNA (a human genome carries ~25 MB of coding sequence yet reliably grows $10^{15}$ neural connections), living organisms construct new capabilities throughout life while keeping vital core functions stable.
+Nature did not build separate universes for reflexes, active sense organs, working memory, and tool use. Nematodes, fruit flies, mice, and humans grow atop one developmental medium. Without specifying every final wire in DNA (~25 MB of coding sequence vs. $10^{15}$ neural connections), organisms construct new structure throughout life while keeping core vital functions intact.
 
-Why can living systems do that, whereas our largest human software systems and neural models either freeze after deployment or tangle under their own complexity?
-
-Look beneath the surface: **from nature's perspective, conventional software (C++ / Linux) and modern deep learning (PyTorch / foundation models) share the same root EECS assumption — a passive vessel shaped by an outside builder.** Yet each substrate grants very different capabilities:
+Conventional systems software (C++, Linux) and deep learning (PyTorch, foundation models) start from a different premise: design or training happens from the outside, and deployment ships a finished artifact. Each substrate grants very different capabilities:
 
 | Underlying Dimension | Modern EECS Substrate (Software & Deep Learning) | Nature's Developmental Substrate | What LifeOperator Aims to Synthesize |
 | :--- | :--- | :--- | :--- |
-| **1. Building vs. Running** | **Separated.** An outside human compiler or outside Python `backward()` loop builds the system, then ships a frozen binary or frozen weights (`eval()`).<br>*Grants: speed, exact repeatability, clear specs.* | **Unified inside one lifetime.** No external trainer pauses the universe; forward action, local feedback, homeostatic protection, and growth occur online.<br>*Grants: lifelong adaptation in unforeseen worlds.* | **Quiet precision by default; safe online growth on failure.** Programs run deterministically (`0` probes when untroubled) and rehearse new circuits inside isolated copies only when real friction occurs. |
-| **2. How Parts Connect** | **Pre-agreed point-to-point wiring.** Exact function signatures, memory addresses, or tensor shapes; an unanticipated mismatch halts execution until a human writes glue code.<br>*Grants: strict isolation.* | **Multiscale local competency.** Coarse blueprints set boundaries; when unfamiliar tissues meet, local probing and feedback self-organize a working interface on the spot.<br>*Grants: compact blueprints & self-wiring.* | **Boundary organogenesis without private peeking.** Modules keep private state sealed; authorized boundaries actively probe and align without reading neighbor internals. |
-| **3. How Experience Accumulates** | **Discarded or entangled.** Narrow `yes / no` software interfaces throw away intermediate signals; updating shared dense neural weights risks silently breaking older tasks, and LLM loops re-think from scratch on the 10,000th call. | **Structural inheritance & cortical detachment.** Intermediate tissue stays alive so tomorrow's adaptations cost far less (*facilitated variation*), while slow cortical learning crystallizes fast subcortical habits and steps aside. | **Readable intermediate organs + teacher detachment.** Grown parts keep intermediate signals tappable, export to plain `.lo` code, and allow external AI teachers to detach to `0` token cost. |
+| **1. Building vs. Running** | Compilation or `backward()` training sits outside deployed execution (`eval()`), even with JIT optimization.<br>*Grants: speed, repeatability, exact specs.* | Action, local feedback, homeostatic protection, and structural growth run concurrently inside one lifetime.<br>*Grants: lifelong adaptation in unforeseen worlds.* | Deterministic execution when nothing fails (`0` background probes), paired with isolated rehearsal when real friction occurs. |
+| **2. How Parts Connect** | Modules rely on pre-agreed signatures, addresses, or tensor shapes; unanticipated mismatches stall until a programmer updates glue code.<br>*Grants: strict boundaries.* | Coarse developmental rules set coarse regions; when unfamiliar tissues meet, local probing and feedback organize a working interface on contact.<br>*Grants: compact blueprints & self-wiring.* | Sealed private module state combined with boundary probing, so modules form working interfaces without peeking into neighbor internals. |
+| **3. How Experience Accumulates** | Narrow `yes / no` software interfaces discard intermediate signals; updating shared dense weights risks breaking older tasks, and LLM loops re-reason from zero on routine calls. | Intermediate tissue remains usable so later adaptations cost far less (*facilitated variation*), while slow cortical learning distills fast subcortical habits and steps aside. | Intermediate signals stay accessible for later programs, grown units export to plain `.lo` code, and external teachers detach to `0` token cost. |
 
-Our long-term ambition is a general-purpose programmable computer and native operating environment built on that synthesis. **Today (`v0.3.2-alpha.1`), we have not finished that core machine — this repository is our first working 9-crate Rust virtual machine and `.lo` language lab bench, built so every idea can be tested and falsified in runnable code.**
+Our long-term goal is a general-purpose programmable computer and native operating environment built on that synthesis. Today (`v0.3.2-alpha.1`), the core machine rules remain open research. This repository holds our first 9-crate Rust virtual machine and `.lo` testbed for testing and falsifying these ideas in runnable code.
 
 ---
 
 ## 2. The Core Idea: A Dual-Core Developmental Architecture
 
-At the heart of LifeOperator are two tightly coupled principles (**Dual Construction**):
+LifeOperator connects two mechanisms (**Dual Construction**):
 
-### Core I — Reciprocal Co-Generation of *Sensing* and *Acting* (`Sensing ↔ Acting`)
-Most computing frameworks treat *observation* (reading inputs) and *action* (sending commands) as separate static pipes. In unfamiliar worlds, passive status labels are often completely blind. LifeOperator couples them into a closed developmental loop:
-1. **Action becomes a new sense organ**: Emitting a small, safety-bounded test action inside a rehearsal sandbox and catching its returning echo within a finite time window creates a **new observable distinction** that passive reading could never see (much like weakly electric fish sensing murky water through electric pulses).
-2. **New sense unlocks a new reliable action — which becomes tomorrow's probe**: Once hidden states become distinguishable, the boundary wires a multi-step guarded action; when later programs invoke that action under new goals, the resulting encounters drive the next layer of sensory and memory differentiation.
+### Core I — Co-Generation of *Sensing* and *Acting* (`Sensing ↔ Acting`)
+Many interfaces expose only a flat status label, so passive observation cannot separate different underlying states. LifeOperator pairs sensing and acting inside a closed developmental loop:
+1. **Action becomes a sense organ**: Emitting a small, bounded test action in a rehearsal sandbox and reading its returning echo within a finite time window creates a new observable distinction that passive reading missed (much like weakly electric fish probing murky water).
+2. **Sensing unlocks action (and the open conjecture beyond)**: Once states become distinguishable, the boundary wires a guarded multi-step action. Today's prototype demonstrates that observation reuse and exported action invocation; whether a newly grown action can itself serve as tomorrow's exploratory probe to uncover distinctions even earlier raw echoes could not see remains our central open conjecture.
 
-### Core II — Complete Isomorphism of *Written Code* and *Grown Organs* (`Written Unit == Grown Unit`)
-A human programmer can write an exact, deterministic `.lo` module (a clock, a parser, a safety rule) and mount it. Two running `.lo` modules can also meet at a boundary and grow a new sensory, memory, or coordination circuit online. **Crucially, both paths produce the exact same first-class citizen (`Unit`)**:
-- What grows at runtime is **never** an opaque weight blob — it is an addressable, capability-isolated `.lo` `Unit` that decompiles straight back into human-readable `.lo` source code.
-- Because written modules and grown organs share one representation, **growth composes across scales**: an independently written Program C arriving tomorrow can call what A and B grew today, build a higher-order organ on top of it (`A + B → Organ₁ → C → Organ₂`), `follow` its ongoing adaptation, or `freeze` a verified version into Git.
+### Core II — Shared Unit Representation: *Written Code* and *Grown Organs* (`Written Unit == Grown Unit`)
+A human author can write a deterministic `.lo` unit (a clock, a safety rule, a device wrapper) and load it. Two running `.lo` units can also meet at a boundary and construct a new sensory, memory, or coordination circuit online. Both paths produce the same first-class runtime object (`Unit`):
+- Runtime growth is never locked inside an opaque weight matrix. Each grown `Unit` carries sealed local cells and decompiles back into readable `.lo` source code.
+- An independently written Program C arriving later can invoke what A and B constructed today, build another circuit on top of it (`A + B → Organ₁ → C → Organ₂`), `follow` ongoing adaptation, or `freeze` a verified version into Git.
 
 ---
 
@@ -74,11 +72,11 @@ cargo run --release -p lo-cli -- freeze packages/facilitated_two_day J_SHARED --
 
 ![First experimental test in Module 2 and Module 4](docs/assets/prototype_and_open_questions.svg)
 
-1. **Day 1 — Action becomes a 1-bit check while preserving richer intermediate tissue**: A shared resource cycles through *Busy*, *Cold*, and *Ready*, while its passive status label perpetually reads `"ONLINE"`. After a Day-1 caller fails on a cold slot, the runtime rehearses safe probes (`0` owner corruptions), gives Day 1 its simple *"free or busy?"* answer, **and keeps the raw three-way echo alive in `J_SHARED__raw_echo_tap`**.
-2. **Day 2 — Facilitated variation cuts exploration roughly in half (`12–16` vs. `22–30` tries)**: A new program needs *Ready* windows only — a distinction Day 1's binary answer discarded. Branching off Day 1's kept echo finishes in **`12–16` simulated tries** across all 64 seeds (`0–63`), whereas running the exact same builder from scratch requires **`22–30` tries**.
-3. **Day 3 — A stranger's program & 1-line surgical removal ([`07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo))**: Mounted into a **zero-constructor static session** alongside `target/frozen_j_shared.lo` ([15-Min Walkthrough](docs/quickstart_first_lo_program.md)), an independently written 15-line caller invokes `"opportunistic_direct_commit"` by name:
-   - **With `frozen_j_shared.lo` mounted**: Cold windows are intercepted before touching the resource (`b_day2_witness == "NONE"`), and orders commit cleanly on *Ready*.
-   - **Remove `frozen_j_shared.lo`**: The identical program strikes the unprimed resource directly (`b_day2_witness == "COLD_MISS"`), failing `assert_cell_eq(b_day2_witness, "NONE")` immediately.
+1. **Day 1 (1-bit safety check plus raw echo tap)**: A shared resource cycles through *Busy*, *Cold*, and *Ready*, while its passive status label always reads `"ONLINE"`. After Day 1 fails on a cold window, the runtime tests safe probes in isolation (`0` owner corruptions), returns a binary *"free or busy?"* answer, and keeps the three-way echo in `J_SHARED__raw_echo_tap`.
+2. **Day 2 (lower exploration cost, `12–16` vs. `22–30` tries)**: A new program needs *Ready* windows only, a distinction Day 1's binary output merged away. Branching off Day 1's kept echo finishes in `12–16` simulated tries across all 64 seeds (`0–63`), whereas running the same builder from scratch takes `22–30` tries.
+3. **Day 3 (independent caller and 1-line ablation, [`07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo))**: Mounted into a static session with constructors disabled alongside `target/frozen_j_shared.lo` ([15-Min Walkthrough](docs/quickstart_first_lo_program.md)), an independent 15-line caller invokes `"opportunistic_direct_commit"` by name:
+   - With `frozen_j_shared.lo` mounted, cold windows are intercepted before touching the device (`b_day2_witness == "NONE"`), and orders commit on *Ready*.
+   - Without `frozen_j_shared.lo`, the identical program strikes the unprimed device directly (`b_day2_witness == "COLD_MISS"`), failing `assert_cell_eq(b_day2_witness, "NONE")` immediately.
 
 ```text
 // Plain .lo source exported by `lifeop freeze` (0 private neighbor cells read):
@@ -94,7 +92,7 @@ unit J_SHARED_grown_unit {
 }
 ```
 
-**Honest boundary of today's prototype**: Humans pre-supplied the allowed actions, boundary wires, safety rule, construction trigger, and three small circuit templates. Inside the very same resource ([`02_shared_organ.lo`](packages/facilitated_two_day/02_shared_organ.lo)), two tasks each require **1 bit of memory**: one flips when Day 1's sensor changes (solved automatically), while the other flips on **every public time-slot pulse** while Day 1's sensor stays flat. Even though 1 bit wired to the public slot pulse solves it at 100%, our current builder gives up — exposing **Open Challenge #1**: *how does a non-omniscient organism discover from lived experience which temporal rhythm should clock its memory?*
+In this prototype, humans pre-supplied the allowed actions, boundary wires, safety rule, construction trigger, and three small circuit templates. Inside [`02_shared_organ.lo`](packages/facilitated_two_day/02_shared_organ.lo), two tasks each require 1 bit of memory: one flips when Day 1's sensor changes (solved automatically), while the other flips on every public time-slot pulse while Day 1's sensor stays flat. Wiring 1 bit to the public slot pulse solves the second task completely, yet the current builder gives up, leaving **Open Challenge #1**: how an organism can discover from experience which temporal rhythm should clock its memory.
 
 ---
 
