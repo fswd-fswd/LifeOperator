@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lifeoperator"
+version = "0.1.0a1"
+description = "Zero-dependency Python SDK and Tutor FFI bridge for the LifeOperator Runtime"
+readme = "../README.md"
+requires-python = ">=3.9"
+license = { text = "MIT OR Apache-2.0" }
+authors = [
+  { name = "Gehua Weng & LifeOperator Contributors" }
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Rust",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: System :: Operating System Kernels",
+]
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["lifeoperator*"]

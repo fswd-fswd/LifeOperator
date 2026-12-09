@@ -1,0 +1,25 @@
+[package]
+name = "lo-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Command-line runtime, flagship organism runner, falsification benchmark suite, and trace visualizer server for LifeOperator"
+
+[[bin]]
+name = "lifeop"
+path = "src/main.rs"
+
+[features]
+default = []
+cuda = ["lo-cuda/cuda"]
+
+[dependencies]
+lo-core.workspace = true
+lo-ir.workspace = true
+lo-kernel.workspace = true
+lo-evolve.workspace = true
+lo-cuda.workspace = true
+lo-ffi.workspace = true
+serde.workspace = true
+serde_json.workspace = true

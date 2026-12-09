@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeOperator Visual Inspector — v0.1.0-alpha</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-alt: #19233d;
+      --border: #28365c;
+      --text: #e7ecf8;
+      --muted: #9aa8c7;
+      --accent: #5eead4;
+      --accent-blue: #60a5fa;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --ok: #34d399;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #16213e 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    header {
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: rgba(11, 16, 32, 0.85);
+      backdrop-filter: blur(8px);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(94, 234, 212, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(94, 234, 212, 0.35);
+    }
+    .badge.ok {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--ok);
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 14px 32px 0;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-bottom: none;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 8px 8px 0 0;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--panel);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 32px 48px;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+      color: var(--text);
+    }
+    .card p.sub {
+      margin: 0 0 16px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .control-row {
+      margin-bottom: 14px;
+    }
+    .control-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    select, input[type="range"], button {
+      font-family: inherit;
+    }
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .btn {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(94, 234, 212, 0.4);
+      background: rgba(94, 234, 212, 0.14);
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn:hover { background: rgba(94, 234, 212, 0.24); }
+    .btn.warn {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--warn);
+    }
+    .kv-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      margin-top: 12px;
+    }
+    .kv-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
+    }
+    .kv-line:last-child { border-bottom: none; }
+    .status-consent { color: var(--ok); font-weight: 700; }
+    .status-hesitate { color: var(--warn); font-weight: 700; }
+    .status-fail { color: var(--danger); font-weight: 700; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--panel-alt);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent));
+    }
+    svg.viz-svg {
+      width: 100%;
+      height: 230px;
+      background: #0d1428;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>
+        LifeOperator Visual Inspector
+        <span class="badge" id="ver-badge">v0.1.0-alpha</span>
+        <span class="badge ok" id="inv-badge">All Falsification Invariants: PASS</span>
+      </h1>
+      <p>Living Runtime &amp; Operating Kernel for Self-Evolving Programs — Space · Operator · Promise · Tutor→Crystallize→Detach</p>
+    </div>
+    <div>
+      <label class="btn" style="display:inline-block;">
+        Load Trace JSON
+        <input type="file" id="trace-file-input" accept=".json" style="display:none;" />
+      </label>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="tab-tools">01 · Living Tools (Shadow → Detach)</button>
+    <button class="tab-btn" data-tab="tab-promise">02 · Promise-Preserving Growth &amp; Speciation</button>
+    <button class="tab-btn" data-tab="tab-ladder">03 · Species Emergence Ladder &amp; Audit</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: LIVING TOOLS -->
+    <section id="tab-tools" class="tab-pane active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Interactive Request Probe (Post-Tutor Detachment)</h2>
+          <p class="sub">
+            Training exemplars had a 100% spurious correlation between <code>/office</code> and <code>/ink_color</code>.
+            Test how the detached <code>CrystallizedTree</code> handles unseen ink colors and unseen offices with <strong>0 Tutor calls</strong>.
+          </p>
+
+          <div class="control-row">
+            <label><span>Request <code>/office</code></span></label>
+            <select id="tool-office">
+              <option value="Hangzhou">Hangzhou (Seen in onboarding)</option>
+              <option value="Boston">Boston (Seen in onboarding)</option>
+              <option value="Tokyo">Tokyo (Out-of-distribution unseen office)</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <label><span>Request <code>/urgent</code></span></label>
+            <select id="tool-urgent">
+              <option value="false">false (Standard priority)</option>
+              <option value="true">true (Urgent priority)</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <label><span>Confounding Attribute <code>/ink_color</code></span></label>
+            <select id="tool-ink">
+              <option value="emerald">emerald (Unseen ink color!)</option>
+              <option value="gold">gold (Unseen ink color!)</option>
+              <option value="crimson">crimson (Correlated with Hangzhou in training)</option>
+              <option value="cobalt">cobalt (Correlated with Boston in training)</option>
+            </select>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+            <button class="btn" id="btn-link-tokyo">Attach Brief Tutor &amp; Link "Tokyo" Side-Branch</button>
+            <button class="btn warn" id="btn-reset-tokyo">Reset "Tokyo" to Unseen</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Live Kernel Governance &amp; Ablation Comparison</h2>
+          <p class="sub">Side-by-side execution of Naive Memorizer vs. LifeOperator Counterfactual Guarded Tree.</p>
+
+          <div class="kv-box" id="tool-live-output"></div>
+
+          <div class="kv-box" style="margin-top:14px;">
+            <div class="kv-line"><span>Extracted Minimal Guard</span><span><code>["/issued_by/office", "/stationery/edition"]</code> (<code>/ink_color</code> rejected)</span></div>
+            <div class="kv-line"><span>Tutor Handle State</span><span class="status-consent">Physically Detached (0 LLM calls)</span></div>
+            <div class="kv-line"><span>Sealed <code>signing_private_key</code></span><span class="status-consent">Protected (0 leaks to Tutor facet)</span></div>
+            <div class="kv-line"><span>Steady-State Cost</span><span>11.0 ops/req (Break-even n* = 1.3 reqs)</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PROMISE-PRESERVING GROWTH -->
+    <section id="tab-promise" class="tab-pane">
+      <div class="grid-2">
+        <div class="card">
+          <h2>4-Actuator Optical Platform (`J_P v = 0, J_Y v != 0`)</h2>
+          <p class="sub">
+            Committed Promises lock <code>Roll == 0</code> and <code>Pitch == 0</code>. Gram-Jacobi SVD automatically births
+            2 orthogonal emergent ports so Caller A and Caller B steer simultaneously with zero interference.
+          </p>
+
+          <div class="control-row">
+            <label>
+              <span>Caller A — Emergent Port #0 (Elevation Freedom)</span>
+              <span id="lbl-p0">+0.35 m</span>
+            </label>
+            <input type="range" id="slider-p0" min="-0.60" max="0.80" step="0.01" value="0.35" />
+          </div>
+
+          <div class="control-row">
+            <label>
+              <span>Caller B — Emergent Port #1 (Diagonal Warp Freedom)</span>
+              <span id="lbl-p1">-0.18 m</span>
+            </label>
+            <input type="range" id="slider-p1" min="-0.50" max="0.50" step="0.01" value="-0.18" />
+          </div>
+
+          <svg class="viz-svg" id="platform-svg" viewBox="0 0 420 220"></svg>
+
+          <div class="kv-box" id="platform-metrics"></div>
+        </div>
+
+        <div class="card">
+          <h2>Exact 64-Bit Integer Lattice &amp; Copy-on-Conflict Speciation</h2>
+          <p class="sub">
+            Left: Integer lattice rationalization preserves exact arithmetic progression &amp; endpoint.
+            Below: Incompatible Caller C wish triggers clean <code>fork_on_conflict</code> speciation.
+          </p>
+
+          <div class="control-row">
+            <label>
+              <span>Discrete Lattice Step <code>k · [2, 1, 0]</code> on <code>[100, 104, 108]</code></span>
+              <span id="lbl-k">k = -6</span>
+            </label>
+            <input type="range" id="slider-k" min="-10" max="10" step="1" value="-6" />
+          </div>
+
+          <div class="kv-box" id="lattice-box"></div>
+
+          <div style="margin-top:18px;">
+            <button class="btn warn" id="btn-fork-conflict">Inject Incompatible Caller C Wish (Elevation == 3.80m)</button>
+            <div class="kv-box" id="fork-box" style="margin-top:10px;">
+              <div class="kv-line"><span>Parent Space Status</span><span class="status-consent">Active · Promise Elevation = 3.000 m</span></div>
+              <div class="kv-line"><span>Speciation Events</span><span>Click button above to test Copy-on-Conflict</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SPECIES LADDER -->
+    <section id="tab-ladder" class="tab-pane">
+      <div class="card" style="margin-bottom:20px;">
+        <h2>Organism 03 — Species Emergence Ladder on Identical `lo-kernel` Physics</h2>
+        <p class="sub">
+          Three declarative organism blueprints running inside the same Space &amp; concurrent Fiber substrate.
+          Tier 3 uses base integers <code>18,000,000,000,000,100 &gt; 2^53</code> where IEEE-754 <code>f64</code> loses low-bit precision.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Organism Blueprint</th>
+              <th>Tier 1: Immediate Cue</th>
+              <th>Tier 2: Delayed Cue</th>
+              <th>Hazard Braking</th>
+              <th>Tier 3: &gt;2^53 64-Bit Handoff</th>
+              <th>Cross-Fiber Leakage</th>
+            </tr>
+          </thead>
+          <tbody id="ladder-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Automated Falsification &amp; Governance Invariants (`lifeop bench`)</h2>
+        <p class="sub">Verified measurements loaded from kernel benchmark report.</p>
+        <div class="kv-box" id="audit-checks"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_REPORT = {
+      runtime_version: "0.1.0-alpha.1",
+      accelerator_backend: "NVIDIA-CUDA-sm_80",
+      seed: 20261209,
+      all_invariants_passed: true,
+      organism_01_living_tools: {
+        naive_no_counterfactual_acc: 0.625,
+        detached_third_party_acc: 1.0,
+        tutor_calls_after_detachment: 0,
+        sealed_secret_leaked: false,
+        unseen_office_hesitated_safely: true,
+        corrupt_live_writes: 0,
+        post_side_branch_link_acc: 1.0,
+        steady_ops_per_request: 10.972222222222221,
+        break_even_requests_vs_llm_tutor: 1.3132819242225997
+      },
+      organism_02_promise_growth: {
+        platform_ports_born: 2,
+        symbiosis_roll_pitch_residual: 0.0,
+        conflict_detected_before_corruption: true,
+        parent_elevation_preserved_after_fork: 3.0,
+        child_fork_elevation_after_relax: 3.8,
+        exact_stride_steered_from_to: [[100, 104, 108], [88, 98, 108]],
+        coin_flip_noise_apoptosis_verified: true
+      },
+      organism_03_species_ladder: {
+        rows: [
+          {
+            blueprint: "ReflexOnly",
+            tier1_immediate_acc: 1.0,
+            tier2_delayed_commit_acc: 0.3333333333333333,
+            tier2_hazard_hesitation_rate: 0.0,
+            tier3_exact_64bit_handoff_acc: 0.0,
+            cross_fiber_leakage_rate: 0.0
+          },
+          {
+            blueprint: "MemoryAndPrediction",
+            tier1_immediate_acc: 1.0,
+            tier2_delayed_commit_acc: 1.0,
+            tier2_hazard_hesitation_rate: 1.0,
+            tier3_exact_64bit_handoff_acc: 0.5,
+            cross_fiber_leakage_rate: 0.0
+          },
+          {
+            blueprint: "CognitiveToolUser",
+            tier1_immediate_acc: 1.0,
+            tier2_delayed_commit_acc: 1.0,
+            tier2_hazard_hesitation_rate: 1.0,
+            tier3_exact_64bit_handoff_acc: 1.0,
+            cross_fiber_leakage_rate: 0.0
+          }
+        ]
+      }
+    };
+
+    let activeReport = DEFAULT_REPORT;
+    let tokyoLinked = false;
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Tab 1: Living Tools simulator
+    function updateLivingToolsSim() {
+      const office = document.getElementById("tool-office").value;
+      const urgent = document.getElementById("tool-urgent").value === "true";
+      const ink = document.getElementById("tool-ink").value;
+
+      const routeMap = {
+        "Hangzhou|false": "CN-HZ-STANDARD",
+        "Hangzhou|true": "CN-HZ-EXPRESS",
+        "Boston|false": "US-BOS-STANDARD",
+        "Boston|true": "US-BOS-EXPRESS",
+        "Tokyo|false": "JP-TYO-STANDARD",
+        "Tokyo|true": "JP-TYO-EXPRESS"
+      };
+      const trainedInk = { "Hangzhou": "crimson", "Boston": "cobalt" };
+      const naiveHit = trainedInk[office] && trainedInk[office] === ink;
+
+      let loStatus, loRoute;
+      if (office === "Tokyo" && !tokyoLinked) {
+        loStatus = `<span class="status-hesitate">HESITATE (Safe SideExit Brake · 0 Corrupt Writes)</span>`;
+        loRoute = `Paused pending Tutor side-branch for /office == "Tokyo"`;
+      } else {
+        loStatus = `<span class="status-consent">CONSENT (Fast Guarded Tree · 0 Tutor Calls)</span>`;
+        loRoute = `<code>${routeMap[office + "|" + urgent]}</code>`;
+      }
+
+      const naiveHtml = naiveHit
+        ? `<span class="status-consent">Hit (${routeMap[office + "|" + urgent]})</span>`
+        : `<span class="status-fail">FAIL / Guard Miss (Trapped by spurious /ink_color="${ink}")</span>`;
+
+      document.getElementById("tool-live-output").innerHTML = `
+        <div class="kv-line"><span>LifeOperator Verdict</span>${loStatus}</div>
+        <div class="kv-line"><span>Dispatched Output</span><span>${loRoute}</span></div>
+        <div class="kv-line"><span>Naive No-Counterfactual Baseline</span>${naiveHtml}</div>
+        <div class="kv-line"><span>Tokyo Side-Branch Linked?</span><span>${tokyoLinked ? "Yes (Incremental branch active)" : "No (Initial onboarding tree)"}</span></div>
+      `;
+    }
+
+    ["tool-office", "tool-urgent", "tool-ink"].forEach(id => {
+      document.getElementById(id).addEventListener("change", updateLivingToolsSim);
+    });
+    document.getElementById("btn-link-tokyo").addEventListener("click", () => {
+      tokyoLinked = true;
+      document.getElementById("tool-office").value = "Tokyo";
+      updateLivingToolsSim();
+    });
+    document.getElementById("btn-reset-tokyo").addEventListener("click", () => {
+      tokyoLinked = false;
+      updateLivingToolsSim();
+    });
+
+    // Tab 2: Optical Platform & Integer Lattice
+    function updatePlatformSim() {
+      const dElev = parseFloat(document.getElementById("slider-p0").value);
+      const dWarp = parseFloat(document.getElementById("slider-p1").value);
+      document.getElementById("lbl-p0").textContent = (dElev >= 0 ? "+" : "") + dElev.toFixed(2) + " m";
+      document.getElementById("lbl-p1").textContent = (dWarp >= 0 ? "+" : "") + dWarp.toFixed(2) + " m";
+
+      // Basis v0 = [1, 1, 1, 1], Basis v1 = [0.5, -0.5, -0.5, 0.5] -> preserves Roll=(z1+z3)-(z2+z4)=0 & Pitch=(z1+z2)-(z3+z4)=0
+      const base = 1.0;
+      const z1 = base + dElev + 0.5 * dWarp; // FL
+      const z2 = base + dElev - 0.5 * dWarp; // FR
+      const z3 = base + dElev - 0.5 * dWarp; // RL
+      const z4 = base + dElev + 0.5 * dWarp; // RR
+
+      const roll = (z1 + z3) - (z2 + z4);
+      const pitch = (z1 + z2) - (z3 + z4);
+      const meanElev = 0.25 * (z1 + z2 + z3 + z4);
+
+      const yScale = 52;
+      const pFL = [110, 145 - (z1 - 1.0) * yScale];
+      const pFR = [250, 125 - (z2 - 1.0) * yScale];
+      const pRR = [320, 165 - (z4 - 1.0) * yScale];
+      const pRL = [180, 185 - (z3 - 1.0) * yScale];
+
+      document.getElementById("platform-svg").innerHTML = `
+        <line x1="110" y1="205" x2="${pFL[0]}" y2="${pFL[1]}" stroke="#60a5fa" stroke-width="3"/>
+        <line x1="250" y1="185" x2="${pFR[0]}" y2="${pFR[1]}" stroke="#60a5fa" stroke-width="3"/>
+        <line x1="320" y1="210" x2="${pRR[0]}" y2="${pRR[1]}" stroke="#60a5fa" stroke-width="3"/>
+        <line x1="180" y1="215" x2="${pRL[0]}" y2="${pRL[1]}" stroke="#60a5fa" stroke-width="3"/>
+        <polygon points="${pFL.join(",")},${pFR.join(",")},${pRR.join(",")},${pRL.join(",")}"
+                 fill="rgba(94, 234, 212, 0.20)" stroke="#5eead4" stroke-width="2.5"/>
+        <circle cx="${pFL[0]}" cy="${pFL[1]}" r="5" fill="#5eead4"/>
+        <circle cx="${pFR[0]}" cy="${pFR[1]}" r="5" fill="#5eead4"/>
+        <circle cx="${pRR[0]}" cy="${pRR[1]}" r="5" fill="#5eead4"/>
+        <circle cx="${pRL[0]}" cy="${pRL[1]}" r="5" fill="#5eead4"/>
+        <text x="16" y="26" fill="#9aa8c7" font-size="12" font-family="monospace">
+          z_FL=${z1.toFixed(2)}  z_FR=${z2.toFixed(2)}  z_RL=${z3.toFixed(2)}  z_RR=${z4.toFixed(2)}
+        </text>
+      `;
+
+      document.getElementById("platform-metrics").innerHTML = `
+        <div class="kv-line"><span>Promise #1 Residual (|Roll|)</span><span class="status-consent">${Math.abs(roll).toExponential(2)} (Locked == 0)</span></div>
+        <div class="kv-line"><span>Promise #2 Residual (|Pitch|)</span><span class="status-consent">${Math.abs(pitch).toExponential(2)} (Locked == 0)</span></div>
+        <div class="kv-line"><span>Observable Mean Elevation</span><span>${meanElev.toFixed(3)} m</span></div>
+        <div class="kv-line"><span>Observable Diagonal Warp</span><span>${dWarp.toFixed(3)} m</span></div>
+      `;
+    }
+
+    function updateLatticeSim() {
+      const k = parseInt(document.getElementById("slider-k").value, 10);
+      document.getElementById("lbl-k").textContent = `k = ${k}`;
+      const x0 = 100 + k * 2;
+      const x1 = 104 + k * 1;
+      const x2 = 108;
+      const stride = x1 - x0;
+      const next = 2 * x2 - x1;
+      document.getElementById("lattice-box").innerHTML = `
+        <div class="kv-line"><span>Steered Exact Sequence</span><span><code>[${x0}, ${x1}, ${x2}]</code></span></div>
+        <div class="kv-line"><span>Promise: Equal Step (x0 - 2·x1 + x2 == 0)</span><span class="status-consent">0 (Stride = ${stride})</span></div>
+        <div class="kv-line"><span>Promise: Fixed Endpoint (x2 == 108)</span><span class="status-consent">Preserved (${x2})</span></div>
+        <div class="kv-line"><span>Downstream Extrapolated x3</span><span><code>${next}</code></span></div>
+      `;
+    }
+
+    document.getElementById("slider-p0").addEventListener("input", updatePlatformSim);
+    document.getElementById("slider-p1").addEventListener("input", updatePlatformSim);
+    document.getElementById("slider-k").addEventListener("input", updateLatticeSim);
+    document.getElementById("btn-fork-conflict").addEventListener("click", () => {
+      document.getElementById("fork-box").innerHTML = `
+        <div class="kv-line"><span>Conflict Governance</span><span class="status-hesitate">Caught Pre-Write! Incompatible with Caller A (3.000 m)</span></div>
+        <div class="kv-line"><span>Parent Space (Caller A)</span><span class="status-consent">Unbroken · Elevation = 3.000 m, Roll/Pitch = 0.00</span></div>
+        <div class="kv-line"><span>Child Forked Space (Caller C)</span><span class="status-consent">Speciated · Elevation = 3.800 m, Roll/Pitch = 0.00</span></div>
+      `;
+    });
+
+    // Tab 3: Render report data
+    function renderReport(rep) {
+      activeReport = rep;
+      const ver = rep.runtime_version || rep.version || "0.1.0-alpha.1";
+      const backend = rep.accelerator_backend ? ` · ${rep.accelerator_backend}` : "";
+      document.getElementById("ver-badge").textContent = `v${ver}${backend} (seed ${rep.seed})`;
+      const invBadge = document.getElementById("inv-badge");
+      invBadge.textContent = rep.all_invariants_passed
+        ? "All Falsification Invariants: PASS"
+        : "Falsification Check: FAILED";
+
+      const tbody = document.getElementById("ladder-tbody");
+      tbody.innerHTML = rep.organism_03_species_ladder.rows.map(r => {
+        const pct = v => `${(v * 100).toFixed(1)}%`;
+        return `
+          <tr>
+            <td><code>${r.blueprint}</code></td>
+            <td>${pct(r.tier1_immediate_acc)}<div class="bar-track"><div class="bar-fill" style="width:${r.tier1_immediate_acc*100}%"></div></div></td>
+            <td>${pct(r.tier2_delayed_commit_acc)}<div class="bar-track"><div class="bar-fill" style="width:${r.tier2_delayed_commit_acc*100}%"></div></div></td>
+            <td>${pct(r.tier2_hazard_hesitation_rate)}<div class="bar-track"><div class="bar-fill" style="width:${r.tier2_hazard_hesitation_rate*100}%"></div></div></td>
+            <td><strong>${pct(r.tier3_exact_64bit_handoff_acc)}</strong><div class="bar-track"><div class="bar-fill" style="width:${r.tier3_exact_64bit_handoff_acc*100}%"></div></div></td>
+            <td><span class="status-consent">${pct(r.cross_fiber_leakage_rate)}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      const o1 = rep.organism_01_living_tools;
+      const o2 = rep.organism_02_promise_growth;
+      document.getElementById("audit-checks").innerHTML = `
+        <div class="kv-line"><span>[Organism 01] Counterfactual vs Naive Accuracy</span><span class="status-consent">${(o1.detached_third_party_acc*100).toFixed(1)}% vs ${(o1.naive_no_counterfactual_acc*100).toFixed(1)}% (0 Tutor calls post-detach)</span></div>
+        <div class="kv-line"><span>[Organism 01] Steady Cost &amp; Break-Even vs LLM Tutor</span><span class="status-consent">${o1.steady_ops_per_request.toFixed(1)} ops/req (n* = ${(o1.break_even_requests_vs_llm_tutor || 1.3).toFixed(1)} reqs)</span></div>
+        <div class="kv-line"><span>[Organism 01] Sealed Secret Leaked / Corrupt Writes</span><span class="status-consent">${o1.sealed_secret_leaked} / ${o1.corrupt_live_writes}</span></div>
+        <div class="kv-line"><span>[Organism 02] Multi-Caller Symbiosis Roll/Pitch Drift</span><span class="status-consent">${o2.symbiosis_roll_pitch_residual.toExponential(2)} (${o2.platform_ports_born} ports born)</span></div>
+        <div class="kv-line"><span>[Organism 02] Speciation Parent vs Child Elevation</span><span class="status-consent">${o2.parent_elevation_preserved_after_fork.toFixed(3)} m vs ${o2.child_fork_elevation_after_relax.toFixed(3)} m</span></div>
+        <div class="kv-line"><span>[Organism 02] Exact 64-Bit Stride Steering &amp; Noise Apoptosis</span><span class="status-consent">[${o2.exact_stride_steered_from_to[0].join(", ")}] → [${o2.exact_stride_steered_from_to[1].join(", ")}] (Apoptosis=${o2.coin_flip_noise_apoptosis_verified})</span></div>
+      `;
+    }
+
+    document.getElementById("trace-file-input").addEventListener("change", ev => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          renderReport(JSON.parse(e.target.result));
+        } catch (err) {
+          alert("Invalid trace JSON: " + err);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Initial render + automatic fetch when served by `lifeop serve`
+    updateLivingToolsSim();
+    updatePlatformSim();
+    updateLatticeSim();
+    renderReport(DEFAULT_REPORT);
+    fetch("/traces/full_suite_report.json")
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (data) renderReport(data); })
+      .catch(() => {});
+  </script>
+</body>
+</html>

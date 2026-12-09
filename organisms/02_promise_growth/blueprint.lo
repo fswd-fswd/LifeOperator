@@ -1,0 +1,22 @@
+// Declarative Blueprint: Organism 02 — Promise-Preserving Growth & Speciation
+// Executed and falsified by `lifeop demo promise-growth`
+
+space optical_platform_space {
+  cells z_fl, z_fr, z_rl, z_rr : Real = 1.0
+
+  promise level_horizon(tolerance = 1e-9) {
+    roll:  (z_fl + z_rl) - (z_fr + z_rr) == 0.0
+    pitch: (z_fl + z_fr) - (z_rl + z_rr) == 0.0
+  }
+
+  observable table_morphology {
+    elevation: 0.25 * (z_fl + z_fr + z_rl + z_rr)
+    warp:      0.50 * ((z_fl + z_rr) - (z_fr + z_rl))
+  }
+
+  genesis discover_ports {
+    criterion: J_promise * v == 0 && J_observable * v != 0
+    on_uncorrelated_noise: Apoptosis
+    on_incompatible_promise: CopyOnConflict(fork_child_space = true)
+  }
+}

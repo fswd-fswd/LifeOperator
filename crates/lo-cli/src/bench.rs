@@ -1,0 +1,63 @@
+use lo_core::LoError;
+use lo_cuda::AccelBackend;
+use serde::{Deserialize, Serialize};
+
+use crate::organisms::{
+    run_organism_01_living_tools, run_organism_02_promise_growth, run_organism_03_species_ladder,
+    LivingToolsSummary, PromiseGrowthSummary, SpeciesLadderSummary,
+};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FalsificationBenchmarkReport {
+    pub runtime_version: String,
+    pub accelerator_backend: String,
+    pub seed: u64,
+    pub organism_01_living_tools: LivingToolsSummary,
+    pub organism_02_promise_growth: PromiseGrowthSummary,
+    pub organism_03_species_ladder: SpeciesLadderSummary,
+    pub all_invariants_passed: bool,
+}
+
+pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport, LoError> {
+    let backend = AccelBackend::detect();
+    let org1 = run_organism_01_living_tools()?;
+    let org2 = run_organism_02_promise_growth()?;
+    let org3 = run_organism_03_species_ladder(seed)?;
+
+    let org1_ok = org1.detached_third_party_acc == 1.0
+        && org1.tutor_calls_after_detachment == 0
+        && !org1.sealed_secret_leaked
+        && org1.unseen_office_hesitated_safely
+        && org1.corrupt_live_writes == 0
+        && org1.post_side_branch_link_acc == 1.0
+        && org1.detached_third_party_acc > org1.naive_no_counterfactual_acc;
+
+    let org2_ok = org2.platform_ports_born == 2
+        && org2.symbiosis_roll_pitch_residual < 1e-11
+        && org2.conflict_detected_before_corruption
+        && (org2.parent_elevation_preserved_after_fork - org2.achieved_elevation).abs() < 1e-11
+        && (org2.child_fork_elevation_after_relax - org2.achieved_elevation).abs() > 0.5
+        && org2.exact_stride_steered_from_to == ([100, 104, 108], [88, 98, 108])
+        && org2.coin_flip_noise_apoptosis_verified;
+
+    let reflex_row = &org3.rows[0];
+    let mem_row = &org3.rows[1];
+    let cog_row = &org3.rows[2];
+    let org3_ok = cog_row.tier1_immediate_acc >= 0.95
+        && cog_row.tier2_delayed_commit_acc >= 0.90
+        && cog_row.tier2_hazard_hesitation_rate == 1.0
+        && cog_row.tier3_exact_64bit_handoff_acc == 1.0
+        && cog_row.cross_fiber_leakage_rate == 0.0
+        && mem_row.tier2_delayed_commit_acc > reflex_row.tier2_delayed_commit_acc + 0.40
+        && cog_row.tier3_exact_64bit_handoff_acc > mem_row.tier3_exact_64bit_handoff_acc + 0.40;
+
+    Ok(FalsificationBenchmarkReport {
+        runtime_version: env!("CARGO_PKG_VERSION").to_string(),
+        accelerator_backend: backend.label().to_string(),
+        seed,
+        organism_01_living_tools: org1,
+        organism_02_promise_growth: org2,
+        organism_03_species_ladder: org3,
+        all_invariants_passed: org1_ok && org2_ok && org3_ok,
+    })
+}

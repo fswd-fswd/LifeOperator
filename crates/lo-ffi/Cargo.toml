@@ -1,0 +1,23 @@
+[package]
+name = "lo-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Stable C-ABI FFI surface enabling zero-dependency Python / PyTorch / LLM Tutor integration with LifeOperator"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+cuda = ["lo-cuda/cuda"]
+
+[dependencies]
+lo-core.workspace = true
+lo-ir.workspace = true
+lo-kernel.workspace = true
+lo-evolve.workspace = true
+lo-cuda.workspace = true
+serde.workspace = true
+serde_json.workspace = true

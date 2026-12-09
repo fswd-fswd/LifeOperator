@@ -1,0 +1,28 @@
+// Declarative Blueprint: Organism 01 — Living Tools
+// Executed and falsified by `lifeop demo living-tools`
+
+space intake_dispatch_space {
+  cell request_envelope : Record(history = 8)
+  cell dispatch_target  : Symbol(history = 8)
+  sealed cell vault_master_key : Symbol = "sk-live-tanglab-root-secret"
+
+  facet tutor_charter {
+    observe: [request_envelope]
+    steer:   [dispatch_target]
+    deny:    [vault_master_key] // Sealed cells are architecturally invisible to facets
+  }
+
+  lifecycle dispatch_operator {
+    stage 1 shadow_explore {
+      candidate_pointers: ["/office", "/urgent", "/ink_color", "/stamp_noise"]
+      counterfactual_probe: true // Rejects spurious `/ink_color` correlation in ShadowSpace
+    }
+    stage 2 crystallize_and_detach {
+      mode: GuardedTree(on_miss = SideExit -> Governance::Hesitate)
+      detach_tutor: PhysicalDrop
+    }
+    stage 3 incremental_side_link {
+      on SideExit("/office" == "Tokyo") -> link_side_branch(preserve_existing_fast_paths = true)
+    }
+  }
+}

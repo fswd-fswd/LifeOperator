@@ -1,0 +1,14 @@
+[package]
+name = "lo-cuda"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Optional NVIDIA CUDA (sm_80+) parallel batch counterfactual scout & nullspace projector with strict CPU fallback parity"
+
+[features]
+default = []
+cuda = []
+
+[dependencies]
+serde.workspace = true

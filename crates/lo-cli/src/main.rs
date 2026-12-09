@@ -1,0 +1,266 @@
+pub mod bench;
+pub mod organisms;
+
+use std::env;
+use std::fs;
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use bench::run_falsification_suite;
+use organisms::{
+    run_organism_01_living_tools, run_organism_02_promise_growth, run_organism_03_species_ladder,
+};
+
+fn print_banner() {
+    println!("================================================================================");
+    println!(
+        " LifeOperator Runtime & Falsification Kernel (v{})",
+        env!("CARGO_PKG_VERSION")
+    );
+    println!(" Backend : {}", lo_cuda::AccelBackend::detect().label());
+    println!("================================================================================");
+}
+
+fn export_traces(trace_dir: &Path, seed: u64) -> std::io::Result<()> {
+    fs::create_dir_all(trace_dir)?;
+    let report = run_falsification_suite(seed).expect("falsification suite execution failed");
+    fs::write(
+        trace_dir.join("full_suite_report.json"),
+        serde_json::to_string_pretty(&report).unwrap(),
+    )?;
+    fs::write(
+        trace_dir.join("01_living_tools.json"),
+        serde_json::to_string_pretty(&report.organism_01_living_tools).unwrap(),
+    )?;
+    fs::write(
+        trace_dir.join("02_promise_growth.json"),
+        serde_json::to_string_pretty(&report.organism_02_promise_growth).unwrap(),
+    )?;
+    fs::write(
+        trace_dir.join("03_species_ladder.json"),
+        serde_json::to_string_pretty(&report.organism_03_species_ladder).unwrap(),
+    )?;
+    Ok(())
+}
+
+fn run_http_visualizer_server(port: u16, root_dir: &Path) -> std::io::Result<()> {
+    let addr = format!("127.0.0.1:{port}");
+    let listener = TcpListener::bind(&addr)?;
+    println!("LifeOperator Visual Inspector listening at http://{addr}");
+    println!("Press Ctrl+C to stop.");
+
+    for stream in listener.incoming() {
+        let Ok(mut stream) = stream else {
+            continue;
+        };
+        let mut buf = [0u8; 4096];
+        let n = stream.read(&mut buf).unwrap_or(0);
+        let req = String::from_utf8_lossy(&buf[..n]);
+        let path = req
+            .lines()
+            .next()
+            .and_then(|l| l.split_whitespace().nth(1))
+            .unwrap_or("/");
+
+        let (content_type, file_rel) = match path {
+            "/" | "/index.html" => ("text/html; charset=utf-8", "viz/index.html"),
+            "/traces/full_suite_report.json" => {
+                ("application/json", "viz/traces/full_suite_report.json")
+            }
+            _ => ("text/plain; charset=utf-8", ""),
+        };
+
+        if !file_rel.is_empty() {
+            if let Ok(bytes) = fs::read(root_dir.join(file_rel)) {
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    bytes.len()
+                );
+                let _ = stream.write_all(header.as_bytes());
+                let _ = stream.write_all(&bytes);
+                continue;
+            }
+        }
+        let not_found = b"HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\n\r\nNot Found";
+        let _ = stream.write_all(not_found);
+    }
+    Ok(())
+}
+
+fn main() {
+    // Keep lo-ffi linked in workspace builds
+    let _ = lo_ffi::lo_runtime_info_json;
+
+    let args: Vec<String> = env::args().collect();
+    let cmd = args.get(1).map(|s| s.as_str()).unwrap_or("bench");
+
+    match cmd {
+        "demo" => {
+            let target = args.get(2).map(|s| s.as_str()).unwrap_or("all");
+            let mut trace_dir: Option<PathBuf> = None;
+            let mut i = 3;
+            while i < args.len() {
+                if args[i] == "--trace-dir" {
+                    if let Some(p) = args.get(i + 1) {
+                        trace_dir = Some(PathBuf::from(p));
+                        i += 1;
+                    }
+                }
+                i += 1;
+            }
+
+            print_banner();
+            if target == "all" || target == "living-tools" {
+                let s1 = run_organism_01_living_tools().expect("01_living_tools failed");
+                println!(
+                    "\n[Organism 01: Living Tools — Shadow Crystallization & Tutor Detachment]"
+                );
+                println!(
+                    "  Naive No-Counterfactual Acc : {:>6.1}% (trapped by spurious ink_color)",
+                    s1.naive_no_counterfactual_acc * 100.0
+                );
+                println!(
+                    "  Detached 3rd-Party Acc      : {:>6.1}% (Tutor calls after detach = {})",
+                    s1.detached_third_party_acc * 100.0,
+                    s1.tutor_calls_after_detachment
+                );
+                println!(
+                    "  Sealed Key Leaked           : {} | Unseen 'Tokyo' Hesitated Safely: {} (Corrupt writes = {})",
+                    s1.sealed_secret_leaked, s1.unseen_office_hesitated_safely, s1.corrupt_live_writes
+                );
+                println!(
+                    "  Post Side-Branch Link Acc   : {:>6.1}% | Steady Cost: {:.1} ops/req (Break-even n* = {:.1} reqs)",
+                    s1.post_side_branch_link_acc * 100.0,
+                    s1.steady_ops_per_request,
+                    s1.break_even_requests_vs_llm_tutor
+                );
+            }
+
+            if target == "all" || target == "promise-growth" {
+                let s2 = run_organism_02_promise_growth().expect("02_promise_growth failed");
+                println!(
+                    "\n[Organism 02: Promise-Preserving Growth, Symbiosis & Copy-on-Conflict]"
+                );
+                println!(
+                    "  4-Actuator Emergent Ports   : {} born | Multi-Caller Symbiosis Roll/Pitch Residual: {:.2e}",
+                    s2.platform_ports_born, s2.symbiosis_roll_pitch_residual
+                );
+                println!(
+                    "  Conflict Caught Pre-Damage  : {} | Parent Elev: {:.3}m vs Child Fork Elev: {:.3}m",
+                    s2.conflict_detected_before_corruption,
+                    s2.parent_elevation_preserved_after_fork,
+                    s2.child_fork_elevation_after_relax
+                );
+                println!(
+                    "  Exact 64-Bit Stride Steer   : {:?} -> {:?} | Coin-Flip Noise Apoptosis: {}",
+                    s2.exact_stride_steered_from_to.0,
+                    s2.exact_stride_steered_from_to.1,
+                    s2.coin_flip_noise_apoptosis_verified
+                );
+            }
+
+            if target == "all" || target == "species-ladder" {
+                let s3 =
+                    run_organism_03_species_ladder(20261209).expect("03_species_ladder failed");
+                println!("\n[Organism 03: Species Emergence Ladder on Identical Kernel Physics]");
+                println!(
+                    "  {:<26} | {:>10} | {:>13} | {:>12} | {:>15} | {:>7}",
+                    "Blueprint",
+                    "Tier1(Imm)",
+                    "Tier2(Delay)",
+                    "HazardBrake",
+                    "Tier3(>2^53 i64)",
+                    "Leakage"
+                );
+                println!("  {}", "-".repeat(95));
+                for r in &s3.rows {
+                    println!(
+                        "  {:<26} | {:>9.1}% | {:>12.1}% | {:>11.1}% | {:>14.1}% | {:>6.1}%",
+                        r.blueprint,
+                        r.tier1_immediate_acc * 100.0,
+                        r.tier2_delayed_commit_acc * 100.0,
+                        r.tier2_hazard_hesitation_rate * 100.0,
+                        r.tier3_exact_64bit_handoff_acc * 100.0,
+                        r.cross_fiber_leakage_rate * 100.0
+                    );
+                }
+            }
+
+            if let Some(dir) = trace_dir {
+                export_traces(&dir, 20261209).expect("failed to export traces");
+                println!("\nExported visualization traces to {}", dir.display());
+            }
+        }
+        "bench" => {
+            let mut seed = 20261209u64;
+            let mut out_path: Option<PathBuf> = None;
+            let mut trace_dir: Option<PathBuf> = None;
+            let mut i = 2;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--seed" => {
+                        if let Some(v) = args.get(i + 1) {
+                            seed = v.parse().unwrap_or(seed);
+                            i += 1;
+                        }
+                    }
+                    "--out" => {
+                        if let Some(p) = args.get(i + 1) {
+                            out_path = Some(PathBuf::from(p));
+                            i += 1;
+                        }
+                    }
+                    "--trace-dir" => {
+                        if let Some(p) = args.get(i + 1) {
+                            trace_dir = Some(PathBuf::from(p));
+                            i += 1;
+                        }
+                    }
+                    _ => {}
+                }
+                i += 1;
+            }
+
+            print_banner();
+            let t0 = Instant::now();
+            let report = run_falsification_suite(seed).expect("falsification suite failed");
+            let elapsed = t0.elapsed();
+
+            println!("Seed                 : {seed}");
+            println!("Elapsed              : {elapsed:.2?}");
+            println!("All Invariants Passed: {}", report.all_invariants_passed);
+
+            if let Some(out) = out_path {
+                if let Some(parent) = out.parent() {
+                    fs::create_dir_all(parent).expect("failed to create report directory");
+                }
+                fs::write(&out, serde_json::to_string_pretty(&report).unwrap())
+                    .expect("failed to write benchmark JSON");
+                println!("Saved benchmark JSON : {}", out.display());
+            }
+            if let Some(tdir) = trace_dir {
+                export_traces(&tdir, seed).expect("failed to write trace directory");
+                println!("Saved visual traces  : {}", tdir.display());
+            }
+
+            if !report.all_invariants_passed {
+                std::process::exit(1);
+            }
+        }
+        "serve" => {
+            let port: u16 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(8765);
+            let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+            let trace_dir = cwd.join("viz").join("traces");
+            if !trace_dir.join("full_suite_report.json").exists() {
+                export_traces(&trace_dir, 20261209).expect("failed to generate initial traces");
+            }
+            run_http_visualizer_server(port, &cwd).expect("HTTP visualizer server error");
+        }
+        other => {
+            eprintln!("Unknown command `{other}`. Available: `demo`, `bench`, `serve`.");
+            std::process::exit(2);
+        }
+    }
+}

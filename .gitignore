@@ -1,0 +1,13 @@
+/target/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+*.dll
+*.dylib
+.DS_Store
+.env
+build/
+dist/
+*.egg-info/

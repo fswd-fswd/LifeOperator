@@ -1,0 +1,708 @@
+{
+  "rows": [
+    {
+      "blueprint": "ReflexOnly",
+      "tier1_immediate_acc": 1.0,
+      "tier2_delayed_commit_acc": 0.3333333333333333,
+      "tier2_hazard_hesitation_rate": 0.0,
+      "tier3_exact_64bit_handoff_acc": 0.0,
+      "cross_fiber_leakage_rate": 0.0
+    },
+    {
+      "blueprint": "MemoryAndPrediction",
+      "tier1_immediate_acc": 1.0,
+      "tier2_delayed_commit_acc": 1.0,
+      "tier2_hazard_hesitation_rate": 1.0,
+      "tier3_exact_64bit_handoff_acc": 0.5,
+      "cross_fiber_leakage_rate": 0.0
+    },
+    {
+      "blueprint": "CognitiveToolUser",
+      "tier1_immediate_acc": 1.0,
+      "tier2_delayed_commit_acc": 1.0,
+      "tier2_hazard_hesitation_rate": 1.0,
+      "tier3_exact_64bit_handoff_acc": 1.0,
+      "cross_fiber_leakage_rate": 0.0
+    }
+  ],
+  "trace_events": [
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 1,
+            "consequence_id": 1,
+            "clash_energy": 0.049077190565608095,
+            "result": {
+              "ExactInt": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 2,
+            "consequence_id": 2,
+            "clash_energy": 0.052875426921510295,
+            "result": {
+              "ExactInt": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "ActionEvaluated": {
+        "fiber": 1,
+        "device": "motor_effector",
+        "decision": {
+          "Commit": {
+            "chosen_action_index": 0,
+            "consequence_id": 0,
+            "clash_energy": 0.05224382243953834,
+            "result": {
+              "ExactInt": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 1
+        },
+        "timestamp_ms": 0.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 0
+        },
+        "timestamp_ms": 25.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 2
+        },
+        "timestamp_ms": 100.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 0
+        },
+        "timestamp_ms": 125.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 3
+        },
+        "timestamp_ms": 200.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 0
+        },
+        "timestamp_ms": 225.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 1
+        },
+        "timestamp_ms": 300.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 0
+        },
+        "timestamp_ms": 325.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 2
+        },
+        "timestamp_ms": 400.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 0
+        },
+        "timestamp_ms": 425.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 3
+        },
+        "timestamp_ms": 500.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 0
+        },
+        "timestamp_ms": 525.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 1
+        },
+        "timestamp_ms": 600.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 0
+        },
+        "timestamp_ms": 625.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 2
+        },
+        "timestamp_ms": 700.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 0
+        },
+        "timestamp_ms": 725.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 3
+        },
+        "timestamp_ms": 800.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "sensory_cue",
+        "value": {
+          "ExactInt": 0
+        },
+        "timestamp_ms": 825.0
+      }
+    }
+  ]
+}

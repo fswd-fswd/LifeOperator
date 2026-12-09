@@ -1,0 +1,32 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lo-core",
+    "crates/lo-ir",
+    "crates/lo-kernel",
+    "crates/lo-evolve",
+    "crates/lo-cuda",
+    "crates/lo-ffi",
+    "crates/lo-cli",
+]
+
+[workspace.package]
+version = "0.1.0-alpha.1"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["Gehua Weng <wenggehua@westlake.edu.cn>"]
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+lo-core = { path = "crates/lo-core" }
+lo-ir = { path = "crates/lo-ir" }
+lo-kernel = { path = "crates/lo-kernel" }
+lo-evolve = { path = "crates/lo-evolve" }
+lo-cuda = { path = "crates/lo-cuda" }
+lo-ffi = { path = "crates/lo-ffi" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

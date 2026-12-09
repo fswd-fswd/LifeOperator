@@ -1,0 +1,11 @@
+[package]
+name = "lo-ir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Transparent dual-mode operator graph IR, forward-mode Jacobian engine, nullspace SVD, and guarded traces"
+
+[dependencies]
+lo-core.workspace = true
+serde.workspace = true

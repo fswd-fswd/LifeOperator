@@ -1,0 +1,55 @@
+name: LifeOperator CI & Falsification Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust-kernel-and-falsification:
+    name: Kernel Tests, Clippy & Falsification Suite (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Strict zero-warning Clippy audit
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run all workspace unit tests
+        run: cargo test --workspace
+
+      - name: Run deterministic multi-seed falsification suite
+        run: |
+          cargo run --release --bin lifeop -- bench --seed 20261209 --out target/bench_20261209.json
+          cargo run --release --bin lifeop -- bench --seed 42 --out target/bench_42.json
+
+      - name: Verify C-ABI Shared Library & Python SDK
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build `lo-ffi` and execute Python FFI verification
+        run: |
+          cargo build --release -p lo-ffi
+          python python/examples/custom_python_tutor.py

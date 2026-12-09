@@ -1,0 +1,180 @@
+{
+  "platform_ports_born": 2,
+  "symbiosis_roll_pitch_residual": 0.0,
+  "achieved_elevation": 3.0,
+  "conflict_detected_before_corruption": true,
+  "parent_elevation_preserved_after_fork": 3.0,
+  "child_fork_elevation_after_relax": 3.8000000000000003,
+  "exact_stride_steered_from_to": [
+    [
+      100,
+      104,
+      108
+    ],
+    [
+      88,
+      98,
+      108
+    ]
+  ],
+  "coin_flip_noise_apoptosis_verified": true,
+  "trace_events": [
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 0,
+        "cell_name": "actuator_fl",
+        "value": {
+          "Float": 1.0
+        },
+        "timestamp_ms": 0.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 1,
+        "cell_name": "actuator_fr",
+        "value": {
+          "Float": 1.0
+        },
+        "timestamp_ms": 0.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 2,
+        "cell_name": "actuator_rl",
+        "value": {
+          "Float": 1.0
+        },
+        "timestamp_ms": 0.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 3,
+        "cell_name": "actuator_rr",
+        "value": {
+          "Float": 1.0
+        },
+        "timestamp_ms": 0.0
+      }
+    },
+    {
+      "EmergentPortBorn": {
+        "port": 0,
+        "name": "platform_mode_0",
+        "direction": [
+          0.5,
+          -0.5,
+          -0.5,
+          0.5
+        ],
+        "singular_gain": 1.0000000000000002,
+        "promises_preserved": [
+          0
+        ]
+      }
+    },
+    {
+      "EmergentPortBorn": {
+        "port": 1,
+        "name": "platform_mode_1",
+        "direction": [
+          0.4999999999999999,
+          0.5000000000000001,
+          0.5000000000000001,
+          0.4999999999999999
+        ],
+        "singular_gain": 0.5000000000000001,
+        "promises_preserved": [
+          0
+        ]
+      }
+    },
+    {
+      "EmergentPortSteered": {
+        "fiber": 1,
+        "port": 0,
+        "delta": 1.2,
+        "max_promise_residual": 1.1102230246251565e-16
+      }
+    },
+    {
+      "EmergentPortSteered": {
+        "fiber": 1,
+        "port": 1,
+        "delta": 2.0,
+        "max_promise_residual": 0.0
+      }
+    },
+    {
+      "CopyOnConflictForked": {
+        "caller": 2,
+        "conflicting_promise": 1,
+        "relaxed_in_fork": true
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 4,
+        "cell_name": "exact_seq",
+        "value": {
+          "ExactInt": 100
+        },
+        "timestamp_ms": 0.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 4,
+        "cell_name": "exact_seq",
+        "value": {
+          "ExactInt": 104
+        },
+        "timestamp_ms": 10.0
+      }
+    },
+    {
+      "CellInjected": {
+        "fiber": 1,
+        "cell": 4,
+        "cell_name": "exact_seq",
+        "value": {
+          "ExactInt": 108
+        },
+        "timestamp_ms": 20.0
+      }
+    },
+    {
+      "EmergentPortBorn": {
+        "port": 2,
+        "name": "exact_stride_0",
+        "direction": [
+          0.894427190999916,
+          0.447213595499958,
+          0.0
+        ],
+        "singular_gain": 0.44721359549995787,
+        "promises_preserved": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "EmergentPortSteered": {
+        "fiber": 1,
+        "port": 2,
+        "delta": -6.0,
+        "max_promise_residual": 0.0
+      }
+    }
+  ]
+}
