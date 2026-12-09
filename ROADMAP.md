@@ -1,43 +1,23 @@
-# OPEN QUESTIONS & RESEARCH ROADMAP
+# Research Roadmap & Open Questions
 
-LifeOperator is at an **early exploratory stage**. The code on `main` today (`v0.3.2-alpha.1`) is our first small experimental virtual machine — built so that ideas about growing and reusing capabilities across running programs can be tested, measured, and falsified in real code.
+LifeOperator (`v0.3.2-alpha.1`) is an early experimental testbed built to test concrete hypotheses about online capability construction and reuse. Today's codebase is a starting point rather than a fixed kernel; internal representations may change substantially as we test what breaks.
 
-We explicitly treat today's codebase as a **starting laboratory bench, not a finished core**. Several fundamental machine rules remain open research problems, and current internal abstractions may be reshaped or replaced as we learn more.
+## Implemented in the current prototype (`v0.1 – v0.3.2-alpha.1`)
 
----
+- Core `.lo` virtual machine and isolated units (`lo-core`, `lo-ir`, `lo-kernel`, `lo-lang`): private internal state, public observation and action ports, finite message delays, deterministic replay, and JSON snapshots.
+- Rehearsal-based safety gating (`ShadowSpace`) and explicit owner safety constraints (`Promise`), preventing co-resident state corruption even under adversarial label swaps.
+- Multi-day shared-device experiment (`packages/facilitated_two_day`): Day 1 constructs a safe-window check while retaining `raw_echo_tap`; Day 2 branches off it in `12–16` simulated tries across seeds `0–63` (versus `22–30` from scratch); `lifeop freeze` exports plain `.lo` code usable by an independent third program with constructors disabled (`NONE` vs `COLD_MISS`).
+- Initial counterfactual guard distillation and teacher detachment (`lo-evolve`), C-ABI bindings (`lo-ffi`), Python SDK (`python/`), and optional CUDA batch evaluation (`lo-cuda`).
 
-## What Exists Today (`v0.1 – v0.3.2-alpha.1` · First Working Prototype)
+## Immediate open machine questions
 
-- [x] **Small `.lo` virtual machine & isolated state spaces** (`lo-core`, `lo-ir`, `lo-kernel`, `lo-lang`): Independent program units with private internal variables, public observation/action ports, finite signal delays, and deterministic replay / JSON snapshots.
-- [x] **Rehearsal-based safety before commit**: Candidate actions and grown rules are tested inside isolated rehearsal copies (`ShadowSpace`) and checked against explicit owner safety rules (`Promise`s) before touching live state.
-- [x] **Three-task shared-device prototype (`packages/facilitated_two_day`)**:
-  - Task 1 builds a safe-slot check from a test pulse while keeping the raw three-way echo;
-  - Task 2 reuses that kept echo in **`12–16` simulated tries** across seeds `0–63` (compared with **`22–30` tries** starting the same builder from scratch);
-  - Exporting via `lifeop freeze` produces plain `.lo` code that an independently written third program (`07_independent_follower.lo`) calls with all builders disabled (`NONE` with the exported piece vs. `COLD_MISS` when removed).
-- [x] **Early rehearsal-and-detach path & Python bridge** (`lo-evolve`, `lo-ffi`, `python/`, optional `lo-cuda` batch evaluator): Initial mechanism for distilling simple guard trees in rehearsal space and detaching the external teacher afterward.
+- **Multi-wire event and clock selection**: In `02_shared_organ.lo`, two 1-bit memory tasks exist side by side. The built-in constructor solves the one triggered by a sensor change, but refuses the one triggered by public time-slot ticks (`b_slot_in`). Open Challenge #1 asks how a non-omniscient constructor with no hardcoded signal names can discover which public event clocks hidden state under tight probe budgets without fitting shortcuts on noise.
+- **Operating rules for shared living components**: Define clean versioning, isolation, and branching semantics when multiple independent programs rely on a grown unit that faces conflicting pressure to adapt further.
+- **Multi-hop relays**: Synthesize intermediate memory and forwarding across delays longer than a single trace retention window.
 
----
+## Longer-horizon research directions
 
-## Core Machine Questions Still Unsolved (Immediate Research Focus)
-
-### 1. Discovering Which Events Should Update Memory *(Open Puzzle #1)*
-- [ ] In `02_shared_organ.lo`, two tasks each require **1 bit of memory**: one flips when an existing sensor changes (which today's builder solves), while the other flips on every public time-slot pulse (where today's builder gets stuck and refuses).
-- [ ] **Goal**: Design general, non-cheating builders (zero hardcoded variable names, bounded trial budgets, zero false shortcuts on random noise) that discover *which* public events in time carry state information — and move beyond a fixed menu of three hand-written circuit templates.
-
-### 2. Operating Rules for Shared Components That Continue to Change
-- [ ] When multiple independent programs rely on a grown component and a new program needs further adaptation, what are the cleanest rules for storage, isolation, version pinning, and branching without silent regressions or exponential copies?
-- [ ] Multi-step signal relays when transport delay between modules is longer than a single local history window.
-
----
-
-## Longer-Horizon Frontiers Beyond Today's Small Prototype
-
-### 3. Slow External Reasoning Coupled to Fast Local Code
-- [ ] Connect real foundation models or planners (via `python/`) that stay completely asleep (`0` calls) during normal execution, wake only when local code hits an unfamiliar boundary, test candidate structures safely in rehearsal copies, and step away again once fast `.lo` code is verified.
-- [ ] Portable sandboxed builders (e.g. WebAssembly guests) so external researchers can test new construction algorithms safely.
-
-### 4. Continuous Signals, Physical Devices & Networked Programs
-- [ ] Test whether rehearsal-and-guard rules survive continuous noisy inputs, real hardware sensors/instruments (where irreversible external outputs require strict pre-output checks rather than simulated rollback), and two independent programs meeting across a network.
-
-### 5. Long-Term Maintenance & Pruning
-- [ ] Rules for retiring stale, unused, or overly costly grown pieces over long runs so a developing system remains small, fast, and readable rather than accumulating dead complexity.
+- **Slow foundation models coupled to fast local code**: Wire live LLM/planner teachers via `python/` so they invoke at zero cost during routine execution, wake only on novel `Hesitate` / `SideExit` branches, test candidate structures in simulation, and detach back to compiled `.lo` code.
+- **Sandboxed external constructors**: Support capability-sandboxed guest constructors (such as WebAssembly modules) alongside `.lo` packages.
+- **Continuous signals, physical hardware, and networked programs**: Test whether rehearsal-and-guard rules hold under continuous noise, irreversible physical hardware boundaries (`BoundaryDevice`), and independent programs interacting over networks.
+- **Maintenance and pruning**: Develop clear criteria for retiring stale or redundant grown components over long runs without breaking pinned dependents.

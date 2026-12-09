@@ -1,89 +1,72 @@
 # LifeOperator
 
-An open research project asking: **what would a computer look like if running programs could build new ways to observe, remember, and act — and leave behind working structure that later programs can build on?**
+LifeOperator explores how a programmable computer might allow running programs to construct new ways of sensing, remembering, and acting, while leaving behind ordinary code that later programs can build on.
 
-> **Current status (`v0.3.2-alpha.1` · Early Research Prototype)**: We have **not** solved or finalized the core architecture of such a computer. This repository holds our first small experimental virtual machine (written in Rust for `.lo` programs), built so we can test concrete ideas in runnable code and see clearly where they break.
+The core machine rules are still an open research problem. This repository contains an experimental Rust virtual machine (`v0.3.2-alpha.1`) and a set of `.lo` programs built to test where runtime construction works and where our current rules fail.
 
-**Author & Contact**: Gehua Weng (PhD Researcher, Prof. Chao Tang's Lab, Westlake University) · **`wenggehua@westlake.edu.cn`**
+Gehua Weng (Prof. Chao Tang's Lab, Westlake University), `wenggehua@westlake.edu.cn`
 
-[Illustrated Essay (`viz/`)](viz/index.html) · [15-Minute Hands-On Guide](docs/quickstart_first_lo_program.md) · [Vision](VISION.md) · [Open Questions & Roadmap](ROADMAP.md) · [Technical Boundaries](docs/non_claims.md) · [How to Collaborate](CONTRIBUTING.md)
+[Project page](viz/index.html) | [15-minute walkthrough](docs/quickstart_first_lo_program.md) | [Vision](VISION.md) | [Roadmap](ROADMAP.md) | [Non-claims](docs/non_claims.md) | [Contributing](CONTRIBUTING.md)
 
----
+## Motivation
 
-## 1. The Question Behind This Project
+In a developing organism, new capabilities seldom start from nothing. Machinery formed to handle an early task often preserves intermediate signals that were richer than the first task strictly required. Later, when a new requirement appears, subsequent functions can branch off those intermediate signals without breaking older parts that already depend on them.
 
-In a developing organism, new abilities rarely grow from a blank slate. Structures formed to solve a simple problem today often keep richer intermediate signals than today's task strictly needed. Tomorrow, when a harder problem appears, new capability can branch off that existing machinery — while older parts that already depend on it continue to work.
+Most computing systems sit on one side of a divide. Hand-wired software offers speed, clear isolation, and readable source code, but its interfaces are fixed ahead of time. When a component returns only a binary yes/no result, a later program that needs a finer distinction cannot reach into how that answer was built without a programmer modifying the internals. Large neural models and agent loops handle unfamiliar inputs flexibly, yet calling a large model on routine steps does not consolidate small, predictable local circuits that independent programs can share safely.
 
-Most computing systems today sit on one side or the other of a divide:
+We want to see whether a computer can sit between those poles: running deterministic code by default, constructing small intermediate parts only when real trouble occurs, and exporting what grew back into plain source code.
 
-- **Hand-wired software** gives us speed, isolation, and readable code — yet module boundaries are fixed ahead of time by a programmer. If an earlier component returns only a compressed `yes / no` answer, any later program that needs a finer distinction cannot build on how that answer was produced; a human has to open the internals and rewrite the code.
-- **Large neural models and agent loops** handle unfamiliar situations flexibly — yet calling a large model on every routine step does not, by itself, turn repeated experience into small, fast, dependable components that other independent programs can safely rely on.
+## What the current prototype does
 
-Our long-term aim is to explore a computing substrate in the middle: a programmable machine where small capabilities can grow during execution without breaking existing guarantees, and remain plain, inspectable code afterward. **We are still at the very beginning of working out those machine rules.**
+![Schematic of the shared-device prototype and the unsolved 1-bit clock edge](docs/assets/prototype_and_open_questions.svg)
 
----
+The multi-day example in [`packages/facilitated_two_day/`](packages/facilitated_two_day/) tests this idea on a small shared device (`SharedOrgan`). The device cycles internally through three states (*Busy*, *Cold*, and *Ready*) while its public status cell always reads `"ONLINE"`. Sending a small pulse (`micro_ping`) returns a three-way echo.
 
-## 2. What Our First Small Prototype Actually Does
+On Day 1, a worker tries to use the device and encounters a cold failure. Testing candidate actions inside an isolated simulation copy so the owner's reserved slots are never overwritten, the runtime constructs a binary check ("is the device free?"). Alongside that binary answer, it keeps the richer three-way echo accessible in `raw_echo_tap`.
 
-![Today's working prototype versus the unsolved open core boundary](docs/assets/prototype_and_open_questions.svg)
+On Day 2, a second program needs to distinguish *Ready* from *Cold*, which Day 1's yes/no answer merged together. Because `raw_echo_tap` is still available, the builder branches off it and finishes calibration in `12–16` simulated tries across seeds `0–63`. Starting the exact same builder from scratch takes `22–30` tries.
 
-To study this concretely instead of staying in abstract philosophy, [`packages/facilitated_two_day/`](packages/facilitated_two_day/) tests one small scenario with a shared device and three independent tasks:
+On Day 3, the grown unit is exported via `lifeop freeze` into plain `.lo` code and mounted in a fresh session with all constructors disabled. An independently written 15-line caller ([`07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo)) invokes the exported capability by name. With the exported file mounted, calls on a cold slot are intercepted cleanly (`NONE`); removing that mount line causes the call to reach the device (`COLD_MISS`). Both paths are shown step by step in [the walkthrough](docs/quickstart_first_lo_program.md).
 
-1. **Task 1 leaves behind more than its final answer**:
-   A shared device cycles through three states (*Busy*, *Cold*, and *Ready*), while its passive status label always reads `"ONLINE"`. Sending a small test pulse returns a three-way echo. Task 1 only needs a binary answer (*"is the device free right now?"*). By trying candidate actions inside a **simulated rehearsal copy** (so the real owner's active work is never corrupted), the prototype builds that `yes / no` check — **and keeps the raw three-way echo alive alongside it**.
-2. **Task 2 builds on the kept echo in roughly half the steps**:
-   Later, Task 2 arrives needing to tell *Ready* apart from *Cold* — a distinction Task 1's `yes / no` output threw away. Because the raw echo from Task 1 is still there, Task 2 finishes in **`12–16` simulated tries** across 64 random seeds (`0–63`). Running the exact same builder from scratch takes **`22–30` tries**.
-3. **Program 3 reuses the exported result as ordinary code**:
-   Exporting the grown piece produces a plain, human-readable `.lo` file. In a fresh run with **all builders turned off**, an independently written 15-line program ([`07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo)) calls the capability by name: with the exported piece mounted, a *Cold* slot is safely intercepted (`NONE`); remove that one line, and the call hits the unprimed device (`COLD_MISS`). You can run both side by side in the [15-Minute Hands-On Guide](docs/quickstart_first_lo_program.md).
+In today's prototype, the authors explicitly supplied the list of allowed actions, the wires exposed on the boundary, the safety constraint that cannot be violated, the signal that triggers construction, and three small circuit templates (active probe, tap branch, and sensor-edge 1-bit flip-flop). Discovering new actions or circuit forms outside that supplied vocabulary is not solved.
 
-### What humans still pre-supplied (an honest accounting)
+## Open problems
 
-This prototype does **not** discover capabilities out of thin air. In today's code, the human authors explicitly supplied:
-- the list of actions a builder is allowed to try, and which signals are wired to the shared boundary;
-- the safety rule that must never be broken, and the signal that marks a failed attempt;
-- *when* a building pass is triggered; and
-- the **three small circuit shapes** the built-in builder knows how to test (send a pulse and check its echo; branch off an existing echo; flip a 1-bit switch when a sensor changes).
+1. **Discovering which events update memory**: Two tasks in [`02_shared_organ.lo`](packages/facilitated_two_day/02_shared_organ.lo) each require 1 bit of memory. When the hidden state flips on a sensor change, the built-in builder discovers the circuit. When the hidden state flips on every public time-slot pulse (`b_slot_in`) while the sensor stays flat, the builder refuses even though a 1-bit circuit wired to `b_slot_in` solves the task completely. A general way for a running system to discover which timing events should clock its memory without blind search remains open.
+2. **Managing shared components that continue to adapt**: Once several programs rely on a grown component, and a later program pushes it to change again, the runtime needs clean rules for storage, isolation, version pinning, and branching without silent regressions.
+3. **Connecting slow external models to fast local circuits**: Large models or planners are suited to unfamiliar failures, whereas small local programs are fast and predictable. The repository includes an early rehearsal-and-detach interface, but distilling open-world reasoning reliably into minimal local code needs much more work.
+4. **Moving from discrete toy states to continuous reality**: Real sensors, physical hardware with irreversible actions, and independent programs communicating across networks introduce noise, drift, and transport delays beyond single-process simulation.
+5. **Long-term pruning**: Software that keeps adding small parts over long periods needs rules for retiring unused or costly structures so the system remains compact and understandable.
 
----
+## Prior work
 
-## 3. What Remains Wide Open
+LifeOperator draws on earlier work across live programming environments, capability operating systems, incremental computation, bio-inspired substrates, and developmental biology (see also [`docs/related_work.md`](docs/related_work.md)):
 
-Even before scaling outward, the small prototype above already exposes deep questions we have not solved — followed by larger architectural territory that will take years of exploration:
+- **Smalltalk-80 and Self** ([Smalltalk Design Principles](https://archive.esug.org/HistoricalDocuments/Smalltalk80/DesignPrinciples/DesignPrinciples.html), 1981; [Self](https://bibliography.selflanguage.org/self-power.html), 1987): Built live image-based programming systems in which running objects, tools, and compilers coexist inside one inspectable, modifiable environment.
+- **Project Oberon** ([Wirth & Gutknecht](https://people.inf.ethz.ch/wirth/ProjectOberon/), 2013): Implemented a complete operating system, compiler, and processor design compact enough to read end to end from high-level modules down to Verilog.
+- **EROS and Theseus** ([EROS](https://sites.cs.ucsb.edu/~chris/teaching/cs290/doc/eros-sosp99.pdf), SOSP 1999; [Theseus](https://www.usenix.org/conference/osdi20/presentation/boos), OSDI 2020): EROS provided capability-enforced isolation over persistent single-level checkpoints; Theseus structured an operating system out of Rust cells with compiler-checked boundaries to support safe live replacement of kernel components.
+- **Speculator and TxOS** (Nightingale et al., SOSP 2005; Porter et al., SOSP 2009): Introduced speculative execution and transactional system calls inside an OS kernel, isolating speculative state and delaying external outputs until invariants succeed.
+- **Adapton** ([Hammer et al.](https://matthewhammer.org/adapton/), PLDI 2014): Formulated composable, demand-driven incremental computation graphs that selectively re-evaluate only affected subcomputations as inputs change.
+- **POEtic, Cell Matrix, and Stringmol** ([POEtic](https://web.cecs.pdx.edu/~mperkows/CAPSTONES/Poetic/AAthoma04poetic.pdf), 2004; [Cell Matrix](https://songlinesystems.com/cm-hardware.html); [Stringmol](https://eprints.whiterose.ac.uk/id/eprint/117175/1/01_06_2017_Semantic_c.pdf), 2017): Investigated reconfigurable cellular electronics and artificial chemistries capable of self-reconfiguration and constructor emergence inside spatial fabrics.
+- **Developmental and cellular precedents** ([Beisson & Sonneborn](https://pmc.ncbi.nlm.nih.gov/articles/PMC219507/), PNAS 1965; [Gerhart & Kirschner](https://pmc.ncbi.nlm.nih.gov/articles/PMC1876433/), PNAS 2007; Kawai et al., *Neuron* 2015): Demonstrated cytoplasmic structural inheritance in *Paramecium*, explained how conserved core processes facilitate heritable variation, and showed how motor cortex guides early skill acquisition while crystallized subcortical pathways sustain execution after cortical removal.
 
-1. **How does a machine discover *which* events in time deserve memory?** *(Immediate open puzzle right inside today's example)*
-   Two tasks in [`02_shared_organ.lo`](packages/facilitated_two_day/02_shared_organ.lo) each need just **one bit of memory**. In one task, the hidden state flips whenever yesterday's sensor wraps from *Free* to *Busy* — our builder finds that 1-bit circuit automatically. In the other task, the hidden state flips on **every time-slot tick**, while yesterday's sensor stays flat. Even though the time-slot wire is public and 1 bit wired to it solves the task completely, our current builder gets stuck and gives up. *How can a running machine discover from experience which events should clock its memory — and invent circuit forms beyond a hand-written list?*
-2. **How should an operating system govern a component that keeps changing while others rely on it?**
-   Once three independent programs depend on a grown component, and a fourth program faces new friction that pushes it to adapt further, how should the runtime store, isolate, version, or branch that living component without silent breakage?
-3. **How can slow reasoning teach fast local circuits — and then step out of the way?**
-   Large foundation models and planners are good at open-ended troubleshooting, while small local code is fast, cheap, and predictable. How should an external model run safe trials inside a rehearsal copy, distill a small deterministic circuit, and step completely out of routine execution until a genuinely unfamiliar case appears?
-4. **How do these ideas survive in noisy, continuous, and physical worlds?**
-   Today's testbed uses small discrete states in one process. Moving toward continuous signals, real physical sensors and instruments, delayed networks of independent programs, and irreversible real-world actions will test whether these abstractions hold up or need to be fundamentally rethought.
-5. **How does a long-lived system stay clean instead of growing into an unreadable tangle?**
-   Living organisms continuously maintain and prune old tissue. If software grows new pieces over weeks or months, what rules retire obsolete structure while keeping the whole system understandable to humans?
+## Collaboration
 
----
+Because these questions cut across developmental biology, neuroscience, control theory, machine learning, programming languages, and operating systems, we welcome feedback from people who do not use Rust or GitHub Pull Requests:
 
-## 4. Join the Conversation — Any Discipline, No Pull Request Required
+- Critiques of the framing, biological assumptions, or potential counterexamples can be shared via GitHub Discussions, an [Idea / Critique issue](.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md), or email (`wenggehua@westlake.edu.cn`).
+- You can run your own `.lo` experiments, try solving the 1-bit time-slot memory puzzle in a standalone crate against `LocalConstructorUnit`, or connect external models through [`python/`](python/) without changing core code (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+- Reproducible counterexamples against any claim in [`docs/non_claims.md`](docs/non_claims.md) are always welcome.
 
-Because we are still searching for the right foundational principles, **perspectives from biology, physics, neuroscience, control theory, machine learning, programming languages, and operating systems are equally valuable** — and you do not need to write Rust or open a Pull Request to contribute:
+## Running locally
 
-- **Question the ideas or analogies (*zero code needed*)**: Point out where real biological development, neural learning, or systems engineering contradicts our assumptions. Open a **GitHub Discussion**, file an [Idea / Critique Issue](.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md), or write directly to **`wenggehua@westlake.edu.cn`**.
-- **Experiment independently (*zero core PR needed*)**: Write your own small `.lo` scenarios, test a better builder on the 1-bit time-slot puzzle above in your own repository, or connect an external Python model via [`python/`](python/) (details in [`CONTRIBUTING.md`](CONTRIBUTING.md)).
-- **Break a claim**: Reproducible counterexamples against any test or boundary condition in [`docs/non_claims.md`](docs/non_claims.md) take top priority.
-
----
-
-## 5. Run the Prototype Locally
-
-Requires a standard Rust toolchain (`1.78+`). Core crates depend only on `serde` and `serde_json`.
+Requires Rust `1.78+`. Core crates depend only on `serde` and `serde_json`.
 
 ```bash
 cargo test --workspace
 cargo run --release -p lo-cli -- run packages/facilitated_two_day
 cargo run --release -p lo-cli -- freeze packages/facilitated_two_day J_SHARED --out target/frozen_j_shared.lo
-cargo run --release -p lo-cli -- serve 8765   # opens the local illustrated essay at http://127.0.0.1:8765
+cargo run --release -p lo-cli -- serve 8765
 ```
 
-- **Step-by-step walkthrough (including the `NONE` vs. `COLD_MISS` comparison)**: [`docs/quickstart_first_lo_program.md`](docs/quickstart_first_lo_program.md)
-- **Deeper engineering notes**: [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`docs/non_claims.md`](docs/non_claims.md) · [`ROADMAP.md`](ROADMAP.md)
-- **License**: Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [Governance](GOVERNANCE.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Architecture details: [`ARCHITECTURE.md`](ARCHITECTURE.md). Governance: [`GOVERNANCE.md`](GOVERNANCE.md).

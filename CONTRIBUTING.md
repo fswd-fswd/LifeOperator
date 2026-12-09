@@ -1,23 +1,17 @@
 # Contributing to LifeOperator
 
-Welcome — and thank you for taking a look at **LifeOperator**.
+Thank you for your interest in **LifeOperator**.
 
-LifeOperator is an **early-stage open research project** exploring a basic question:
+LifeOperator is an early research project asking how running programs might build small, inspectable ways to observe, remember, and act, and pass usable structure on to later programs. The core machine rules are still unsettled, and today's Rust codebase is an initial testbed rather than a finished design.
 
-> *What would a programmable computer look like if running programs could build small, verifiable ways to observe, remember, and act — and leave behind readable structure that later programs can rely on?*
+Because these questions touch biology, neuroscience, control theory, machine learning, programming languages, and operating systems, you do not need to write Rust or submit core Pull Requests to contribute.
 
-We have **not** finalized the core rules of that machine yet; today's codebase is our first small working testbed. Because the hardest open questions sit across **biology, physics, neuroscience, control theory, machine learning, programming languages, and operating systems**, we warmly welcome thoughts and experiments from every background — whether you write systems code every day or have never touched Rust.
+## 1. Perspectives across disciplines
 
----
-
-## 1. An Open Invitation Across Disciplines
-
-You do **not** need to be a compiler or kernel engineer to make a meaningful contribution:
-
-- **Biologists, Physicists & Quantitative Scientists**: Tell us where real development, adaptation, and self-maintenance in living systems work differently from our prototype — or suggest simple experiments where keeping intermediate structure should help or fail.
-- **Neuroscientists, Cognitive Scientists & Control Theorists**: Share critiques or test cases around active probing, timing, memory clocks, feedback delays, and how slow learning hands off to fast local circuits.
-- **Systems, Programming Languages & Verification Researchers**: Examine how `.lo` programs isolate private state, rehearse candidate changes safely, and handle shared components that continue to adapt.
-- **Machine Learning & Robotics Researchers**: Connect external models via [`python/lifeoperator`](python/lifeoperator) or test better construction algorithms under tight trial budgets.
+- Biologists and quantitative scientists: critique where living development, adaptation, and self-maintenance behave differently from our model, or propose experimental tasks where keeping intermediate structure should help or fail.
+- Neuroscientists and control theorists: share comments or test cases around active probing, event-driven memory, transport delays, and handoffs between slow reasoning and fast local loops.
+- Systems, programming languages, and verification researchers: inspect how `.lo` programs isolate private state, test candidate changes in simulation, export readable code, and govern shared components that keep changing.
+- Machine learning and robotics researchers: connect external planners via [`python/lifeoperator`](python/lifeoperator) or test new construction algorithms under strict probe budgets.
 
 ---
 
