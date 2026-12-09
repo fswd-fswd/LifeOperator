@@ -1,24 +1,23 @@
 # Contributing to LifeOperator
 
-Welcome — and thank you for considering contributing to **LifeOperator**.
+Welcome — and thank you for taking a look at **LifeOperator**.
 
-LifeOperator explores a foundational question that does not belong to any single department:
+LifeOperator is an **early-stage open research project** exploring a basic question:
 
-> *How can software be organized like a living, developing target machine — capable of growing local sensory and coordination circuits across module boundaries when genuine trouble arises — while preserving the hard isolation, transactional invariants, deterministic replay, and auditability that real systems engineering demands?*
+> *What would a programmable computer look like if running programs could build small, verifiable ways to observe, remember, and act — and leave behind readable structure that later programs can rely on?*
 
-Because that question sits at the junction of **operating systems, programming languages, developmental & evolutionary biology, neuroscience, control theory, and machine learning**, we explicitly welcome **both open-source builders and researchers from every discipline** — whether you write Rust every day or have never touched a systems kernel in your life.
+We have **not** finalized the core rules of that machine yet; today's codebase is our first small working testbed. Because the hardest open questions sit across **biology, physics, neuroscience, control theory, machine learning, programming languages, and operating systems**, we warmly welcome thoughts and experiments from every background — whether you write systems code every day or have never touched Rust.
 
 ---
 
 ## 1. An Open Invitation Across Disciplines
 
-You do **not** need to be a Rust compiler hacker to make a first-class contribution here:
+You do **not** need to be a compiler or kernel engineer to make a meaningful contribution:
 
-- **Evolutionary, Developmental & Systems Biologists**: Test or critique how biological principles (Gerhart–Kirschner facilitated variation, exaptation, homeostatic setpoints, regulatory intermediate taps, somatic selection, apoptosis) translate into computational mechanisms — or point out where our biological analogy breaks down!
-- **Neuroscientists, Cognitive Scientists & Control Theorists**: Propose experiments or counterexamples around active sensing ("action as a sense organ"), efference copy, delay-window bounds ($d \le W$), sensorimotor grounding, and multi-timescale plasticity.
-- **Operating Systems, Distributed Systems & Security Engineers**: Audit our capability boundaries (`Charter`, `ConstructCap`, `ShadowTrialToken`), transactional `Promise` commit gates, Chandy–Lamport consistent-cut snapshots (`SpaceSnapshot`), and deterministic replay (`ReplayTape`).
-- **Programming Languages, Compilers & Formal Methods Researchers**: Scrutiny of the `.lo` target-machine language, `OpGraph` / `ReactiveObserveIr` / `ClosedLoopActionIr` semantics, `pin` vs. `follow` binding laws, and mechanized invariant proofs is deeply valued.
-- **Machine Learning, RL & Robotics Engineers**: Connect external LLM/VLM/policy Tutors via [`python/lifeoperator`](python/lifeoperator) into `ShadowSpace` crystallization, or design smarter non-omniscient constructors under strict physical probe budgets.
+- **Biologists, Physicists & Quantitative Scientists**: Tell us where real development, adaptation, and self-maintenance in living systems work differently from our prototype — or suggest simple experiments where keeping intermediate structure should help or fail.
+- **Neuroscientists, Cognitive Scientists & Control Theorists**: Share critiques or test cases around active probing, timing, memory clocks, feedback delays, and how slow learning hands off to fast local circuits.
+- **Systems, Programming Languages & Verification Researchers**: Examine how `.lo` programs isolate private state, rehearse candidate changes safely, and handle shared components that continue to adapt.
+- **Machine Learning & Robotics Researchers**: Connect external models via [`python/lifeoperator`](python/lifeoperator) or test better construction algorithms under tight trial budgets.
 
 ---
 

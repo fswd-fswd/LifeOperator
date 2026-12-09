@@ -1,49 +1,43 @@
-# ROADMAP & OPEN RESEARCH FRONTIERS
+# OPEN QUESTIONS & RESEARCH ROADMAP
 
-LifeOperator is a long-horizon research and systems program. What runs on `main` today (`v0.3.2-alpha.1`) is the **foundational seed** — proving under strict falsification controls that software modules can preserve hard invariants while growing new sensory and coordination organs online.
+LifeOperator is at an **early exploratory stage**. The code on `main` today (`v0.3.2-alpha.1`) is our first small experimental virtual machine — built so that ideas about growing and reusing capabilities across running programs can be tested, measured, and falsified in real code.
 
-Every milestone follows one rule: **preserve spacious, clean extension sockets (`LocalConstructorUnit`, `Tutor`, `BoundaryDevice`, `Charter`, `SpaceSnapshot`) so new capabilities grow without bloating the core VM, and land every claim with a matched ablation and negative boundary control**.
-
----
-
-## Completed Seed Milestones (`M0–M2` · The Minimal Developmental Substrate)
-
-### `M0` — Commitment-Nullspace Algebra & Counterfactual Teacher Detachment (`v0.1.0-alpha` · Completed)
-- [x] Mergeable `Value` lattice, RFC-6901 pointers, `ProvenanceCone`, `TemporalTrace`, capability `Charter`s, and `Sealed` secret protection (`lo-core`).
-- [x] Self-contained Gram-Jacobi SVD, dual-number `OpGraph` Jacobians, bit-exact `i128` evaluation (`> 2^53`), and guarded `CrystallizedTree` (`lo-ir`).
-- [x] Isolated `Fiber`s (`0.0%` cross-fiber leakage), commitment-nullspace port genesis ($\ker(J_P) \cap \text{supp}(J_Y)$), counterfactual `ShadowSpace` guard distillation, ownership-consuming `TutorSession::detach` (`0` post-detach teacher calls), optional `sm_80` `lo-cuda`, C-ABI `lo-ffi`, and Python SDK.
-
-### `M1` — First-Class `Unit` Encapsulation, Finite-Delay Causality & Active Sensing (`v0.2.0-alpha` · Completed)
-- [x] Unified `Unit` (`MountedPackage` == `GrownAtJunction`), private cell isolation, finite-delay message scheduler ($d$ vs. $W$ physical trace eviction), dynamic `ResponsivenessPromise`, surgical unit lesioning, and non-omniscient `JunctionView` / `ConstructCap`.
-- [x] Active-probe sense-organ synthesis (`ActiveObserverConstructor`), closed-loop action chaining, and 4-package recursive encounter inheritance (`A + B -> J_AB -> C -> D`).
-
-### `M2` — General Target Machine, Transactional `Promise` Homeostasis & Facilitated Variation (`v0.3.2-alpha.1` · Current Seed Release)
-- [x] Domain-agnostic `.lo` target-machine IR (`RuleStmt`, `SignalTrigger`, `0` demo-specific opcodes), compile-time opaque `ShadowTrialToken`, and host-locked pre-execution actuation quota (`open_construct_cap_with_actuation_limit`).
-- [x] Transactional OS-style `Promise` commit gate (`0` co-resident clobbers even under adversarial in-vocabulary signal swaps), consistent-cut `SpaceSnapshot` (preserving in-flight delayed signals + exact ticket continuity), `ReplayTape`, `pin / follow` governance, and `lifeop freeze` static `.lo` decompilation.
-- [x] Unified `DevelopmentalConstructor` across four Day-2 epistemic regimes (`12–16` inherited actuations vs. `22–30` Cold-Start across seeds `0–63`), userland `.lo` constructors, and **Open Constructor Challenge #1**.
+We explicitly treat today's codebase as a **starting laboratory bench, not a finished core**. Several fundamental machine rules remain open research problems, and current internal abstractions may be reshaped or replaced as we learn more.
 
 ---
 
-## The Five Open Frontiers Ahead (`M3–M6` · Wide Open for Collaboration)
+## What Exists Today (`v0.1 – v0.3.2-alpha.1` · First Working Prototype)
 
-### Frontier 1 (`M3a`) — Multi-Clock Memory, Predictive State Models & Spatial Relays ($d > W$)
-- [ ] **Open Constructor Challenge #1**: Non-omniscient discovery of auxiliary public clock/rhythm wires at multi-wire boundaries (`<= 36` physical actuations, `0%` false shortcut fabrication on pure noise), plus event-interrupt-driven observers free of polling Nyquist gaps.
-- [ ] Multi-bit ($k \ge 2$) predictive state representation (PSR) and Mealy/Moore organ synthesis under co-resident `Promise` constraints.
-- [ ] Multi-hop relay organ synthesis across intermediate boundaries when end-to-end signal delay exceeds a single boundary's trace retention window ($d > W$).
+- [x] **Small `.lo` virtual machine & isolated state spaces** (`lo-core`, `lo-ir`, `lo-kernel`, `lo-lang`): Independent program units with private internal variables, public observation/action ports, finite signal delays, and deterministic replay / JSON snapshots.
+- [x] **Rehearsal-based safety before commit**: Candidate actions and grown rules are tested inside isolated rehearsal copies (`ShadowSpace`) and checked against explicit owner safety rules (`Promise`s) before touching live state.
+- [x] **Three-task shared-device prototype (`packages/facilitated_two_day`)**:
+  - Task 1 builds a safe-slot check from a test pulse while keeping the raw three-way echo;
+  - Task 2 reuses that kept echo in **`12–16` simulated tries** across seeds `0–63` (compared with **`22–30` tries** starting the same builder from scratch);
+  - Exporting via `lifeop freeze` produces plain `.lo` code that an independently written third program (`07_independent_follower.lo`) calls with all builders disabled (`NONE` with the exported piece vs. `COLD_MISS` when removed).
+- [x] **Early rehearsal-and-detach path & Python bridge** (`lo-evolve`, `lo-ffi`, `python/`, optional `lo-cuda` batch evaluator): Initial mechanism for distilling simple guard trees in rehearsal space and detaching the external teacher afterward.
 
-### Frontier 2 (`M3b`) — Live Foundation-Model Cortical Teachers & Sandboxed Guest Constructors
-- [ ] Streaming foundation-model `Tutor` adapters (`Gemini / Claude / OpenAI / local vLLM`) in `python/lifeoperator`: waking **only** on novel `Hesitate` / `SideExit` events, designing counterfactual experiments in `ShadowSpace`, crystallizing fast `.lo` circuits, and detaching back to zero token cost.
-- [ ] Capability-sandboxed WebAssembly (WASM) guest constructors so untrusted third-party developmental algorithms can ship as portable binaries alongside `.lo` packages.
+---
 
-### Frontier 3 (`M4`) — Embodied Peripherals, Robotics & Bare-Metal `no_std` Substrates
-- [ ] Real-world `BoundaryDevice` drivers (robotic actuators, serial/CAN hardware buses, lab instruments, storage/network sockets) with shadow simulation twins (`fork_shadow`) and strict pre-output `Promise` safety envelopes.
-- [ ] Iterative Krylov / GPU SVD solvers in `lo-cuda` scaling continuous commitment-nullspace steering beyond $10^4$ coordinates.
-- [ ] `no_std + alloc` split for `lo-core`, `lo-ir`, and `lo-kernel` targeting real-time cyber-physical organisms and RISC-V / x86_64 unikernels.
+## Core Machine Questions Still Unsolved (Immediate Research Focus)
 
-### Frontier 4 (`M5`) — Distributed Multi-Organism Ecology & Cross-Network Symbiosis
-- [ ] Capability-authenticated cross-machine boundaries over QUIC, enabling two independently running `Space`s owned by different labs or users to meet over a network, negotiate mutual `Promise`s, and grow shared coordination protocols live without merging codebases.
-- [ ] Multi-process WAL persistence and crash-recovery harnesses with external device re-attachment.
+### 1. Discovering Which Events Should Update Memory *(Open Puzzle #1)*
+- [ ] In `02_shared_organ.lo`, two tasks each require **1 bit of memory**: one flips when an existing sensor changes (which today's builder solves), while the other flips on every public time-slot pulse (where today's builder gets stuck and refuses).
+- [ ] **Goal**: Design general, non-cheating builders (zero hardcoded variable names, bounded trial budgets, zero false shortcuts on random noise) that discover *which* public events in time carry state information — and move beyond a fixed menu of three hand-written circuit templates.
 
-### Frontier 5 (`M6`) — Somatic Maintenance, Apoptosis, Speciation & Long-Horizon Open-Endedness
-- [ ] Metabolic pruning (**apoptosis**) of stale, low-utility, or high-overhead grown organs over weeks/months of continuous operation without breaking `pin` contracts.
-- [ ] Principled lineage management (**speciation** via `Copy-on-Conflict`) and ecological benchmarks measuring long-horizon capability accumulation versus structural bloat.
+### 2. Operating Rules for Shared Components That Continue to Change
+- [ ] When multiple independent programs rely on a grown component and a new program needs further adaptation, what are the cleanest rules for storage, isolation, version pinning, and branching without silent regressions or exponential copies?
+- [ ] Multi-step signal relays when transport delay between modules is longer than a single local history window.
+
+---
+
+## Longer-Horizon Frontiers Beyond Today's Small Prototype
+
+### 3. Slow External Reasoning Coupled to Fast Local Code
+- [ ] Connect real foundation models or planners (via `python/`) that stay completely asleep (`0` calls) during normal execution, wake only when local code hits an unfamiliar boundary, test candidate structures safely in rehearsal copies, and step away again once fast `.lo` code is verified.
+- [ ] Portable sandboxed builders (e.g. WebAssembly guests) so external researchers can test new construction algorithms safely.
+
+### 4. Continuous Signals, Physical Devices & Networked Programs
+- [ ] Test whether rehearsal-and-guard rules survive continuous noisy inputs, real hardware sensors/instruments (where irreversible external outputs require strict pre-output checks rather than simulated rollback), and two independent programs meeting across a network.
+
+### 5. Long-Term Maintenance & Pruning
+- [ ] Rules for retiring stale, unused, or overly costly grown pieces over long runs so a developing system remains small, fast, and readable rather than accumulating dead complexity.

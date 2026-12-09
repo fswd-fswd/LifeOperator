@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 344" width="940" height="344" role="img" aria-label="Diagram comparing today's small working prototype with the unsolved open core boundary">
+  <defs>
+    <style>
+      .f-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+      .f-serif { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+      .f-mono { font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Consolas, monospace; }
+    </style>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="#5E6675" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="#1D6B61" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-terra" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="#B55428" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <!-- Warm Paper Canvas (renders cleanly on both Light & Dark GitHub themes) -->
+  <rect x="2" y="2" width="936" height="340" rx="12" fill="#FCFBF8" stroke="#E3DED3" stroke-width="1.2"/>
+
+  <!-- Subtle Column Dividers -->
+  <line x1="286" y1="28" x2="286" y2="316" stroke="#EAE5DA" stroke-width="1"/>
+  <line x1="636" y1="28" x2="636" y2="316" stroke="#EAE5DA" stroke-width="1"/>
+
+  <!-- ================= COLUMN 1: SHARED DEVICE ================= -->
+  <text x="32" y="42" class="f-mono" font-size="10.5" font-weight="600" letter-spacing="0.9" fill="#737A88">1 · SHARED DEVICE</text>
+
+  <rect x="32" y="58" width="226" height="248" rx="9" fill="#FFFFFF" stroke="#D7D1C4" stroke-width="1.2"/>
+  <text x="50" y="86" class="f-serif" font-size="15" font-weight="700" fill="#1D2026">Hidden 3-State Cycle</text>
+  <text x="50" y="106" class="f-sans" font-size="11.5" fill="#666E7D">Passive label always says <tspan class="f-mono" fill="#3B414D">"ONLINE"</tspan></text>
+
+  <line x1="50" y1="122" x2="240" y2="122" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="50" y="142" class="f-sans" font-size="11.5" fill="#4A5160">A small test pulse returns an echo:</text>
+
+  <!-- State 1: Busy -->
+  <rect x="50" y="156" width="190" height="34" rx="6" fill="#FAF0EF" stroke="#E5C8C5" stroke-width="1"/>
+  <circle cx="66" cy="173" r="4" fill="#B84A42"/>
+  <text x="80" y="177" class="f-sans" font-size="12" font-weight="600" fill="#5A2723">Busy <tspan font-weight="400" fill="#7D5450">— owner active</tspan></text>
+
+  <!-- State 2: Cold -->
+  <rect x="50" y="200" width="190" height="34" rx="6" fill="#FBF5E8" stroke="#E6D4B3" stroke-width="1"/>
+  <circle cx="66" cy="217" r="4" fill="#B0741E"/>
+  <text x="80" y="221" class="f-sans" font-size="12" font-weight="600" fill="#5C4014">Cold <tspan font-weight="400" fill="#806842">— free, unprimed</tspan></text>
+
+  <!-- State 3: Ready -->
+  <rect x="50" y="244" width="190" height="34" rx="6" fill="#EAF4F1" stroke="#BCDAD2" stroke-width="1"/>
+  <circle cx="66" cy="261" r="4" fill="#1D6B61"/>
+  <text x="80" y="265" class="f-sans" font-size="12" font-weight="600" fill="#164A43">Ready <tspan font-weight="400" fill="#466E68">— free &amp; primed</tspan></text>
+
+
+  <!-- ================= COLUMN 2: WORKING PROTOTYPE ================= -->
+  <text x="310" y="42" class="f-mono" font-size="10.5" font-weight="600" letter-spacing="0.9" fill="#1D6B61">2 · WHAT RUNS TODAY (FIRST PROTOTYPE)</text>
+
+  <!-- Top Box: Task 1 Grown Piece -->
+  <rect x="310" y="58" width="298" height="104" rx="9" fill="#F2F8F6" stroke="#96C3B9" stroke-width="1.3"/>
+  <text x="328" y="84" class="f-serif" font-size="14.5" font-weight="700" fill="#15463F">Task 1 Grows a Pulse Check</text>
+  <text x="328" y="103" class="f-sans" font-size="11.5" fill="#49635E">Tested in a rehearsal copy (0 owner errors)</text>
+  <line x1="328" y1="115" x2="590" y2="115" stroke="#D5E7E3" stroke-width="1"/>
+  <text x="328" y="134" class="f-sans" font-size="11.5" fill="#2A3B38">• Gives Task 1 a simple <tspan font-weight="600">Yes / No</tspan> ("free?")</text>
+  <text x="328" y="151" class="f-sans" font-size="11.5" font-weight="600" fill="#1D6B61">• Keeps the raw 3-way echo alive alongside it</text>
+
+  <!-- Tap Node & Vertical Reuse Stem -->
+  <circle cx="459" cy="162" r="4.5" fill="#1D6B61"/>
+  <path d="M 459 167 L 459 204" fill="none" stroke="#1D6B61" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <rect x="345" y="174" width="228" height="21" rx="10.5" fill="#FCFBF8" stroke="#C5DDD7" stroke-width="1"/>
+  <text x="459" y="188" text-anchor="middle" class="f-mono" font-size="10.5" font-weight="600" fill="#1D6B61">12–16 tries (vs. 22–30 from zero)</text>
+
+  <!-- Bottom Box: Task 2 & Task 3 -->
+  <rect x="310" y="208" width="298" height="98" rx="9" fill="#FFFFFF" stroke="#1D6B61" stroke-width="1.4"/>
+  <text x="328" y="234" class="f-serif" font-size="14.5" font-weight="700" fill="#1D2026">Task 2 &amp; Later Caller Build On It</text>
+  <text x="328" y="254" class="f-sans" font-size="11.5" fill="#4A5160">Uses the kept echo to separate <tspan font-weight="600" fill="#164A43">Ready</tspan> from <tspan font-weight="600" fill="#80581B">Cold</tspan>.</text>
+  <text x="328" y="273" class="f-sans" font-size="11.5" fill="#4A5160">Exports to plain <tspan class="f-mono" fill="#1D6B61">.lo</tspan> code so a 3rd program can</text>
+  <text x="328" y="291" class="f-sans" font-size="11.5" fill="#4A5160">call it directly with all builders turned off.</text>
+
+  <!-- Curve from Column 1 Card Edge to Column 2 Task 1 -->
+  <circle cx="258" cy="217" r="3.2" fill="#737A88"/>
+  <path d="M 261 217 C 286 217, 280 110, 306 110" fill="none" stroke="#5E6675" stroke-width="1.4" marker-end="url(#arrow-ink)"/>
+
+
+  <!-- ================= COLUMN 3: UNSOLVED OPEN CORE ================= -->
+  <text x="660" y="42" class="f-mono" font-size="10.5" font-weight="600" letter-spacing="0.9" fill="#B55428">3 · OPEN CORE (NOT SOLVED YET)</text>
+
+  <rect x="660" y="58" width="248" height="248" rx="9" fill="#FDF8F4" stroke="#D79E84" stroke-width="1.3" stroke-dasharray="5,4"/>
+  <text x="678" y="84" class="f-serif" font-size="14.5" font-weight="700" fill="#6E2E14">Where the Builder Gets Stuck</text>
+  <text x="678" y="103" class="f-sans" font-size="11.5" fill="#6E5A52">Two tasks each need 1 bit of memory:</text>
+
+  <!-- Sub-case A: Sensor edge (works) -->
+  <rect x="676" y="118" width="216" height="54" rx="7" fill="#FFFFFF" stroke="#C7DDD7" stroke-width="1"/>
+  <text x="690" y="138" class="f-sans" font-size="12" font-weight="600" fill="#1D2026">Flip when sensor changes</text>
+  <text x="878" y="138" text-anchor="end" class="f-mono" font-size="10.5" font-weight="600" fill="#1D6B61">Solved</text>
+  <text x="690" y="157" class="f-sans" font-size="11" fill="#666E7D">Matches built-in edge rule</text>
+
+  <!-- Sub-case B: Time-slot tick (open) -->
+  <rect x="676" y="182" width="216" height="68" rx="7" fill="#FFF4EC" stroke="#DC9B7E" stroke-width="1.1" stroke-dasharray="3,3"/>
+  <text x="690" y="202" class="f-sans" font-size="12" font-weight="600" fill="#7A3114">Flip when time-slot ticks</text>
+  <text x="878" y="202" text-anchor="end" class="f-mono" font-size="10.5" font-weight="700" fill="#B55428">? Open</text>
+  <text x="690" y="220" class="f-sans" font-size="11" fill="#78584B">Sensor stays flat; builder gives up</text>
+  <text x="690" y="236" class="f-sans" font-size="11" fill="#78584B">even though the clock wire is public.</text>
+
+  <!-- Bottom honest takeaway -->
+  <text x="678" y="272" class="f-sans" font-size="11" fill="#5F4D46">Actions, wires &amp; circuit shapes are</text>
+  <text x="678" y="288" class="f-sans" font-size="11" font-weight="600" fill="#6E2E14">still hand-supplied by humans today.</text>
+
+  <!-- Curve from Column 2 into Column 3 -->
+  <path d="M 608 135 C 632 135, 634 145, 656 145" fill="none" stroke="#B55428" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrow-terra)"/>
+</svg>
