@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "LifeOperator: An Experimental Self-Constructing Runtime for Promise-Preserving Evolving Programs"
+title: "LifeOperator: A General-Purpose Runtime and Target Machine with Governed Junction Growth and Facilitated Variation"
 message: "If you use LifeOperator or its falsification suite in your research, please cite it as below."
 type: software
 authors:
@@ -7,7 +7,7 @@ authors:
     family-names: Weng
     email: wenggehua@westlake.edu.cn
     affiliation: "Westlake University"
-version: 0.2.0-alpha.1
+version: 0.3.0-alpha.1
 date-released: 2026-12-09
 license:
   - MIT

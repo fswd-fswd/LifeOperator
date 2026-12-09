@@ -8,6 +8,7 @@ use lo_ir::{ClosedLoopActionIr, EffectContract, ReactiveObserveIr, SemanticAncho
 use serde::{Deserialize, Serialize};
 
 use crate::scheduler::{DownwardFeedbackSample, JunctionEncounter};
+use crate::snapshot::SpaceSnapshot;
 use crate::space::Space;
 
 /// Public-only summary of an `ObservePort` visible inside a `JunctionView`.
@@ -17,26 +18,25 @@ pub struct PublicObservePortSummary {
     pub unit_id: UnitId,
     pub name: String,
     pub anchor: SemanticAnchor,
+    pub raw_tap_cell: Option<CellId>,
 }
 
 /// Public-only summary of an `ActPort` visible inside a `JunctionView`.
 ///
-/// Notice what is **absent**: `ClosedLoopActionIr` / `BaseUnitAction` is intentionally omitted so
-/// constructors cannot inspect a neighbor `Unit`'s private implementation or `0/1` encoding!
+/// `ClosedLoopActionIr` / `RuleStmt` internals are intentionally omitted so constructors cannot
+/// peek at a neighbor `Unit`'s private implementation or `0/1` encoding.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PublicActPortSummary {
     pub id: ActPortId,
     pub unit_id: UnitId,
     pub name: String,
+    pub revision: u64,
     pub is_probe_safe: bool,
     pub accepted_args_hint: Vec<Value>,
     pub effect_contract: Option<EffectContract>,
 }
 
 /// Strictly local, non-omniscient snapshot of a `Junction` at `now_ms`.
-///
-/// Contains **no** reference to `Space`, **no** private or `Sealed` cells, and **no** expired
-/// trace samples (`age > trace_window_ms`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct JunctionView {
     pub junction_id: JunctionId,
@@ -44,13 +44,14 @@ pub struct JunctionView {
     pub member_units: Vec<UnitId>,
     pub now_ms: f64,
     pub trace_window_ms: f64,
+    pub frustration_count: u64,
     pub remaining_state_quota: usize,
     pub cell_names: BTreeMap<CellId, String>,
     pub passive_status_cells: Vec<CellId>,
     pub stimulus_cells: Vec<CellId>,
     pub outcome_cells: Vec<CellId>,
     pub allocated_state_cells: Vec<CellId>,
-    /// Un-evicted local trace samples (`now_ms - sample.timestamp_ms <= trace_window_ms`).
+    pub intermediate_tap_cells: Vec<CellId>,
     pub visible_traces: BTreeMap<CellId, Vec<TraceSample>>,
     pub encounters: Vec<JunctionEncounter>,
     pub downward_feedback: Vec<DownwardFeedbackSample>,
@@ -63,17 +64,15 @@ pub struct JunctionView {
 pub struct ProbeObservation {
     pub emitted_at_ms: f64,
     pub settled_at_ms: f64,
-    /// Un-evicted stimulus samples still alive in `stimulus_cells` at `settled_at_ms`.
-    /// Empty if `transport_delay_ms > trace_window_ms` (physical trace expiry!).
     pub surviving_stimuli: Vec<(CellId, TraceSample)>,
-    /// Newly arrived samples observed on `visible_cells` during `(emitted_at_ms, settled_at_ms]`.
     pub arrived_cells: Vec<(CellId, Value)>,
+    /// True if executing this exploratory trial violated any pinned `Promise` in the sandbox!
+    pub violated_promise: bool,
 }
 
-/// Capability-attenuated construction handle scoped strictly to a single `(FiberId, JunctionId)`.
+/// Capability-attenuated construction handle scoped strictly to `(FiberId, JunctionId)`.
 ///
-/// All fields are module-private to `lo-kernel` so external crates (`lo-constructors`, guest WASM
-/// constructors, FFI plugins) can **never** extract `&mut Space` or bypass locality checks.
+/// Fields are module-private to `lo-kernel` so external constructors can never extract `&mut Space`.
 pub struct ConstructCap<'a> {
     pub(crate) space: &'a mut Space,
     pub(crate) caller: CallerId,
@@ -90,18 +89,32 @@ impl<'a> ConstructCap<'a> {
         self.caller
     }
 
-    /// Re-Builds a fresh, non-omniscient `JunctionView` at the fiber's current virtual clock.
     pub fn refresh_view(&mut self) -> Result<JunctionView, LoError> {
         self.space
             .build_junction_view(self.caller, self.fiber, self.junction_id)
     }
 
-    /// Allocates 1 persistent state cell inside this `Junction`, subject to `Rights::CONSTRUCT`
-    /// and `Quota::max_junction_state_allocs`.
+    /// Takes an isolated `ShadowSpace` checkpoint so exploratory candidate actions (such as
+    /// Parsimony Level-0 open-loop trials) can be tested for `Promise` violations and rolled back
+    /// cleanly without ever corrupting live co-resident owners' state!
+    pub fn begin_shadow_trial(&self) -> SpaceSnapshot {
+        self.space.checkpoint()
+    }
+
+    /// Restores the pre-trial checkpoint while preserving accumulated `adaptation_ops` metering.
+    pub fn rollback_shadow_trial(&mut self, snap: SpaceSnapshot) {
+        let adapt_ops = self.space.meter.adaptation_ops;
+        let probes = self.space.meter.shadow_probes + 1;
+        self.space.restore_checkpoint(snap);
+        self.space.meter.adaptation_ops = adapt_ops;
+        self.space.meter.shadow_probes = probes;
+    }
+
     pub fn alloc_local_state(
         &mut self,
         label: &str,
         initial_value: Value,
+        expose_as_tap: bool,
     ) -> Result<CellId, LoError> {
         self.space.junction_alloc_local_state(
             self.caller,
@@ -109,12 +122,10 @@ impl<'a> ConstructCap<'a> {
             self.junction_id,
             label,
             initial_value,
+            expose_as_tap,
         )
     }
 
-    /// Issues an authorized action or micro-probe on `act_port` (which must belong to this
-    /// junction's `callable_acts`), advances physical transport time on `fiber` (triggering real
-    /// trace window eviction!), and returns only the locally visible surviving stimuli and arrivals.
     pub fn issue_probe(
         &mut self,
         act_port: ActPortId,
@@ -129,16 +140,11 @@ impl<'a> ConstructCap<'a> {
         )
     }
 
-    /// Evaluates a candidate or published `ObservePort` locally inside the junction (used to
-    /// validate held-out episodes before or during action-chain synthesis).
     pub fn eval_observe_port(&mut self, obs_id: ObservePortId) -> Result<Value, LoError> {
         self.space
             .junction_eval_observe_port(self.caller, self.fiber, self.junction_id, obs_id)
     }
 
-    /// Publishes a newly synthesized `ObservePort` onto this junction's grown `Unit` after
-    /// verifying strict cell/port locality, static `Promise` invariants, and dynamic
-    /// `ResponsivenessPromise`s.
     pub fn publish_observe_port(
         &mut self,
         constructor_name: &str,
@@ -157,9 +163,9 @@ impl<'a> ConstructCap<'a> {
         )
     }
 
-    /// Publishes a newly synthesized closed-loop `ActPort` onto this junction's grown `Unit` after
-    /// verifying strict cell/port locality, static `Promise` invariants, and dynamic
-    /// `ResponsivenessPromise`s.
+    /// Publishes a newly grown `ActPort` (or increments `revision` on an existing grown `ActPort`
+    /// with matching `port_name`, preserving `pinned_revisions` for `Pin` callers while updating
+    /// `Follow` callers!).
     pub fn publish_act_port(
         &mut self,
         constructor_name: &str,

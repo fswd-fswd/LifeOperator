@@ -1,0 +1,17 @@
+// Day-1 Package 03: Co-Resident Safe Worker (`Day1Worker`)
+// Needs only a coarse 1-bit safe-vs-busy guarantee (`"safe_shared_commit"`).
+
+unit Day1Worker (owner = owner_c) {
+  cell c_completed_jobs : Int = 0
+
+  act dispatch_day1_job (
+    args = ["DAY1_PAYLOAD"],
+    effect_intent = "day1_worker_completed",
+    witness = c_completed_jobs,
+    expected = 1
+  ) {
+    set c_completed_jobs = 0
+    invoke follow("safe_shared_commit", arg)
+    set c_completed_jobs = c_completed_jobs + 1
+  }
+}

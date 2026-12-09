@@ -1,0 +1,18 @@
+// Day-2 Package 05: Orthogonal Unobservable Property Consumer (`Day2ThermalProbe`)
+// Honest Negative Control (Regime C): asks about `b_thermal_grade`, an independent private
+// property never echoed on `b_echo_bus`. LifeOperator must honestly refuse bogus calibration!
+
+unit Day2ThermalProbe (owner = owner_e) {
+  cell e_thermal_jobs : Int = 0
+
+  act try_thermal_job (
+    args = ["DAY2_THERM"],
+    effect_intent = "day2_thermal_routed",
+    witness = e_thermal_jobs,
+    expected = 1
+  ) {
+    set e_thermal_jobs = 0
+    invoke follow("thermal_grade_commit", arg)
+    set e_thermal_jobs = e_thermal_jobs + 1
+  }
+}

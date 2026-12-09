@@ -36,6 +36,10 @@ pub(crate) enum Tok {
     Comma,
     Eq,
     EqEq,
+    NotEq,
+    Lt,
+    Gt,
+    Dot,
     Arrow,
     Plus,
     Minus,
@@ -49,8 +53,22 @@ pub(crate) enum Tok {
 }
 
 pub(crate) fn tokenize(src: &str) -> Result<Vec<Tok>, String> {
-    let mut cleaned = String::with_capacity(src.len());
-    for line in src.lines() {
+    // First strip inline block comments `/* ... */`
+    let mut block_stripped = String::with_capacity(src.len());
+    let mut rest = src;
+    while let Some(start) = rest.find("/*") {
+        block_stripped.push_str(&rest[..start]);
+        block_stripped.push(' ');
+        let after_open = &rest[start + 2..];
+        let Some(end) = after_open.find("*/") else {
+            return Err("unterminated `/* ... */` block comment".into());
+        };
+        rest = &after_open[end + 2..];
+    }
+    block_stripped.push_str(rest);
+
+    let mut cleaned = String::with_capacity(block_stripped.len());
+    for line in block_stripped.lines() {
         let no_comment = match (line.find("//"), line.find('#')) {
             (Some(a), Some(b)) => &line[..a.min(b)],
             (Some(a), None) => &line[..a],
@@ -90,12 +108,32 @@ pub(crate) fn tokenize(src: &str) -> Result<Vec<Tok>, String> {
             i += 2;
             continue;
         }
+        if ch == '!' && i + 1 < chars.len() && chars[i + 1] == '=' {
+            out.push(Tok::NotEq);
+            i += 2;
+            continue;
+        }
         if ch == '-' && i + 1 < chars.len() && chars[i + 1] == '>' {
             out.push(Tok::Arrow);
             i += 2;
             continue;
         }
         match ch {
+            '<' => {
+                out.push(Tok::Lt);
+                i += 1;
+                continue;
+            }
+            '>' => {
+                out.push(Tok::Gt);
+                i += 1;
+                continue;
+            }
+            '.' => {
+                out.push(Tok::Dot);
+                i += 1;
+                continue;
+            }
             ':' => {
                 out.push(Tok::Colon);
                 i += 1;
@@ -285,6 +323,10 @@ impl Parser {
                 self.pos += 1;
                 Ok(Value::Text(s))
             }
+            Some(Tok::Ident(b)) if b == "true" || b == "false" => {
+                self.pos += 1;
+                Ok(Value::Bool(b == "true"))
+            }
             Some(Tok::Plus | Tok::Minus | Tok::IntLit(_) | Tok::FloatLit(_)) => {
                 let (f, i_opt) = self.parse_signed_number()?;
                 if let Some(iv) = i_opt {
@@ -368,6 +410,47 @@ impl Parser {
         Ok(CoordRef::lagged(cid, lag))
     }
 
+    pub(crate) fn parse_cond_or_expr(
+        &mut self,
+        g: &mut OpGraph,
+        cells: &BTreeMap<String, CellId>,
+    ) -> Result<NodeId, String> {
+        let lhs = self.parse_expr(g, cells)?;
+        match self.peek().cloned() {
+            Some(Tok::EqEq) => {
+                self.pos += 1;
+                let rhs = self.parse_expr(g, cells)?;
+                Ok(g.push(IrOp::Eq {
+                    a: lhs,
+                    b: rhs,
+                    tol: 1e-9,
+                }))
+            }
+            Some(Tok::NotEq) => {
+                self.pos += 1;
+                let rhs = self.parse_expr(g, cells)?;
+                let eq = g.push(IrOp::Eq {
+                    a: lhs,
+                    b: rhs,
+                    tol: 1e-9,
+                });
+                let one = g.push(IrOp::Const(Value::ExactInt(1)));
+                Ok(g.push(IrOp::Sub(one, eq)))
+            }
+            Some(Tok::Lt) => {
+                self.pos += 1;
+                let rhs = self.parse_expr(g, cells)?;
+                Ok(g.push(IrOp::Lt(lhs, rhs)))
+            }
+            Some(Tok::Gt) => {
+                self.pos += 1;
+                let rhs = self.parse_expr(g, cells)?;
+                Ok(g.push(IrOp::Lt(rhs, lhs)))
+            }
+            _ => Ok(lhs),
+        }
+    }
+
     pub(crate) fn parse_expr(
         &mut self,
         g: &mut OpGraph,
@@ -424,9 +507,13 @@ impl Parser {
             }
             Some(Tok::LParen) => {
                 self.pos += 1;
-                let e = self.parse_expr(g, cells)?;
+                let e = self.parse_cond_or_expr(g, cells)?;
                 self.expect(&Tok::RParen)?;
                 Ok(e)
+            }
+            Some(Tok::StrLit(s)) => {
+                self.pos += 1;
+                Ok(g.push(IrOp::Const(Value::Text(s))))
             }
             Some(Tok::IntLit(n)) => {
                 self.pos += 1;
@@ -437,6 +524,14 @@ impl Parser {
             Some(Tok::FloatLit(f)) => {
                 self.pos += 1;
                 Ok(g.push(IrOp::Const(Value::Float(f))))
+            }
+            Some(Tok::Ident(id)) if id == "arg" => {
+                self.pos += 1;
+                Ok(g.push(IrOp::Arg))
+            }
+            Some(Tok::Ident(id)) if id == "true" || id == "false" => {
+                self.pos += 1;
+                Ok(g.push(IrOp::Const(Value::Bool(id == "true"))))
             }
             Some(Tok::Ident(_)) => {
                 let c = self.parse_coord_ref(cells)?;

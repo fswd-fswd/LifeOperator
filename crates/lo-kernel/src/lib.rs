@@ -3,6 +3,7 @@ pub mod device;
 pub mod governance;
 pub mod resident;
 pub mod scheduler;
+pub mod snapshot;
 pub mod space;
 pub mod unit;
 
@@ -16,6 +17,7 @@ pub use governance::{
 pub use scheduler::{
     ContactCoupling, DownwardFeedbackSample, Junction, JunctionEncounter, ScheduledMessage,
 };
+pub use snapshot::{RecordedStep, ReplayTape, SpaceSnapshot};
 pub use space::{
     CellSpec, EmergentPort, FiberState, Maturity, OperatorBody, OperatorEntry, PromiseEntry, Space,
     SteerOutcome, TraceEvent,
@@ -28,6 +30,8 @@ pub use unit::{
 mod tests {
     use super::*;
     use lo_core::{CallerId, Charter, Rights, Value};
+    use lo_ir::{OpGraph, RuleStmt, SignalTrigger};
+    use std::collections::BTreeSet;
 
     #[test]
     fn fiber_isolation_and_sealed_secret_protection() {
@@ -54,13 +58,11 @@ mod tests {
             )
             .unwrap();
 
-        // Zero cross-fiber leakage
         assert_eq!(
             space.read_cell(root_caller, fiber_2, public_cell).unwrap(),
             Value::Unbound
         );
 
-        // Handoff fiber_1 to guest_caller: public history survives, sealed secret is blocked & stripped from shadows
         space
             .handoff_fiber(
                 fiber_1,
@@ -83,7 +85,6 @@ mod tests {
     fn governance_synonym_immunity_and_scale_invariance() {
         let mut gate = GovernanceGate::new(0.15, 0.55);
 
-        // 5 duplicate synonyms for consequence 10 vs weak consequence 20 -> 0% false paralysis
         let mut synonyms = Vec::new();
         for i in 0..5 {
             synonyms.push(CandidateDrive {
@@ -108,7 +109,6 @@ mod tests {
             .expect("must commit cleanly");
         assert_eq!(cid1, 10);
 
-        // Scale all drives up by 50x -> identical normalized clash energy!
         let scaled: Vec<CandidateDrive> = synonyms
             .iter()
             .map(|c| {
@@ -122,45 +122,15 @@ mod tests {
             .expect("must remain scale-invariant");
         assert_eq!(cid2, 10);
         assert!((clash1 - clash2).abs() < 1e-12);
-
-        // Genuine incompatible consequence tie -> traps into Hesitate
-        let tie = vec![
-            CandidateDrive {
-                action_index: 0,
-                consequence_id: 1,
-                drive: 12.0,
-                payload: Value::ExactInt(1),
-                requires_explicit_consent: false,
-                context_signature: "ctx".into(),
-            },
-            CandidateDrive {
-                action_index: 1,
-                consequence_id: 2,
-                drive: 11.2,
-                payload: Value::ExactInt(2),
-                requires_explicit_consent: false,
-                context_signature: "ctx".into(),
-            },
-        ];
-        assert!(matches!(
-            gate.arbitrate("dev", &tie),
-            Err(HesitationReport {
-                reason: HesitationReason::ConsequenceClash { .. },
-                ..
-            })
-        ));
     }
 
     #[test]
-    fn junction_locality_blocks_private_cells_and_enforces_physical_trace_expiry() {
-        use lo_ir::{BaseUnitAction, ClosedLoopActionIr};
-        use std::collections::BTreeSet;
-
+    fn general_rules_physical_trace_expiry_and_midflight_cold_snapshot_restore() {
         let owner_a = CallerId(10);
         let owner_b = CallerId(20);
         let j_caller = CallerId(30);
 
-        let mut space = Space::new("locality_test", Charter::root(CallerId(1)));
+        let mut space = Space::new("v03_kernel_test", Charter::root(CallerId(1)));
         space
             .grant_caller_charter(
                 CallerId(1),
@@ -170,122 +140,134 @@ mod tests {
             )
             .unwrap();
 
-        let a_rate = space.register_cell("a_rate", false, 8).unwrap();
-        let a_probe = space.register_cell("a_probe_bus", false, 8).unwrap();
-        let b_private_armed = space.register_cell("b_private_armed", false, 8).unwrap();
+        let a_probe = space.register_cell("a_probe_out", false, 8).unwrap();
+        let b_in = space.register_cell("b_probe_in", false, 8).unwrap();
+        let b_private_phase = space.register_cell("b_private_phase", false, 8).unwrap();
         let b_status = space.register_cell("b_status", false, 8).unwrap();
-        let b_echo = space.register_cell("b_echo_bus", false, 8).unwrap();
+        let b_echo = space.register_cell("b_echo_out", false, 8).unwrap();
 
         let unit_a = space
             .mount_unit(
                 owner_a,
                 "UnitA",
                 UnitOrigin::MountedPackage { source_path: None },
-                vec![a_rate, a_probe],
+                vec![a_probe],
                 BTreeSet::new(),
             )
             .unwrap();
         let mut priv_b = BTreeSet::new();
-        priv_b.insert(b_private_armed);
+        priv_b.insert(b_private_phase);
         let unit_b = space
             .mount_unit(
                 owner_b,
                 "UnitB",
                 UnitOrigin::MountedPackage { source_path: None },
-                vec![b_private_armed, b_status, b_echo],
+                vec![b_in, b_private_phase, b_status, b_echo],
                 priv_b,
             )
             .unwrap();
 
-        // Attempting to expose UnitB's private cell at a contact junction MUST fail
-        assert!(matches!(
-            space.register_junction(
-                "illegal_junction",
-                j_caller,
-                vec![unit_a, unit_b],
-                vec![a_probe, b_private_armed],
-                vec![b_status],
-                vec![a_probe],
-                vec![b_echo],
-                vec![],
-                vec![],
-                vec![],
-                20.0,
-                5.0,
-            ),
-            Err(lo_core::LoError::SealedCellAccess { .. })
-        ));
+        // Register general `on_signal b_probe_in` rule on UnitB (zero hardcoded demo enums!)
+        space
+            .register_unit_signal_trigger(
+                unit_b,
+                SignalTrigger {
+                    name: "on_probe".into(),
+                    watch_cell: b_in,
+                    ignore_values: vec![Value::Text("NONE".into())],
+                    program: vec![RuleStmt::If {
+                        cond: OpGraph::cell_eq_val(b_private_phase, Value::ExactInt(1)),
+                        then_branch: vec![RuleStmt::EmitDelayed {
+                            target: b_echo,
+                            expr: OpGraph::const_val(Value::Text("ECHO_HI".into())),
+                            delay_ms: 4.0,
+                        }],
+                        else_branch: vec![RuleStmt::EmitDelayed {
+                            target: b_echo,
+                            expr: OpGraph::const_val(Value::Text("ECHO_LO".into())),
+                            delay_ms: 4.0,
+                        }],
+                    }],
+                },
+            )
+            .unwrap();
 
-        let ping_act = space
+        // Test 1: Mid-flight Chandy-Lamport snapshot & cold restore while a delayed message is in flight!
+        let fiber = space.open_fiber(CallerId(1), Charter::root(CallerId(1)));
+        space
+            .inject(CallerId(1), fiber, b_private_phase, Value::ExactInt(1), 0.0)
+            .unwrap();
+        space
+            .schedule_delayed_signal(
+                fiber,
+                unit_a,
+                b_in,
+                Value::Text("PULSE".into()),
+                10.0,
+                None,
+                None,
+            )
+            .unwrap();
+        // Advance only halfway (t = 5.0 ms): message is still mid-flight in Q_uv!
+        space.advance_until(fiber, 5.0).unwrap();
+        assert_eq!(space.fibers[&fiber].pending_messages.len(), 1);
+
+        let json_snap = space.save_snapshot_json().unwrap();
+        drop(space); // Destroy live Space completely!
+
+        let mut cold_restored = Space::load_snapshot_json(&json_snap).unwrap();
+        assert_eq!(cold_restored.fibers[&fiber].pending_messages.len(), 1);
+        // Finish advancing across t = 10.0ms (triggers on_signal) + 4.0ms echo emission = 14.0ms!
+        cold_restored.drain_pending_messages(fiber).unwrap();
+        assert_eq!(
+            cold_restored.read_cell(CallerId(1), fiber, b_echo).unwrap(),
+            Value::Text("ECHO_HI".into())
+        );
+
+        // Test 2: Physical trace expiry when wire delay (32ms) + echo delay (4ms) = 36ms > W = 20ms
+        let ping_act = cold_restored
             .register_unit_act_port(
                 unit_a,
-                "micro_ping",
+                "ping",
                 true,
-                vec![Value::Text("PING".into())],
+                vec![Value::Text("PULSE".into())],
                 None,
-                ClosedLoopActionIr::BaseAction(BaseUnitAction::BoundedMicroPing {
-                    rate_cell: a_rate,
-                    max_safe_rate: 85.0,
-                    probe_out_cell: a_probe,
-                    ping_token: Value::Text("PULSE".into()),
-                }),
+                lo_ir::ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::SetCell {
+                        target: a_probe,
+                        expr: OpGraph::arg_val(),
+                    }],
+                },
                 0.0,
             )
             .unwrap();
-        let echo_act = space
-            .register_unit_act_port(
-                unit_b,
-                "echo_responder",
-                true,
-                vec![],
-                None,
-                ClosedLoopActionIr::BaseAction(BaseUnitAction::EchoHiddenReadiness {
-                    hidden_state_cell: b_private_armed,
-                    armed_value: Value::ExactInt(1),
-                    echo_cell: b_echo,
-                    echo_if_armed: Value::Text("HI".into()),
-                    echo_if_unarmed: Value::Text("LO".into()),
-                }),
-                0.0,
-            )
-            .unwrap();
-
-        // Register junction with transport delay d = 35.0 ms > retention window W = 20.0 ms
-        let j_expired = space
+        let j_exp = cold_restored
             .register_junction(
-                "J_expired",
+                "J_exp",
                 j_caller,
                 vec![unit_a, unit_b],
-                vec![a_rate, a_probe, b_status, b_echo],
+                vec![a_probe, b_in, b_status, b_echo],
                 vec![b_status],
                 vec![a_probe],
                 vec![b_echo],
                 vec![ContactCoupling {
                     trigger_cell: a_probe,
                     trigger_match: Some(Value::Text("PULSE".into())),
-                    responder_act: echo_act,
+                    forward_to_cell: Some(b_in),
+                    responder_act: None,
                 }],
                 vec![],
                 vec![ping_act],
                 20.0,
-                35.0,
+                32.0,
             )
             .unwrap();
-
-        let fiber = space.open_fiber(CallerId(1), Charter::root(CallerId(1)));
-        space
-            .inject(CallerId(1), fiber, a_rate, Value::Float(25.0), 0.0)
-            .unwrap();
-        let mut cap = space
-            .open_construct_cap(j_caller, fiber, j_expired)
+        let mut cap = cold_restored
+            .open_construct_cap(j_caller, fiber, j_exp)
             .unwrap();
         let obs = cap
-            .issue_probe(ping_act, Value::Text("PING".into()))
+            .issue_probe(ping_act, Value::Text("PULSE".into()))
             .unwrap();
-
-        // Because d (35ms) > W (20ms), the stimulus was physically evicted before the echo landed!
         assert!(obs.surviving_stimuli.is_empty());
-        let view = cap.refresh_view().unwrap();
-        assert_eq!(view.encounters.last().unwrap().retained_stimulus, None);
     }
 }

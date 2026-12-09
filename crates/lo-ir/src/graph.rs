@@ -46,6 +46,11 @@ impl CoordRef {
 /// Environment interface queried by `OpGraph` during forward and tangent evaluation.
 pub trait IrEnv {
     fn read_coord(&self, coord: CoordRef) -> (Value, ProvenanceCone);
+
+    /// Optional action argument `$arg` bound during `RuleStmt` evaluation.
+    fn read_arg(&self) -> Value {
+        Value::Unbound
+    }
 }
 
 /// Inspectable, serializable dual-mode IR node unifying exact discrete transformations
@@ -53,6 +58,7 @@ pub trait IrEnv {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum IrOp {
     Input(CoordRef),
+    Arg,
     Const(Value),
     Add(NodeId, NodeId),
     Sub(NodeId, NodeId),
@@ -147,6 +153,36 @@ impl OpGraph {
         self.outputs = outputs;
     }
 
+    pub fn const_val(val: Value) -> Self {
+        let mut g = Self::new("const");
+        let n = g.push(IrOp::Const(val));
+        g.set_outputs(vec![n]);
+        g
+    }
+
+    pub fn read_cell(cell: CellId) -> Self {
+        let mut g = Self::new("read_cell");
+        let n = g.push(IrOp::Input(CoordRef::current(cell)));
+        g.set_outputs(vec![n]);
+        g
+    }
+
+    pub fn arg_val() -> Self {
+        let mut g = Self::new("arg");
+        let n = g.push(IrOp::Arg);
+        g.set_outputs(vec![n]);
+        g
+    }
+
+    pub fn cell_eq_val(cell: CellId, val: Value) -> Self {
+        let mut g = Self::new("cell_eq");
+        let a = g.push(IrOp::Input(CoordRef::current(cell)));
+        let b = g.push(IrOp::Const(val));
+        let eq = g.push(IrOp::Eq { a, b, tol: 1e-9 });
+        g.set_outputs(vec![eq]);
+        g
+    }
+
     /// Collects all distinct `CoordRef` inputs referenced anywhere in this graph.
     pub fn referenced_coords(&self) -> Vec<CoordRef> {
         let mut set = std::collections::BTreeSet::new();
@@ -173,6 +209,7 @@ impl OpGraph {
             ops_executed += 1;
             let (v, p) = match op {
                 IrOp::Input(coord) => env.read_coord(*coord),
+                IrOp::Arg => (env.read_arg(), ProvenanceCone::default()),
                 IrOp::Const(c) => (c.clone(), ProvenanceCone::default()),
                 IrOp::Add(a, b) => {
                     let mut p = provs[a.0].clone();
@@ -453,6 +490,7 @@ impl OpGraph {
                         Dual::constant(s, dim)
                     }
                 }
+                IrOp::Arg => Dual::constant(env.read_arg().to_numeric_scalar().unwrap_or(0.0), dim),
                 IrOp::Const(v) => Dual::constant(v.to_numeric_scalar().unwrap_or(0.0), dim),
                 IrOp::Add(a, b) => {
                     let da = &duals[a.0];
@@ -628,6 +666,12 @@ impl OpGraph {
                         }
                     }
                 }
+                IrOp::Arg => match env.read_arg() {
+                    Value::ExactInt(i) => Some(i as i128),
+                    Value::Bool(b) => Some(i128::from(b)),
+                    Value::Float(f) => float_to_exact_i128(f),
+                    _ => None,
+                },
                 IrOp::Const(cv) => match cv {
                     Value::ExactInt(i) => Some(*i as i128),
                     Value::Bool(b) => Some(i128::from(*b)),

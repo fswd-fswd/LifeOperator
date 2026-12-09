@@ -1,11 +1,6 @@
 // Package 03: Late-Mounted Third-Party Consumer (`ConsumerC`)
-// Mounted AFTER `UnitA` and `UnitB` have already met and grown a new `Unit` at `J_AB`!
-//
-// Notice what is ABSENT from this file:
-// - ZERO mention of `micro_ping`, `arm_gate`, `b_echo_bus`, or `b_hidden_armed`.
-// - `ConsumerC` binds strictly to the public external `EffectContract`
-//   (`bind_intent = "verified_gated_commit"`) in a single declarative line, AND exports
-//   a higher-order batch capability (`"verified_batch_3_commit"`) as a new `Unit`!
+// Written in pure general `.lo` (`set`, `repeat`, `invoke follow(...)`) with ZERO knowledge
+// of `UnitA`, `UnitB`, `micro_ping`, `arm_gate`, or `b_hidden_armed`.
 
 unit ConsumerC (owner = owner_c) {
   cell c_batch_verified_count : Int = 0
@@ -16,11 +11,9 @@ unit ConsumerC (owner = owner_c) {
     witness = c_batch_verified_count,
     expected = 1
   ) {
-    composite_batch(
-      bind_intent = "verified_gated_commit",
-      batch_len = 1,
-      summary = c_batch_verified_count
-    )
+    set c_batch_verified_count = 0
+    invoke follow("verified_gated_commit", arg)
+    set c_batch_verified_count = c_batch_verified_count + 1
   }
 
   act batch_commit_3 (
@@ -29,10 +22,10 @@ unit ConsumerC (owner = owner_c) {
     witness = c_batch_verified_count,
     expected = 3
   ) {
-    composite_batch(
-      bind_intent = "verified_gated_commit",
-      batch_len = 3,
-      summary = c_batch_verified_count
-    )
+    set c_batch_verified_count = 0
+    repeat 3 {
+      invoke follow("verified_gated_commit", arg)
+      set c_batch_verified_count = c_batch_verified_count + 1
+    }
   }
 }

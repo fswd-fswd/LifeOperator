@@ -4,7 +4,11 @@ pub mod package;
 use std::path::Path;
 
 pub use blueprint::{execute_blueprint_file, execute_blueprint_str, BlueprintRunReport};
-pub use package::{execute_session_file, SessionRunReport, SpaceSession, UnitMountReport};
+use lo_kernel::Space;
+pub use package::{
+    execute_session_file, execute_session_with_space, SessionRunReport, SpaceSession,
+    UnitMountReport,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::blueprint::tokenize;
@@ -48,6 +52,70 @@ pub fn execute_lo_path(path: &Path) -> Result<LoExecutionOutcome, String> {
     }
 }
 
+fn load_space_for_inspection(path: &Path) -> Result<Space, String> {
+    if path.is_dir() {
+        let (sess, _) = execute_session_with_space(path)?;
+        return Ok(sess.space);
+    }
+    if path.extension().and_then(|e| e.to_str()) == Some("json") {
+        let raw = std::fs::read_to_string(path)
+            .map_err(|e| format!("failed to read snapshot `{}`: {e}", path.display()))?;
+        return Space::load_snapshot_json(&raw).map_err(|e| format!("{e:?}"));
+    }
+    let src = std::fs::read_to_string(path)
+        .map_err(|e| format!("failed to read `{}`: {e}", path.display()))?;
+    let toks = tokenize(&src)?;
+    match toks.first() {
+        Some(blueprint::Tok::Ident(kw)) if kw == "session" => {
+            let (sess, _) = execute_session_with_space(path)?;
+            Ok(sess.space)
+        }
+        Some(blueprint::Tok::Ident(kw)) if kw == "unit" => {
+            let mut sess = SpaceSession::new("inspect_unit");
+            sess.mount_unit_str(&src, Some(path.display().to_string()))?;
+            Ok(sess.space)
+        }
+        other => Err(format!(
+            "`inspect / freeze` expects a `.json` snapshot, `.lo` session/package dir, or `.lo` unit; got {other:?}"
+        )),
+    }
+}
+
+/// Decompiles every mounted and runtime-grown `Unit` in a `.json` snapshot or `.lo` session/package
+/// into clean, human-readable `.lo` source code (`lifeop inspect`).
+pub fn inspect_lo_target(path: &Path) -> Result<String, String> {
+    let space = load_space_for_inspection(path)?;
+    Ok(space.inspect_all_units_lo())
+}
+
+/// Decompiles a specific mounted or runtime-grown `Unit` (by unit name or junction name) into a
+/// standalone, re-mountable `.lo` package file (`lifeop freeze`).
+pub fn freeze_lo_unit(path: &Path, unit_or_junction: &str) -> Result<String, String> {
+    let space = load_space_for_inspection(path)?;
+    let fid = space.fibers.keys().next().copied();
+
+    let target_uid = space
+        .units
+        .values()
+        .find(|u| u.name == unit_or_junction)
+        .map(|u| u.id)
+        .or_else(|| {
+            space
+                .junctions
+                .values()
+                .find(|j| j.name == unit_or_junction)
+                .and_then(|j| j.grown_unit)
+        })
+        .ok_or_else(|| {
+            let names: Vec<String> = space.units.values().map(|u| u.name.clone()).collect();
+            format!("unit or junction `{unit_or_junction}` not found; available units: {names:?}")
+        })?;
+
+    space
+        .export_unit_as_lo(target_uid, fid)
+        .map_err(|e| format!("{e:?}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,5 +148,149 @@ mod tests {
         let rep = execute_blueprint_str(src).unwrap();
         assert_eq!(rep.emergent_ports_born, vec!["stride_0"]);
         assert_eq!(rep.assertions_passed, 4);
+    }
+
+    #[test]
+    fn freeze_runtime_grown_organ_to_lo_and_remount_statically_without_constructors() {
+        let unit_a_src = r#"
+        unit PulseA (owner = alice) {
+          cell a_probe : Text = ""
+          cell a_slot : Text = ""
+          act micro_ping (probe_safe = true, args = ["PING"]) {
+            set a_probe = "MICRO_PULSE"
+          }
+          act await_next_slot (probe_safe = true, args = ["TICK"]) {
+            emit a_slot = "BUS_TICK" after 2.0ms
+          }
+        }
+        "#;
+
+        let unit_b_src = r#"
+        unit SharedB (owner = bob) {
+          private cell b_phase : Int = 1
+          private cell b_reserved : Int = 0
+          private cell b_mode : Int = 0
+          cell b_status : Text = "ONLINE"
+          cell b_probe_in : Text = ""
+          cell b_slot_in : Text = ""
+          cell b_echo : Text = ""
+          cell b_clobbers : Int = 0
+          cell b_out : Text = ""
+
+          promise no_clobber {
+            b_clobbers == 0
+          }
+
+          on_signal b_slot_in {
+            if b_phase == 0 {
+              set b_phase = 1
+              set b_reserved = 0
+              set b_mode = 0
+            } else if b_phase == 1 {
+              set b_phase = 2
+              set b_reserved = 0
+              set b_mode = 1
+            } else {
+              set b_phase = 0
+              set b_reserved = 1
+              set b_mode = 0
+            }
+          }
+
+          on_signal b_probe_in {
+            if b_reserved == 1 {
+              set b_echo = "ECHO_BUSY"
+            } else if b_mode == 1 {
+              set b_echo = "ECHO_PRIMED"
+            } else {
+              set b_echo = "ECHO_COLD"
+            }
+          }
+
+          act stage_mode (probe_safe = true, args = [0, 1]) {
+            if b_reserved == 1 {
+              set b_clobbers = b_clobbers + 1
+            } else {
+              set b_mode = arg
+            }
+          }
+
+          act commit_work (effect_intent = "safe_shared_commit", witness = b_out, expected = "COMMITTED") {
+            if b_reserved == 1 {
+              set b_clobbers = b_clobbers + 1
+            } else if b_mode == 1 {
+              set b_out = "COMMITTED"
+              set b_mode = 0
+            } else {
+              set b_out = "DROPPED"
+            }
+          }
+        }
+        "#;
+
+        // 1. Live session grows L2 organ at J_AB after trouble
+        let mut live = SpaceSession::new("live_grow");
+        live.mount_unit_str(unit_a_src, None).unwrap();
+        live.mount_unit_str(unit_b_src, None).unwrap();
+        let session_src = r#"
+        session grow_and_freeze {
+          form_junction J_AB (
+            members = [PulseA, SharedB],
+            visible = [a_probe, a_slot, b_status, b_probe_in, b_slot_in, b_echo, b_out],
+            passive_status = [b_status],
+            stimulus = [a_probe],
+            outcomes = [b_out],
+            wire = (a_probe == "MICRO_PULSE" -> b_probe_in),
+            wire = (a_slot == "BUS_TICK" -> b_slot_in),
+            callable_acts = [micro_ping, await_next_slot, stage_mode, commit_work],
+            trace_window_ms = 25.0,
+            transport_delay_ms = 4.0
+          )
+          invoke_follow "safe_shared_commit" by carol arg = "J0" expect_verified = false
+          constructor GrowSafe for J_AB (require_trouble = true, max_probes = 32, max_state_cells = 4) {
+            parsimony_ladder(intent = "safe_shared_commit")
+          }
+          invoke_follow "safe_shared_commit" by carol arg = "J1" expect_verified = true
+        }
+        "#;
+        live.execute_session_str(session_src, None).unwrap();
+
+        let jid = live.junctions["J_AB"];
+        let grown_uid = live.space.junctions[&jid].grown_unit.unwrap();
+        let frozen_lo_src = live
+            .space
+            .export_unit_as_lo(grown_uid, Some(live.fiber))
+            .unwrap();
+        assert!(frozen_lo_src.contains("unit J_AB_grown_unit"));
+        assert!(frozen_lo_src.contains("active_probe("));
+        assert!(frozen_lo_src.contains("guarded_sequence("));
+
+        // 2. Brand-new static Space mounts PulseA + SharedB + `frozen_lo_src` with ZERO constructors!
+        let mut static_sess = SpaceSession::new("static_remount");
+        static_sess.mount_unit_str(unit_a_src, None).unwrap();
+        static_sess.mount_unit_str(unit_b_src, None).unwrap();
+        static_sess.mount_unit_str(&frozen_lo_src, None).unwrap();
+
+        let static_run = r#"
+        session static_verify {
+          form_junction J_STATIC (
+            members = [PulseA, SharedB],
+            visible = [a_probe, a_slot, b_status, b_probe_in, b_slot_in, b_echo, b_out],
+            passive_status = [b_status],
+            stimulus = [a_probe],
+            outcomes = [b_out],
+            wire = (a_probe == "MICRO_PULSE" -> b_probe_in),
+            wire = (a_slot == "BUS_TICK" -> b_slot_in),
+            callable_acts = [micro_ping, await_next_slot, stage_mode, commit_work],
+            trace_window_ms = 25.0,
+            transport_delay_ms = 4.0
+          )
+          invoke_follow "safe_shared_commit" by carol arg = "STATIC_JOB_1" expect_verified = true
+          invoke_follow "safe_shared_commit" by carol arg = "STATIC_JOB_2" expect_verified = true
+          assert_cell_eq(b_clobbers, 0)
+        }
+        "#;
+        let rep = static_sess.execute_session_str(static_run, None).unwrap();
+        assert_eq!(rep.assertions_passed, 3);
     }
 }

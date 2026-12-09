@@ -10,3 +10,4 @@ description = "Living runtime microkernel: persistent Spaces, Fiber isolation & 
 lo-core.workspace = true
 lo-ir.workspace = true
 serde.workspace = true
+serde_json.workspace = true

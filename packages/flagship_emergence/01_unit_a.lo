@@ -1,8 +1,7 @@
 // Package 01: Independent Adjustable Rate Source (`UnitA`)
 // Authored by `owner_a` with ZERO knowledge of `UnitB`, `ConsumerC`, or `DownstreamD`.
-// Commits a dynamic `ResponsivenessPromise` guaranteeing `owner_a` can vary `a_target_rate`
-// at any time and observe faithful tracking on `a_actual_rate`, while offering a bounded
-// exploratory `micro_ping` port that refuses to fire if `a_actual_rate > 85.0`.
+// Written solely in general target-machine statements (`set`, `hesitate_if`) with zero
+// application-specific kernel opcodes.
 
 unit UnitA (owner = owner_a) {
   cell a_target_rate : Float = 25.0
@@ -14,16 +13,12 @@ unit UnitA (owner = owner_a) {
   }
 
   act set_target_rate (args = [20.0, 55.0, 75.0]) {
-    write_cell(target = a_target_rate)
+    set a_target_rate = arg
   }
 
   act micro_ping (probe_safe = true, args = ["PING"]) {
-    bounded_micro_ping(
-      rate = a_actual_rate,
-      max_safe_rate = 85.0,
-      probe_out = a_probe_bus,
-      token = "MICRO_PING_PULSE"
-    )
+    hesitate_if a_actual_rate > 85.0 "rate exceeds safe probe envelope"
+    set a_probe_bus = "MICRO_PING_PULSE"
   }
 
   promise_responsiveness owner_a_rate_authority (

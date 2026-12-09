@@ -75,6 +75,9 @@ class LifeOperatorFFI:
         self._lib.lo_execute_lo_path_json.argtypes = [ctypes.c_char_p]
         self._lib.lo_execute_lo_path_json.restype = ctypes.c_void_p
 
+        self._lib.lo_inspect_lo_path_json.argtypes = [ctypes.c_char_p]
+        self._lib.lo_inspect_lo_path_json.restype = ctypes.c_void_p
+
         self._lib.lo_free_string.argtypes = [ctypes.c_void_p]
         self._lib.lo_free_string.restype = None
 
@@ -133,6 +136,12 @@ class LifeOperatorFFI:
         """Execute a `.lo` Unit package, multi-package encounter session, or Space blueprint."""
         payload = json.dumps({"path": str(path)}).encode("utf-8")
         ptr = self._lib.lo_execute_lo_path_json(payload)
+        return self._consume_c_json(ptr)
+
+    def inspect_lo_path(self, path: os.PathLike[str] | str) -> Dict[str, Any]:
+        """Decompile mounted and runtime-grown `Unit`s in a `.lo` session or `.json` snapshot into readable `.lo` code."""
+        payload = json.dumps({"path": str(path)}).encode("utf-8")
+        ptr = self._lib.lo_inspect_lo_path_json(payload)
         return self._consume_c_json(ptr)
 
 

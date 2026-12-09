@@ -1,0 +1,20 @@
+// Day-2 Package 04: Late-Arriving Zero-Restage Router (`Day2FastRouter`)
+// Mounted on Day 2 (after cold snapshot restore) under a tight exploratory probe budget!
+// Requires distinguishing `PRIMED` from `COLD` (`"opportunistic_direct_commit"`), which
+// Day 1's 1-bit `safe_window_sense` had merged together — solved by exapting Day 1's
+// intermediate `raw_echo_tap` cell without re-discovering safe probes from scratch!
+
+unit Day2FastRouter (owner = owner_d) {
+  cell d_fast_hits : Int = 0
+
+  act route_opportunistic_fast (
+    args = ["DAY2_FAST"],
+    effect_intent = "day2_fast_routed",
+    witness = d_fast_hits,
+    expected = 1
+  ) {
+    set d_fast_hits = 0
+    invoke follow("opportunistic_direct_commit", arg)
+    set d_fast_hits = d_fast_hits + 1
+  }
+}

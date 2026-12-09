@@ -5,7 +5,8 @@ use lo_core::{
     PromiseId, ProvenanceCone, Rights, TemporalTrace, TraceSample, UnitId, Value,
 };
 use lo_ir::{
-    BaseUnitAction, ClosedLoopActionIr, EffectContract, ReactiveObserveIr, SemanticAnchor,
+    BindingPolicy, ClosedLoopActionIr, CoordRef, EffectContract, IrEnv, OpGraph, ReactiveObserveIr,
+    RuleStmt, SemanticAnchor, SignalTrigger,
 };
 
 use crate::construct::{
@@ -14,14 +15,58 @@ use crate::construct::{
 use crate::scheduler::{
     ContactCoupling, DownwardFeedbackSample, Junction, JunctionEncounter, ScheduledMessage,
 };
-use crate::space::{FiberIrView, Maturity, Space, SteerOutcome, TraceEvent};
+use crate::space::{CellSpec, FiberIrView, FiberState, Maturity, Space, SteerOutcome, TraceEvent};
 use crate::unit::{
     ActPort, ActReceipt, DependencyLink, ObservePort, ResponsivenessPromise, Unit, UnitOrigin,
 };
 
+struct UnitRuleIrView<'a> {
+    fiber: &'a FiberState,
+    cells: &'a BTreeMap<CellId, CellSpec>,
+    unit_private_cells: &'a BTreeSet<CellId>,
+    all_private_cells: &'a BTreeSet<CellId>,
+    arg: &'a Value,
+}
+
+impl<'a> IrEnv for UnitRuleIrView<'a> {
+    fn read_coord(&self, coord: CoordRef) -> (Value, ProvenanceCone) {
+        // A Unit can read its OWN private cells and any public cell, never another Unit's private cells!
+        if self.all_private_cells.contains(&coord.cell)
+            && !self.unit_private_cells.contains(&coord.cell)
+        {
+            return (Value::Unbound, ProvenanceCone::default());
+        }
+        let Some(trace) = self.fiber.traces.get(&coord.cell) else {
+            return (Value::Unbound, ProvenanceCone::default());
+        };
+        let Some(sample) = trace.lag(coord.lag) else {
+            return (Value::Unbound, ProvenanceCone::default());
+        };
+        let projected = match &sample.value {
+            Value::Vector(xs) if self.cells.contains_key(&coord.cell) => {
+                if coord.component < xs.len() && xs.len() > 1 {
+                    Value::Float(xs[coord.component])
+                } else {
+                    sample.value.clone()
+                }
+            }
+            other => other.clone(),
+        };
+        (projected, sample.provenance.clone())
+    }
+
+    fn read_arg(&self) -> Value {
+        self.arg.clone()
+    }
+}
+
+enum StmtFlow {
+    Continue,
+    EarlyExit(ActReceipt),
+}
+
 impl Space {
-    /// Collects all private internal cells across mounted `Unit`s so junctions and external
-    /// callers can never inspect or bind to a `Unit`'s encapsulated representation.
+    /// Collects all private internal cells across mounted `Unit`s.
     pub fn all_private_cells(&self) -> BTreeSet<CellId> {
         let mut set = BTreeSet::new();
         for u in self.units.values() {
@@ -32,7 +77,50 @@ impl Space {
         set
     }
 
-    /// Mounts a first-class `Unit` (either from an independent `.lo` package or grown at a junction).
+    /// Evaluates all pinned `PromiseEntry` commitments on `fiber` and returns `Err(PromiseViolation)`
+    /// if any invariant residual exceeds `tolerance`.
+    pub fn check_pinned_promises_ok(&self, fiber: FiberId) -> Result<(), LoError> {
+        let f = self
+            .fibers
+            .get(&fiber)
+            .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+        let view = FiberIrView {
+            fiber: f,
+            cells: &self.cells,
+        };
+        for p in self.promises.values().filter(|p| p.pinned) {
+            if let Some(exact_ts) = &p.exact_int_targets {
+                if let Some(vals_128) = p.residual_graph.eval_exact_i128(&[], &[], &view) {
+                    for (r, &v128) in vals_128.iter().enumerate() {
+                        let t128 = exact_ts.get(r).copied().unwrap_or(0);
+                        let diff = (v128 - t128).unsigned_abs() as f64;
+                        if diff > p.tolerance {
+                            return Err(LoError::PromiseViolation {
+                                promise: p.id,
+                                residual: format!("exact residual {diff} > {}", p.tolerance),
+                            });
+                        }
+                    }
+                    continue;
+                }
+            }
+            let (outs, _, _) = p.residual_graph.eval(&view, None)?;
+            for (r, out_v) in outs.iter().enumerate() {
+                let actual = out_v.to_numeric_scalar().unwrap_or(0.0);
+                let target = p.target_values.get(r).copied().unwrap_or(0.0);
+                let err = (actual - target).abs();
+                if err > p.tolerance {
+                    return Err(LoError::PromiseViolation {
+                        promise: p.id,
+                        residual: format!("{err:.3e} > {}", p.tolerance),
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Mounts a first-class `Unit` (either from a `.lo` package or grown at a junction).
     pub fn mount_unit(
         &mut self,
         owner: CallerId,
@@ -59,6 +147,7 @@ impl Space {
                 active: true,
                 owned_cells,
                 private_cells,
+                signal_triggers: Vec::new(),
                 observe_ports: Vec::new(),
                 act_ports: Vec::new(),
                 promises_upheld: Vec::new(),
@@ -69,8 +158,20 @@ impl Space {
         Ok(id)
     }
 
-    /// Surgically disables (`active = false`) or restores (`active = true`) a `Unit` in place
-    /// without altering neighbor `Unit`s, inputs, or budgets (used for Surgical Lesion ablation).
+    pub fn register_unit_signal_trigger(
+        &mut self,
+        unit_id: UnitId,
+        trigger: SignalTrigger,
+    ) -> Result<(), LoError> {
+        let u = self
+            .units
+            .get_mut(&unit_id)
+            .ok_or_else(|| LoError::NotFound(format!("{unit_id}")))?;
+        u.signal_triggers.push(trigger);
+        Ok(())
+    }
+
+    /// Surgically disables (`active = false`) or restores (`active = true`) a `Unit` in place.
     pub fn set_unit_active(&mut self, unit_id: UnitId, active: bool) -> Result<(), LoError> {
         let u = self
             .units
@@ -86,6 +187,42 @@ impl Space {
         Ok(())
     }
 
+    /// Allows a `Unit` owner to mutate a cell inside their own authority domain (used to simulate
+    /// live in-place partner configuration/polarity drift or owner reservation arrival without
+    /// restarting `Space`).
+    pub fn owner_write_unit_cell(
+        &mut self,
+        owner: CallerId,
+        fiber: FiberId,
+        unit_id: UnitId,
+        cell: CellId,
+        value: Value,
+    ) -> Result<(), LoError> {
+        let u = self
+            .units
+            .get(&unit_id)
+            .ok_or_else(|| LoError::NotFound(format!("{unit_id}")))?;
+        if owner != u.owner && owner != self.charter.owner {
+            return Err(LoError::PermissionDenied {
+                caller: owner,
+                required: Rights::INJECT,
+                held: Rights::NONE,
+            });
+        }
+        if !u.owned_cells.contains(&cell) {
+            return Err(LoError::SealedCellAccess {
+                caller: owner,
+                cell,
+            });
+        }
+        let now = self
+            .fibers
+            .get(&fiber)
+            .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?
+            .clock_ms;
+        self.write_cell_internal(fiber, cell, value, now)
+    }
+
     pub fn register_unit_observe_port(
         &mut self,
         unit_id: UnitId,
@@ -96,6 +233,15 @@ impl Space {
         if !self.units.contains_key(&unit_id) {
             return Err(LoError::NotFound(format!("{unit_id}")));
         }
+        let raw_tap_cell = match &body {
+            ReactiveObserveIr::ActiveProbeEcho {
+                raw_echo_tap_cell, ..
+            } => Some(*raw_echo_tap_cell),
+            ReactiveObserveIr::TapExaptation {
+                raw_echo_tap_cell, ..
+            } => Some(*raw_echo_tap_cell),
+            _ => None,
+        };
         let id = ObservePortId(self.next_obs_port_id);
         self.next_obs_port_id += 1;
         self.observe_ports.insert(
@@ -104,8 +250,10 @@ impl Space {
                 id,
                 unit_id,
                 name: name.into(),
+                revision: 1,
                 anchor,
                 body,
+                raw_tap_cell,
                 invocations: 0,
             },
         );
@@ -131,55 +279,12 @@ impl Space {
         }
         let id = ActPortId(self.next_act_port_id);
         self.next_act_port_id += 1;
-        // Record cross-unit dependencies automatically when an action composes other ports
+
         let mut deps = Vec::new();
-        match &body {
-            ClosedLoopActionIr::PreconditionFeedbackChain {
-                readiness_obs,
-                prep_act,
-                commit_act,
-                ..
-            } => {
-                if let Some(obs) = self.observe_ports.get(readiness_obs) {
-                    if obs.unit_id != unit_id {
-                        deps.push(DependencyLink {
-                            provider_unit: obs.unit_id,
-                            via_observe_port: Some(*readiness_obs),
-                            via_act_port: None,
-                            relation: "precondition_sense".into(),
-                        });
-                    }
-                }
-                for (aid, rel) in [
-                    (*prep_act, "precondition_prep"),
-                    (*commit_act, "gated_commit"),
-                ] {
-                    if let Some(ap) = self.act_ports.get(&aid) {
-                        if ap.unit_id != unit_id {
-                            deps.push(DependencyLink {
-                                provider_unit: ap.unit_id,
-                                via_observe_port: None,
-                                via_act_port: Some(aid),
-                                relation: rel.into(),
-                            });
-                        }
-                    }
-                }
-            }
-            ClosedLoopActionIr::CompositeBatch { inner_act, .. } => {
-                if let Some(ap) = self.act_ports.get(inner_act) {
-                    if ap.unit_id != unit_id {
-                        deps.push(DependencyLink {
-                            provider_unit: ap.unit_id,
-                            via_observe_port: None,
-                            via_act_port: Some(*inner_act),
-                            relation: "composite_batch_delegate".into(),
-                        });
-                    }
-                }
-            }
-            _ => {}
-        }
+        self.collect_action_dependencies(unit_id, &body, &mut deps);
+
+        let mut pinned_revisions = BTreeMap::new();
+        pinned_revisions.insert(1, body.clone());
 
         self.act_ports.insert(
             id,
@@ -187,6 +292,8 @@ impl Space {
                 id,
                 unit_id,
                 name: name.into(),
+                revision: 1,
+                pinned_revisions,
                 is_probe_safe,
                 accepted_args_hint,
                 effect_contract,
@@ -201,6 +308,190 @@ impl Space {
             u.dependencies.extend(deps);
         }
         Ok(id)
+    }
+
+    fn collect_action_dependencies(
+        &self,
+        unit_id: UnitId,
+        body: &ClosedLoopActionIr,
+        deps: &mut Vec<DependencyLink>,
+    ) {
+        match body {
+            ClosedLoopActionIr::OpenLoopCalibratedSequence {
+                prep_act,
+                commit_act,
+            } => {
+                if let Some((paid, _)) = prep_act {
+                    if let Some(ap) = self.act_ports.get(paid) {
+                        if ap.unit_id != unit_id {
+                            deps.push(DependencyLink {
+                                provider_unit: ap.unit_id,
+                                via_observe_port: None,
+                                via_act_port: Some(*paid),
+                                relation: "open_loop_prep".into(),
+                            });
+                        }
+                    }
+                }
+                if let Some(ap) = self.act_ports.get(commit_act) {
+                    if ap.unit_id != unit_id {
+                        deps.push(DependencyLink {
+                            provider_unit: ap.unit_id,
+                            via_observe_port: None,
+                            via_act_port: Some(*commit_act),
+                            relation: "open_loop_commit".into(),
+                        });
+                    }
+                }
+            }
+            ClosedLoopActionIr::GuardedActionSequence {
+                window_obs,
+                prep_act,
+                commit_act,
+                ..
+            } => {
+                if let Some(obs) = self.observe_ports.get(window_obs) {
+                    if obs.unit_id != unit_id {
+                        deps.push(DependencyLink {
+                            provider_unit: obs.unit_id,
+                            via_observe_port: Some(*window_obs),
+                            via_act_port: None,
+                            relation: "safe_window_guard".into(),
+                        });
+                    }
+                }
+                if let Some((paid, _)) = prep_act {
+                    if let Some(ap) = self.act_ports.get(paid) {
+                        if ap.unit_id != unit_id {
+                            deps.push(DependencyLink {
+                                provider_unit: ap.unit_id,
+                                via_observe_port: None,
+                                via_act_port: Some(*paid),
+                                relation: "guarded_prep".into(),
+                            });
+                        }
+                    }
+                }
+                if let Some(ap) = self.act_ports.get(commit_act) {
+                    if ap.unit_id != unit_id {
+                        deps.push(DependencyLink {
+                            provider_unit: ap.unit_id,
+                            via_observe_port: None,
+                            via_act_port: Some(*commit_act),
+                            relation: "guarded_commit".into(),
+                        });
+                    }
+                }
+            }
+            ClosedLoopActionIr::PreconditionFeedbackChain {
+                busy_avoid_obs,
+                readiness_obs,
+                prep_act,
+                commit_act,
+                ..
+            } => {
+                if let Some((bobs, _)) = busy_avoid_obs {
+                    if let Some(obs) = self.observe_ports.get(bobs) {
+                        if obs.unit_id != unit_id {
+                            deps.push(DependencyLink {
+                                provider_unit: obs.unit_id,
+                                via_observe_port: Some(*bobs),
+                                via_act_port: None,
+                                relation: "busy_guard_sense".into(),
+                            });
+                        }
+                    }
+                }
+                if let Some(obs) = self.observe_ports.get(readiness_obs) {
+                    if obs.unit_id != unit_id {
+                        deps.push(DependencyLink {
+                            provider_unit: obs.unit_id,
+                            via_observe_port: Some(*readiness_obs),
+                            via_act_port: None,
+                            relation: "precondition_sense".into(),
+                        });
+                    }
+                }
+                if let Some((paid, _)) = prep_act {
+                    if let Some(ap) = self.act_ports.get(paid) {
+                        if ap.unit_id != unit_id {
+                            deps.push(DependencyLink {
+                                provider_unit: ap.unit_id,
+                                via_observe_port: None,
+                                via_act_port: Some(*paid),
+                                relation: "precondition_prep".into(),
+                            });
+                        }
+                    }
+                }
+                if let Some(ap) = self.act_ports.get(commit_act) {
+                    if ap.unit_id != unit_id {
+                        deps.push(DependencyLink {
+                            provider_unit: ap.unit_id,
+                            via_observe_port: None,
+                            via_act_port: Some(*commit_act),
+                            relation: "gated_commit".into(),
+                        });
+                    }
+                }
+            }
+            ClosedLoopActionIr::RuleProgram { stmts } => {
+                self.collect_rule_dependencies(unit_id, stmts, deps);
+            }
+            _ => {}
+        }
+    }
+
+    fn collect_rule_dependencies(
+        &self,
+        unit_id: UnitId,
+        stmts: &[RuleStmt],
+        deps: &mut Vec<DependencyLink>,
+    ) {
+        for st in stmts {
+            match st {
+                RuleStmt::InvokeBound { binding, .. } => match binding {
+                    BindingPolicy::Pin { target_port, .. } => {
+                        if let Some(ap) = self.act_ports.get(target_port) {
+                            if ap.unit_id != unit_id {
+                                deps.push(DependencyLink {
+                                    provider_unit: ap.unit_id,
+                                    via_observe_port: None,
+                                    via_act_port: Some(*target_port),
+                                    relation: "pinned_call".into(),
+                                });
+                            }
+                        }
+                    }
+                    BindingPolicy::Follow { required_intent } => {
+                        if let Ok(aid) = self.resolve_act_port_by_intent(required_intent) {
+                            if let Some(ap) = self.act_ports.get(&aid) {
+                                if ap.unit_id != unit_id {
+                                    deps.push(DependencyLink {
+                                        provider_unit: ap.unit_id,
+                                        via_observe_port: None,
+                                        via_act_port: Some(aid),
+                                        relation: format!("follow:{required_intent}"),
+                                    });
+                                }
+                            }
+                        }
+                    }
+                },
+                RuleStmt::If {
+                    then_branch,
+                    else_branch,
+                    ..
+                } => {
+                    self.collect_rule_dependencies(unit_id, then_branch, deps);
+                    self.collect_rule_dependencies(unit_id, else_branch, deps);
+                }
+                RuleStmt::Repeat { body, .. } => {
+                    self.collect_rule_dependencies(unit_id, body, deps);
+                }
+                _ => {}
+            }
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -240,8 +531,6 @@ impl Space {
         Ok(id)
     }
 
-    /// Registers a physical contact surface (`Junction`) between member `Unit`s.
-    /// Rejects any attempt to include a `Sealed` cell or any `Unit`'s `private_cells`.
     #[allow(clippy::too_many_arguments)]
     pub fn register_junction(
         &mut self,
@@ -305,7 +594,9 @@ impl Space {
                 trace_window_ms: w,
                 transport_delay_ms: transport_delay_ms.max(0.0),
                 allocated_state_cells: Vec::new(),
+                intermediate_tap_cells: Vec::new(),
                 grown_unit: None,
+                frustration_count: 0,
                 encounter_log: Vec::new(),
                 downward_feedback_log: Vec::new(),
             },
@@ -372,7 +663,7 @@ impl Space {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn schedule_message(
+    pub fn schedule_delayed_signal(
         &mut self,
         fiber: FiberId,
         from_unit: UnitId,
@@ -401,6 +692,28 @@ impl Space {
             notify_junction,
         });
         Ok(deliver_at_ms)
+    }
+
+    /// Drains all in-flight messages on `fiber` (advancing virtual clock as chained reactions emit
+    /// new messages, up to a 64-hop causal bound to prevent infinite oscillation).
+    pub fn drain_pending_messages(&mut self, fiber: FiberId) -> Result<(), LoError> {
+        for _hop in 0..64 {
+            let max_t = {
+                let f = self
+                    .fibers
+                    .get(&fiber)
+                    .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+                if f.pending_messages.is_empty() {
+                    break;
+                }
+                f.pending_messages
+                    .iter()
+                    .map(|m| m.deliver_at_ms)
+                    .fold(f.clock_ms, f64::max)
+            };
+            self.advance_until(fiber, max_t)?;
+        }
+        Ok(())
     }
 
     /// Advances virtual physical time on `fiber` to `target_ms`, physically evicting expired
@@ -448,7 +761,6 @@ impl Space {
                 msg.deliver_at_ms,
             )?;
 
-            // Record strictly local encounter observations on any junction watching `msg.target_cell`
             let watching_junctions: Vec<JunctionId> = self
                 .junctions
                 .values()
@@ -476,7 +788,6 @@ impl Space {
                         })
                         .collect();
 
-                    // Check ONLY non-expired stimulus samples still physically retained in `f.traces`!
                     let mut retained_stimulus = None;
                     let candidate_stim_cells: Vec<CellId> = if let Some(sc) = msg.stimulus_cell {
                         vec![sc]
@@ -505,6 +816,7 @@ impl Space {
                 }
             }
 
+            self.fire_unit_signal_triggers(fiber, msg.target_cell, &msg.payload)?;
             self.trigger_contact_couplings(fiber, msg.target_cell, &msg.payload)?;
         }
 
@@ -519,13 +831,46 @@ impl Space {
         Ok(())
     }
 
+    fn fire_unit_signal_triggers(
+        &mut self,
+        fiber: FiberId,
+        written_cell: CellId,
+        written_val: &Value,
+    ) -> Result<(), LoError> {
+        let matching: Vec<(UnitId, CallerId, Vec<RuleStmt>)> = self
+            .units
+            .values()
+            .filter(|u| u.active)
+            .flat_map(|u| {
+                let uid = u.id;
+                let owner = u.owner;
+                u.signal_triggers
+                    .iter()
+                    .filter(|t| {
+                        t.watch_cell == written_cell
+                            && !matches!(written_val, Value::Unbound)
+                            && !t
+                                .ignore_values
+                                .iter()
+                                .any(|ig| values_agree(ig, written_val, 1e-9))
+                    })
+                    .map(move |t| (uid, owner, t.program.clone()))
+            })
+            .collect();
+
+        for (uid, owner, prog) in matching {
+            let _ = self.exec_rule_stmts(owner, fiber, uid, written_val, &prog)?;
+        }
+        Ok(())
+    }
+
     fn trigger_contact_couplings(
         &mut self,
         fiber: FiberId,
         written_cell: CellId,
         written_val: &Value,
     ) -> Result<(), LoError> {
-        let triggered: Vec<(JunctionId, f64, ActPortId)> = self
+        let triggered: Vec<(JunctionId, f64, Option<CellId>, Option<ActPortId>)> = self
             .junctions
             .values()
             .flat_map(|j| {
@@ -538,51 +883,209 @@ impl Space {
                                 .map(|m| values_agree(m, written_val, 1e-9))
                                 .unwrap_or(!matches!(written_val, Value::Unbound))
                     })
-                    .map(move |c| (j.id, j.transport_delay_ms, c.responder_act))
+                    .map(move |c| {
+                        (
+                            j.id,
+                            j.transport_delay_ms,
+                            c.forward_to_cell,
+                            c.responder_act,
+                        )
+                    })
             })
             .collect();
 
-        for (jid, transport_delay_ms, responder_act) in triggered {
-            let Some(ap) = self.act_ports.get(&responder_act).cloned() else {
-                continue;
-            };
-            let Some(unit) = self.units.get(&ap.unit_id) else {
-                continue;
-            };
-            if !unit.active {
-                continue;
-            }
-            if let ClosedLoopActionIr::BaseAction(BaseUnitAction::EchoHiddenReadiness {
-                hidden_state_cell,
-                armed_value,
-                echo_cell,
-                echo_if_armed,
-                echo_if_unarmed,
-            }) = &ap.body
-            {
-                let cur_hidden = self.read_cell_raw(fiber, *hidden_state_cell);
-                let echo_payload = if values_agree(&cur_hidden, armed_value, 1e-9) {
-                    echo_if_armed.clone()
-                } else {
-                    echo_if_unarmed.clone()
-                };
-                self.meter.steady_eval_ops += 2;
-                self.schedule_message(
+        for (jid, transport_delay_ms, fwd_cell, resp_act) in triggered {
+            if let Some(dst_cell) = fwd_cell {
+                let from_u = self
+                    .junctions
+                    .get(&jid)
+                    .and_then(|j| j.member_units.first().copied())
+                    .unwrap_or(UnitId(0));
+                self.schedule_delayed_signal(
                     fiber,
-                    ap.unit_id,
-                    *echo_cell,
-                    echo_payload,
+                    from_u,
+                    dst_cell,
+                    written_val.clone(),
                     transport_delay_ms,
                     Some(written_cell),
                     Some(jid),
                 )?;
             }
+            if let Some(aid) = resp_act {
+                if transport_delay_ms > 0.0 {
+                    let cur_t = self.fibers[&fiber].clock_ms;
+                    self.advance_until(fiber, cur_t + transport_delay_ms)?;
+                }
+                let caller = self.junctions[&jid].constructor_caller;
+                let _ = self.invoke_act_port(caller, fiber, aid, written_val.clone())?;
+            }
         }
         Ok(())
     }
 
-    /// Evaluates a first-class `ObservePort` on `fiber` (supporting active sensing where firing a
-    /// safe probe action turns into a sense organ!).
+    fn eval_unit_graph(
+        &mut self,
+        fiber: FiberId,
+        unit_id: UnitId,
+        arg: &Value,
+        graph: &OpGraph,
+    ) -> Result<Value, LoError> {
+        let all_priv = self.all_private_cells();
+        let unit_priv = self
+            .units
+            .get(&unit_id)
+            .map(|u| u.private_cells.clone())
+            .unwrap_or_default();
+        let (outs, ops) = {
+            let f = self
+                .fibers
+                .get(&fiber)
+                .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+            let view = UnitRuleIrView {
+                fiber: f,
+                cells: &self.cells,
+                unit_private_cells: &unit_priv,
+                all_private_cells: &all_priv,
+                arg,
+            };
+            let (outs, _, ops) = graph.eval(&view, None)?;
+            (outs, ops)
+        };
+        self.meter.steady_eval_ops += ops;
+        Ok(outs.into_iter().next().unwrap_or(Value::Unbound))
+    }
+
+    fn value_is_truthy(v: &Value) -> bool {
+        match v {
+            Value::Bool(b) => *b,
+            Value::ExactInt(n) => *n != 0,
+            Value::Float(x) => x.abs() > 1e-12,
+            _ => false,
+        }
+    }
+
+    fn exec_rule_stmts(
+        &mut self,
+        caller: CallerId,
+        fiber: FiberId,
+        unit_id: UnitId,
+        arg: &Value,
+        stmts: &[RuleStmt],
+    ) -> Result<StmtFlow, LoError> {
+        for st in stmts {
+            match st {
+                RuleStmt::SetCell { target, expr } => {
+                    let val = self.eval_unit_graph(fiber, unit_id, arg, expr)?;
+                    let now = self.fibers[&fiber].clock_ms;
+                    self.write_cell_internal(fiber, *target, val.clone(), now)?;
+                    // Synchronously update any Rigid derived Graph operators owned by this unit
+                    // that directly depend on `*target` (using sequential write rather than
+                    // concurrent same-timestamp claim merging).
+                    let dependent_ops: Vec<(OpGraph, Vec<CellId>)> =
+                        self.operators
+                            .values()
+                            .filter_map(|o| {
+                                if o.maturity != Maturity::Rigid {
+                                    return None;
+                                }
+                                if !self.units[&unit_id]
+                                    .owned_cells
+                                    .iter()
+                                    .any(|c| o.output_cells.contains(c))
+                                {
+                                    return None;
+                                }
+                                let crate::OperatorBody::Graph(g) = &o.body else {
+                                    return None;
+                                };
+                                let reads_target = g.nodes.iter().any(
+                                    |n| matches!(n, lo_ir::IrOp::Input(c) if c.cell == *target),
+                                );
+                                if reads_target {
+                                    Some((g.clone(), o.output_cells.clone()))
+                                } else {
+                                    None
+                                }
+                            })
+                            .collect();
+                    for (dep_g, out_cells) in dependent_ops {
+                        let derived = self.eval_unit_graph(fiber, unit_id, arg, &dep_g)?;
+                        for oc in out_cells {
+                            self.write_cell_internal(fiber, oc, derived.clone(), now)?;
+                        }
+                    }
+                    self.fire_unit_signal_triggers(fiber, *target, &val)?;
+                    self.trigger_contact_couplings(fiber, *target, &val)?;
+                }
+                RuleStmt::EmitDelayed {
+                    target,
+                    expr,
+                    delay_ms,
+                } => {
+                    let val = self.eval_unit_graph(fiber, unit_id, arg, expr)?;
+                    let watching_j = self
+                        .junctions
+                        .values()
+                        .find(|j| j.visible_cells.contains(target))
+                        .map(|j| j.id);
+                    self.schedule_delayed_signal(
+                        fiber, unit_id, *target, val, *delay_ms, None, watching_j,
+                    )?;
+                }
+                RuleStmt::If {
+                    cond,
+                    then_branch,
+                    else_branch,
+                } => {
+                    let cval = self.eval_unit_graph(fiber, unit_id, arg, cond)?;
+                    let branch = if Self::value_is_truthy(&cval) {
+                        then_branch
+                    } else {
+                        else_branch
+                    };
+                    if let StmtFlow::EarlyExit(rec) =
+                        self.exec_rule_stmts(caller, fiber, unit_id, arg, branch)?
+                    {
+                        return Ok(StmtFlow::EarlyExit(rec));
+                    }
+                }
+                RuleStmt::HesitateIf { cond, reason } => {
+                    let cval = self.eval_unit_graph(fiber, unit_id, arg, cond)?;
+                    if Self::value_is_truthy(&cval) {
+                        let ticket = self.governance.mint_ticket();
+                        return Ok(StmtFlow::EarlyExit(ActReceipt::Hesitated {
+                            ticket,
+                            reason: reason.clone(),
+                        }));
+                    }
+                }
+                RuleStmt::InvokeBound { binding, arg_expr } => {
+                    let sub_arg = self.eval_unit_graph(fiber, unit_id, arg, arg_expr)?;
+                    let rec = self.invoke_with_binding(caller, fiber, binding, sub_arg)?;
+                    if matches!(
+                        rec,
+                        ActReceipt::Hesitated { .. }
+                            | ActReceipt::AssumptionInvalidated { .. }
+                            | ActReceipt::Failed { .. }
+                    ) {
+                        return Ok(StmtFlow::EarlyExit(rec));
+                    }
+                }
+                RuleStmt::Repeat { count, body } => {
+                    for _ in 0..*count {
+                        if let StmtFlow::EarlyExit(rec) =
+                            self.exec_rule_stmts(caller, fiber, unit_id, arg, body)?
+                        {
+                            return Ok(StmtFlow::EarlyExit(rec));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(StmtFlow::Continue)
+    }
+
+    /// Evaluates a first-class `ObservePort` on `fiber`.
     pub fn eval_observe_port(
         &mut self,
         caller: CallerId,
@@ -611,20 +1114,7 @@ impl Space {
 
         match &obs.body {
             ReactiveObserveIr::GraphEval { graph } => {
-                let (outs, ops) = {
-                    let f = self
-                        .fibers
-                        .get(&fiber)
-                        .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
-                    let view = FiberIrView {
-                        fiber: f,
-                        cells: &self.cells,
-                    };
-                    let (outs, _, ops) = graph.eval(&view, None)?;
-                    (outs, ops)
-                };
-                self.meter.steady_eval_ops += ops;
-                Ok(outs.into_iter().next().unwrap_or(Value::Unbound))
+                self.eval_unit_graph(fiber, obs.unit_id, &Value::Unbound, graph)
             }
             ReactiveObserveIr::TemporalLatch {
                 trigger_cell,
@@ -633,6 +1123,12 @@ impl Space {
                 clear_when_equals,
                 allocated_latch_cell,
             } => {
+                let now = self.fibers[&fiber].clock_ms;
+                if let Some(f) = self.fibers.get_mut(&fiber) {
+                    for tr in f.traces.values_mut() {
+                        tr.prune_expired_at(now);
+                    }
+                }
                 let cur_trig = self.read_cell_raw(fiber, *trigger_cell);
                 let cur_clr = self.read_cell_raw(fiber, *clear_cell);
                 let mut state = self.read_cell_raw(fiber, *allocated_latch_cell);
@@ -645,7 +1141,6 @@ impl Space {
                 if values_agree(&cur_trig, set_when_equals, 1e-9) {
                     state = Value::ExactInt(1);
                 }
-                let now = self.fibers[&fiber].clock_ms;
                 self.write_cell_internal(fiber, *allocated_latch_cell, state.clone(), now)?;
                 self.meter.steady_eval_ops += 3;
                 Ok(state)
@@ -684,15 +1179,16 @@ impl Space {
                 probe_act,
                 probe_payload,
                 echo_cell,
-                positive_echo,
+                raw_echo_tap_cell,
+                positive_echoes,
                 allocated_sense_cell,
             } => {
                 self.ensure_junction_trace_windows(fiber);
-                let t_before = self
+                let epoch_before = self
                     .fibers
                     .get(&fiber)
                     .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?
-                    .clock_ms;
+                    .epoch;
 
                 let probe_receipt =
                     self.invoke_act_port(caller, fiber, *probe_act, probe_payload.clone())?;
@@ -703,15 +1199,7 @@ impl Space {
                     });
                 }
 
-                // Advance until any scheduled echo from this probe lands on `fiber`
-                let max_pending = self.fibers[&fiber]
-                    .pending_messages
-                    .iter()
-                    .map(|m| m.deliver_at_ms)
-                    .fold(t_before, f64::max);
-                if max_pending > t_before {
-                    self.advance_until(fiber, max_pending)?;
-                }
+                self.drain_pending_messages(fiber)?;
 
                 // Verify causal stimulus trace did NOT expire before the echo arrived!
                 if let UnitOrigin::GrownAtJunction { junction, .. } =
@@ -724,7 +1212,7 @@ impl Space {
                             f.traces
                                 .get(sc)
                                 .and_then(|tr| tr.current())
-                                .map(|s| s.timestamp_ms >= t_before - 1e-9)
+                                .map(|s| s.provenance.epoch > epoch_before)
                                 .unwrap_or(false)
                         });
                         if !stimulus_alive {
@@ -741,40 +1229,73 @@ impl Space {
                     f.traces
                         .get(echo_cell)
                         .and_then(|tr| tr.current())
-                        .filter(|s| s.timestamp_ms >= t_before - 1e-9)
+                        .filter(|s| s.provenance.epoch > epoch_before)
                         .map(|s| s.value.clone())
                         .unwrap_or(Value::Unbound)
                 };
-                let sensed = if values_agree(&arrived_echo, positive_echo, 1e-9) {
+                let now = self.fibers[&fiber].clock_ms;
+                // Record raw echo into the accessible intermediate tap cell for future Day-2 exaptation!
+                self.write_cell_internal(fiber, *raw_echo_tap_cell, arrived_echo.clone(), now)?;
+
+                let is_pos = positive_echoes
+                    .iter()
+                    .any(|pe| values_agree(&arrived_echo, pe, 1e-9));
+                let sensed = if is_pos {
+                    Value::ExactInt(1)
+                } else {
+                    Value::ExactInt(0)
+                };
+                self.write_cell_internal(fiber, *allocated_sense_cell, sensed.clone(), now)?;
+                self.meter.steady_eval_ops += 3;
+                Ok(sensed)
+            }
+            ReactiveObserveIr::TapExaptation {
+                upstream_obs,
+                raw_echo_tap_cell,
+                positive_echoes,
+                allocated_sense_cell,
+            } => {
+                // Re-triggers the already-verified safe upstream active probe organ, then classifies
+                // the finer distinction directly from its intermediate `raw_echo_tap_cell`!
+                let _ = self.eval_observe_port(caller, fiber, *upstream_obs)?;
+                let tap_val = self.read_cell_raw(fiber, *raw_echo_tap_cell);
+                let is_pos = positive_echoes
+                    .iter()
+                    .any(|pe| values_agree(&tap_val, pe, 1e-9));
+                let sensed = if is_pos {
                     Value::ExactInt(1)
                 } else {
                     Value::ExactInt(0)
                 };
                 let now = self.fibers[&fiber].clock_ms;
                 self.write_cell_internal(fiber, *allocated_sense_cell, sensed.clone(), now)?;
-                self.meter.steady_eval_ops += 3;
+                self.meter.steady_eval_ops += 2;
                 Ok(sensed)
             }
         }
     }
 
-    fn verify_effect_contract(&self, fiber: FiberId, contract: &EffectContract) -> Option<Value> {
+    fn verify_effect_contract(
+        &self,
+        fiber: FiberId,
+        contract: &EffectContract,
+    ) -> (Option<Value>, Value) {
         let raw = self.read_cell_raw(fiber, contract.witness_cell);
         let target_val = if let Some(ptr) = &contract.witness_pointer {
-            raw.get_pointer(ptr)?.clone()
+            raw.get_pointer(ptr).cloned().unwrap_or(Value::Unbound)
         } else {
             raw
         };
         if values_agree(&target_val, &contract.expected_witness, 1e-9) {
-            Some(target_val)
+            (Some(target_val.clone()), target_val)
         } else {
-            None
+            (None, target_val)
         }
     }
 
     /// Dynamically resolves the active `ActPort` best fulfilling `public_intent`:
-    /// prefers an active junction-grown closed-loop `Unit` when healthy; automatically falls back
-    /// to base `Unit` providers if the grown `Unit` has not formed yet or was surgically lesioned!
+    /// prefers an active junction-grown `Unit` when healthy; falls back to base `Unit` providers
+    /// before growth or under Surgical Lesion.
     pub fn resolve_act_port_by_intent(&self, public_intent: &str) -> Result<ActPortId, LoError> {
         let mut best_grown: Option<ActPortId> = None;
         let mut best_base: Option<ActPortId> = None;
@@ -803,8 +1324,50 @@ impl Space {
         })
     }
 
-    /// Invokes an effect-bound capability by `public_intent` (used by late-mounted consumers like
-    /// `03_consumer_c.lo` so they require zero knowledge of private neighbor internals).
+    fn record_junction_frustration_for_port(&mut self, act_id: ActPortId) {
+        let Some(ap) = self.act_ports.get(&act_id) else {
+            return;
+        };
+        let witness_opt = ap.effect_contract.as_ref().map(|e| e.witness_cell);
+        let uid = ap.unit_id;
+        for j in self.junctions.values_mut() {
+            let related = j.callable_acts.contains(&act_id)
+                || j.grown_unit == Some(uid)
+                || witness_opt
+                    .map(|wc| j.visible_cells.contains(&wc) || j.outcome_cells.contains(&wc))
+                    .unwrap_or(false);
+            if related {
+                j.frustration_count += 1;
+            }
+        }
+    }
+
+    /// Dispatches a call under explicit `BindingPolicy` (`Pin` vs `Follow`).
+    pub fn invoke_with_binding(
+        &mut self,
+        caller: CallerId,
+        fiber: FiberId,
+        binding: &BindingPolicy,
+        arg: Value,
+    ) -> Result<ActReceipt, LoError> {
+        match binding {
+            BindingPolicy::Follow { required_intent } => {
+                self.invoke_by_effect_intent(caller, fiber, required_intent, arg)
+            }
+            BindingPolicy::Pin {
+                target_port,
+                pinned_revision,
+                verify_witness,
+            } => self.invoke_act_port_revision(
+                caller,
+                fiber,
+                *target_port,
+                Some((*pinned_revision, *verify_witness)),
+                arg,
+            ),
+        }
+    }
+
     pub fn invoke_by_effect_intent(
         &mut self,
         caller: CallerId,
@@ -816,13 +1379,22 @@ impl Space {
         self.invoke_act_port(caller, fiber, act_id, arg)
     }
 
-    /// Executes a first-class `ActPort` on `fiber`, advancing physical delays, checking effect
-    /// contracts, and propagating downward usage feedback into parent junctions.
     pub fn invoke_act_port(
         &mut self,
         caller: CallerId,
         fiber: FiberId,
         act_id: ActPortId,
+        arg: Value,
+    ) -> Result<ActReceipt, LoError> {
+        self.invoke_act_port_revision(caller, fiber, act_id, None, arg)
+    }
+
+    fn invoke_act_port_revision(
+        &mut self,
+        caller: CallerId,
+        fiber: FiberId,
+        act_id: ActPortId,
+        pinned_spec: Option<(u64, bool)>,
         arg: Value,
     ) -> Result<ActReceipt, LoError> {
         self.ensure_junction_trace_windows(fiber);
@@ -845,6 +1417,16 @@ impl Space {
             u.origin.clone()
         };
 
+        let (selected_rev, selected_body, is_pinned_witness_checked) =
+            if let Some((pin_rev, check_wit)) = pinned_spec {
+                let body = ap.pinned_revisions.get(&pin_rev).cloned().ok_or_else(|| {
+                    LoError::NotFound(format!("pinned revision {pin_rev} on {act_id}"))
+                })?;
+                (pin_rev, body, check_wit)
+            } else {
+                (ap.revision, ap.body.clone(), false)
+            };
+
         let ops_before = self.meter.steady_eval_ops;
         let t_start = self
             .fibers
@@ -859,188 +1441,261 @@ impl Space {
             f_mut.last_act_invoked = Some((act_id, arg.clone()));
         }
 
-        let receipt = match &ap.body {
-            ClosedLoopActionIr::BaseAction(base) => match base {
-                BaseUnitAction::WriteCell { target_cell } => {
-                    self.write_cell_internal(fiber, *target_cell, arg.clone(), t_start)?;
-                    // Fire Rigid operators owned by this unit so internal tracking updates immediately
-                    let unit_ops: Vec<_> = self
-                        .operators
-                        .values()
-                        .filter(|o| {
-                            o.maturity == Maturity::Rigid
-                                && self.units[&ap.unit_id]
-                                    .owned_cells
-                                    .iter()
-                                    .any(|c| o.output_cells.contains(c))
-                        })
-                        .map(|o| o.id)
-                        .collect();
-                    for oid in unit_ops {
-                        let _ = self.fire_operator(fiber, oid, t_start)?;
-                    }
-                    self.meter.steady_eval_ops += 2;
-                    let ticket = self.governance.mint_ticket();
-                    ActReceipt::Accepted {
-                        ticket,
-                        elapsed_ms: 0.0,
-                    }
-                }
-                BaseUnitAction::BoundedMicroPing {
-                    rate_cell,
-                    max_safe_rate,
-                    probe_out_cell,
-                    ping_token,
-                } => {
-                    let cur_rate = self
-                        .read_cell_raw(fiber, *rate_cell)
-                        .to_numeric_scalar()
-                        .unwrap_or(0.0);
-                    if cur_rate > *max_safe_rate {
-                        let ticket = self.governance.mint_ticket();
-                        ActReceipt::Hesitated {
-                            ticket,
-                            reason: format!(
-                                "unit rate {cur_rate:.1} exceeds safe micro_ping ceiling {max_safe_rate:.1}"
-                            ),
+        let receipt = match &selected_body {
+            ClosedLoopActionIr::RuleProgram { stmts } => {
+                match self.exec_rule_stmts(caller, fiber, ap.unit_id, &arg, stmts)? {
+                    StmtFlow::EarlyExit(early) => early,
+                    StmtFlow::Continue => {
+                        if ap.delivery_delay_ms > 0.0 {
+                            let cur_t = self.fibers[&fiber].clock_ms;
+                            self.advance_until(fiber, cur_t + ap.delivery_delay_ms)?;
                         }
-                    } else {
-                        self.write_cell_internal(
+                        self.drain_pending_messages(fiber)?;
+                        self.finalize_action_witness(
                             fiber,
-                            *probe_out_cell,
-                            ping_token.clone(),
+                            &ap,
+                            selected_rev,
+                            is_pinned_witness_checked,
                             t_start,
-                        )?;
-                        self.trigger_contact_couplings(fiber, *probe_out_cell, ping_token)?;
-                        self.meter.steady_eval_ops += 2;
-                        let ticket = self.governance.mint_ticket();
-                        ActReceipt::Accepted {
-                            ticket,
-                            elapsed_ms: 0.0,
-                        }
+                            ops_before,
+                        )
                     }
                 }
-                BaseUnitAction::ArmHiddenState {
-                    hidden_state_cell,
-                    armed_value,
-                    receipt_cell,
-                    ack_value,
-                } => {
-                    let next_hidden = if matches!(arg, Value::Unbound) {
-                        armed_value.clone()
-                    } else {
-                        arg.clone()
-                    };
-                    self.write_cell_internal(fiber, *hidden_state_cell, next_hidden, t_start)?;
-                    let deliver_at = self.schedule_message(
+            }
+            ClosedLoopActionIr::OpenLoopCalibratedSequence {
+                prep_act,
+                commit_act,
+            } => {
+                let mut early = None;
+                if let Some((paid, parg)) = prep_act {
+                    let prec = self.invoke_act_port(caller, fiber, *paid, parg.clone())?;
+                    if matches!(
+                        prec,
+                        ActReceipt::Hesitated { .. } | ActReceipt::Failed { .. }
+                    ) {
+                        early = Some(prec);
+                    }
+                }
+                if let Some(e) = early {
+                    e
+                } else {
+                    let _ = self.invoke_act_port(caller, fiber, *commit_act, arg.clone())?;
+                    self.drain_pending_messages(fiber)?;
+                    self.finalize_action_witness(
                         fiber,
-                        ap.unit_id,
-                        *receipt_cell,
-                        ack_value.clone(),
-                        ap.delivery_delay_ms,
-                        None,
-                        None,
-                    )?;
-                    self.advance_until(fiber, deliver_at)?;
-                    self.meter.steady_eval_ops += 2;
+                        &ap,
+                        selected_rev,
+                        is_pinned_witness_checked,
+                        t_start,
+                        ops_before,
+                    )
+                }
+            }
+            ClosedLoopActionIr::GuardedActionSequence {
+                window_obs,
+                pass_value,
+                known_busy_echoes,
+                prep_act,
+                commit_act,
+            } => match self.eval_observe_port(caller, fiber, *window_obs) {
+                Err(e) => {
                     let ticket = self.governance.mint_ticket();
-                    ActReceipt::Accepted {
+                    ActReceipt::Hesitated {
                         ticket,
-                        elapsed_ms: deliver_at - t_start,
+                        reason: format!("window guard observation blocked: {e}"),
                     }
                 }
-                BaseUnitAction::EchoHiddenReadiness {
-                    hidden_state_cell,
-                    armed_value,
-                    echo_cell,
-                    echo_if_armed,
-                    echo_if_unarmed,
-                } => {
-                    let cur = self.read_cell_raw(fiber, *hidden_state_cell);
-                    let echo_val = if values_agree(&cur, armed_value, 1e-9) {
-                        echo_if_armed.clone()
-                    } else {
-                        echo_if_unarmed.clone()
-                    };
-                    let deliver_at = self.schedule_message(
-                        fiber,
-                        ap.unit_id,
-                        *echo_cell,
-                        echo_val,
-                        ap.delivery_delay_ms,
-                        None,
-                        None,
-                    )?;
-                    self.advance_until(fiber, deliver_at)?;
-                    self.meter.steady_eval_ops += 2;
-                    let ticket = self.governance.mint_ticket();
-                    ActReceipt::Accepted {
-                        ticket,
-                        elapsed_ms: deliver_at - t_start,
-                    }
-                }
-                BaseUnitAction::GatedCommit {
-                    hidden_state_cell,
-                    armed_value,
-                    unarmed_value,
-                    external_outcome_cell,
-                    success_outcome,
-                    dropped_outcome,
-                } => {
-                    let cur_hidden = self.read_cell_raw(fiber, *hidden_state_cell);
-                    let is_armed = values_agree(&cur_hidden, armed_value, 1e-9);
-                    let out_val = if is_armed {
-                        // Consume single-shot readiness back to unarmed state
-                        self.write_cell_internal(
-                            fiber,
-                            *hidden_state_cell,
-                            unarmed_value.clone(),
-                            t_start,
-                        )?;
-                        success_outcome.clone()
-                    } else {
-                        dropped_outcome.clone()
-                    };
-                    let deliver_at = self.schedule_message(
-                        fiber,
-                        ap.unit_id,
-                        *external_outcome_cell,
-                        out_val.clone(),
-                        ap.delivery_delay_ms,
-                        None,
-                        None,
-                    )?;
-                    self.advance_until(fiber, deliver_at)?;
-                    self.meter.steady_eval_ops += 3;
-
-                    if let Some(ec) = &ap.effect_contract {
-                        if let Some(ev) = self.verify_effect_contract(fiber, ec) {
-                            self.meter.completed_requests += 1;
-                            let ticket = self.governance.mint_ticket();
-                            ActReceipt::VerifiedEffect {
-                                ticket,
-                                witness_cell: ec.witness_cell,
-                                evidence: ev,
-                                elapsed_ms: deliver_at - t_start,
-                                ops_charged: self.meter.steady_eval_ops - ops_before,
+                Ok(sensed) => {
+                    if !values_agree(&sensed, pass_value, 1e-9) {
+                        let raw_tap_val = self
+                            .observe_ports
+                            .get(window_obs)
+                            .and_then(|op| op.raw_tap_cell)
+                            .map(|tc| self.read_cell_raw(fiber, tc));
+                        let is_known_busy = match (&raw_tap_val, known_busy_echoes.is_empty()) {
+                            (_, true) => true,
+                            (Some(tv), false) => known_busy_echoes
+                                .iter()
+                                .any(|be| values_agree(tv, be, 1e-9)),
+                            (None, false) => false,
+                        };
+                        if !is_known_busy && is_pinned_witness_checked {
+                            let exp = ap
+                                .effect_contract
+                                .as_ref()
+                                .map(|e| e.expected_witness.clone())
+                                .unwrap_or_else(|| pass_value.clone());
+                            ActReceipt::AssumptionInvalidated {
+                                pinned_port: ap.id,
+                                pinned_revision: selected_rev,
+                                observed_witness: raw_tap_val.unwrap_or(sensed),
+                                expected_witness: exp,
                             }
                         } else {
-                            ActReceipt::Failed {
-                                reason: format!(
-                                    "effect contract '{}' missed: observed {}",
-                                    ec.public_intent, out_val
-                                ),
-                            }
+                            let ticket = self.governance.mint_ticket();
+                            let reason = if is_known_busy {
+                                "shared window busy/unavailable; non-clobbering guard hesitated"
+                                    .into()
+                            } else {
+                                "unrecognized partner echo still not ready; braking before mutation"
+                                    .into()
+                            };
+                            ActReceipt::Hesitated { ticket, reason }
                         }
                     } else {
-                        let ticket = self.governance.mint_ticket();
-                        ActReceipt::Accepted {
-                            ticket,
-                            elapsed_ms: deliver_at - t_start,
+                        let mut early = None;
+                        if let Some((paid, parg)) = prep_act {
+                            let prec = self.invoke_act_port(caller, fiber, *paid, parg.clone())?;
+                            if matches!(
+                                prec,
+                                ActReceipt::Hesitated { .. } | ActReceipt::Failed { .. }
+                            ) {
+                                early = Some(prec);
+                            }
+                        }
+                        if let Some(e) = early {
+                            e
+                        } else {
+                            let _ =
+                                self.invoke_act_port(caller, fiber, *commit_act, arg.clone())?;
+                            self.drain_pending_messages(fiber)?;
+                            self.finalize_action_witness(
+                                fiber,
+                                &ap,
+                                selected_rev,
+                                is_pinned_witness_checked,
+                                t_start,
+                                ops_before,
+                            )
                         }
                     }
                 }
             },
+            ClosedLoopActionIr::PreconditionFeedbackChain {
+                busy_avoid_obs,
+                readiness_obs,
+                ready_value,
+                prep_act,
+                commit_act,
+                timeout_ms,
+            } => {
+                // Step 1: Non-clobbering co-resident protection check (if present)
+                let mut blocked_receipt: Option<ActReceipt> = None;
+                if let Some((b_obs, b_val)) = busy_avoid_obs {
+                    match self.eval_observe_port(caller, fiber, *b_obs) {
+                        Ok(sv) if values_agree(&sv, b_val, 1e-9) => {
+                            let ticket = self.governance.mint_ticket();
+                            blocked_receipt = Some(ActReceipt::Hesitated {
+                                ticket,
+                                reason: "shared unit reserved by co-resident owner; non-clobbering brake engaged".into(),
+                            });
+                        }
+                        Err(e) => {
+                            let ticket = self.governance.mint_ticket();
+                            blocked_receipt = Some(ActReceipt::Hesitated {
+                                ticket,
+                                reason: format!("shared occupancy probe blocked: {e}"),
+                            });
+                        }
+                        Ok(_) => {}
+                    }
+                }
+
+                if let Some(h) = blocked_receipt {
+                    h
+                } else {
+                    match self.eval_observe_port(caller, fiber, *readiness_obs) {
+                        Err(e) => {
+                            let ticket = self.governance.mint_ticket();
+                            ActReceipt::Hesitated {
+                                ticket,
+                                reason: format!("readiness observation blocked: {e}"),
+                            }
+                        }
+                        Ok(sensed) => {
+                            let mut ready_ok = values_agree(&sensed, ready_value, 1e-9);
+                            let mut prep_blocked: Option<ActReceipt> = None;
+
+                            if !ready_ok {
+                                if let Some((paid, parg)) = prep_act {
+                                    let prec =
+                                        self.invoke_act_port(caller, fiber, *paid, parg.clone())?;
+                                    if matches!(
+                                        prec,
+                                        ActReceipt::Hesitated { .. } | ActReceipt::Failed { .. }
+                                    ) {
+                                        prep_blocked = Some(prec);
+                                    } else {
+                                        match self.eval_observe_port(caller, fiber, *readiness_obs)
+                                        {
+                                            Ok(v2) => {
+                                                ready_ok = values_agree(&v2, ready_value, 1e-9);
+                                            }
+                                            Err(e) => {
+                                                let ticket = self.governance.mint_ticket();
+                                                prep_blocked = Some(ActReceipt::Hesitated {
+                                                    ticket,
+                                                    reason: format!(
+                                                        "post-prep verification blocked: {e}"
+                                                    ),
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if let Some(h) = prep_blocked {
+                                h
+                            } else if !ready_ok {
+                                // Note: under `Pin` mode when external echo polarity flipped,
+                                // failing closed-loop precondition means the pinned world assumption failed!
+                                if is_pinned_witness_checked {
+                                    let exp = ap
+                                        .effect_contract
+                                        .as_ref()
+                                        .map(|e| e.expected_witness.clone())
+                                        .unwrap_or(ready_value.clone());
+                                    ActReceipt::AssumptionInvalidated {
+                                        pinned_port: ap.id,
+                                        pinned_revision: selected_rev,
+                                        observed_witness: sensed,
+                                        expected_witness: exp,
+                                    }
+                                } else {
+                                    let ticket = self.governance.mint_ticket();
+                                    ActReceipt::Hesitated {
+                                        ticket,
+                                        reason:
+                                            "closed-loop precondition still not ready after prep"
+                                                .into(),
+                                    }
+                                }
+                            } else if self.fibers[&fiber].clock_ms - t_start > *timeout_ms {
+                                let ticket = self.governance.mint_ticket();
+                                ActReceipt::Hesitated {
+                                    ticket,
+                                    reason: format!(
+                                        "precondition chain exceeded timeout {timeout_ms}ms"
+                                    ),
+                                }
+                            } else {
+                                let _ =
+                                    self.invoke_act_port(caller, fiber, *commit_act, arg.clone())?;
+                                self.drain_pending_messages(fiber)?;
+                                self.finalize_action_witness(
+                                    fiber,
+                                    &ap,
+                                    selected_rev,
+                                    is_pinned_witness_checked,
+                                    t_start,
+                                    ops_before,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             ClosedLoopActionIr::AlgebraicNullspace { port_id } => {
                 let delta = arg.to_numeric_scalar().unwrap_or(0.0);
                 match self.steer_emergent_port(caller, fiber, *port_id, delta)? {
@@ -1083,6 +1738,7 @@ impl Space {
                         .unwrap_or(CellId(0));
                     ActReceipt::VerifiedEffect {
                         ticket,
+                        revision_used: selected_rev,
                         witness_cell: out_cell,
                         evidence: outs.into_iter().next().unwrap_or(Value::Unbound),
                         elapsed_ms: 0.0,
@@ -1090,170 +1746,29 @@ impl Space {
                     }
                 }
             }
-            ClosedLoopActionIr::PreconditionFeedbackChain {
-                readiness_obs,
-                ready_value,
-                prep_act,
-                prep_arg,
-                commit_act,
-                timeout_ms,
-            } => match self.eval_observe_port(caller, fiber, *readiness_obs) {
-                Err(e) => {
-                    let ticket = self.governance.mint_ticket();
-                    ActReceipt::Hesitated {
-                        ticket,
-                        reason: format!("readiness observation blocked: {e}"),
-                    }
-                }
-                Ok(Value::Unbound) => {
-                    let ticket = self.governance.mint_ticket();
-                    ActReceipt::Hesitated {
-                        ticket,
-                        reason: "readiness sense unbound".into(),
-                    }
-                }
-                Ok(sensed)
-                    if matches!(
-                        sensed,
-                        Value::ExactInt(_) | Value::Text(_) | Value::Float(_)
-                    ) =>
-                {
-                    let mut ready_ok = values_agree(&sensed, ready_value, 1e-9);
-                    let mut prep_hesitated: Option<ActReceipt> = None;
-
-                    if !ready_ok {
-                        let prep_rec =
-                            self.invoke_act_port(caller, fiber, *prep_act, prep_arg.clone())?;
-                        if matches!(
-                            prep_rec,
-                            ActReceipt::Hesitated { .. } | ActReceipt::Failed { .. }
-                        ) {
-                            prep_hesitated = Some(prep_rec);
-                        } else {
-                            // Closed-loop verification: re-sense readiness after actuation!
-                            match self.eval_observe_port(caller, fiber, *readiness_obs) {
-                                Ok(v2) => {
-                                    ready_ok = values_agree(&v2, ready_value, 1e-9);
-                                }
-                                Err(e) => {
-                                    let ticket = self.governance.mint_ticket();
-                                    prep_hesitated = Some(ActReceipt::Hesitated {
-                                        ticket,
-                                        reason: format!(
-                                            "post-prep readiness verification blocked: {e}"
-                                        ),
-                                    });
-                                }
-                            }
-                        }
-                    }
-
-                    if let Some(h) = prep_hesitated {
-                        h
-                    } else if !ready_ok {
-                        let ticket = self.governance.mint_ticket();
-                        ActReceipt::Hesitated {
-                            ticket,
-                            reason: "closed-loop precondition still not ready after prep".into(),
-                        }
-                    } else if self.fibers[&fiber].clock_ms - t_start > *timeout_ms {
-                        let ticket = self.governance.mint_ticket();
-                        ActReceipt::Hesitated {
-                            ticket,
-                            reason: format!("precondition chain exceeded timeout {timeout_ms}ms"),
-                        }
-                    } else {
-                        let commit_rec =
-                            self.invoke_act_port(caller, fiber, *commit_act, arg.clone())?;
-                        if let Some(ec) = &ap.effect_contract {
-                            if let Some(ev) = self.verify_effect_contract(fiber, ec) {
-                                let ticket = self.governance.mint_ticket();
-                                ActReceipt::VerifiedEffect {
-                                    ticket,
-                                    witness_cell: ec.witness_cell,
-                                    evidence: ev,
-                                    elapsed_ms: self.fibers[&fiber].clock_ms - t_start,
-                                    ops_charged: self.meter.steady_eval_ops - ops_before,
-                                }
-                            } else {
-                                ActReceipt::Failed {
-                                    reason: format!(
-                                        "closed-loop effect contract '{}' failed after commit",
-                                        ec.public_intent
-                                    ),
-                                }
-                            }
-                        } else {
-                            commit_rec
-                        }
-                    }
-                }
-                Ok(_) => {
-                    let ticket = self.governance.mint_ticket();
-                    ActReceipt::Hesitated {
-                        ticket,
-                        reason: "unexpected readiness representation".into(),
-                    }
-                }
-            },
-            ClosedLoopActionIr::CompositeBatch {
-                inner_act,
-                batch_len,
-                summary_cell,
-            } => {
-                // If `inner_act` carries an `EffectContract`, resolve dynamically by intent so
-                // late-mounted composite units (`C -> D`) participate cleanly in Surgical Lesion!
-                let intent_opt = self
-                    .act_ports
-                    .get(inner_act)
-                    .and_then(|p| p.effect_contract.as_ref())
-                    .map(|ec| ec.public_intent.clone());
-
-                let mut verified_count = 0usize;
-                let mut fail_reason = None;
-                for idx in 0..*batch_len {
-                    let item_arg = Value::Text(format!("{arg}::item_{idx}"));
-                    let rec = if let Some(intent) = &intent_opt {
-                        self.invoke_by_effect_intent(caller, fiber, intent, item_arg)?
-                    } else {
-                        self.invoke_act_port(caller, fiber, *inner_act, item_arg)?
-                    };
-                    if rec.is_verified() {
-                        verified_count += 1;
-                    } else if fail_reason.is_none() {
-                        fail_reason = Some(format!("batch item {idx} did not verify: {rec:?}"));
-                    }
-                }
-                let now = self.fibers[&fiber].clock_ms;
-                self.write_cell_internal(
-                    fiber,
-                    *summary_cell,
-                    Value::ExactInt(verified_count as i64),
-                    now,
-                )?;
-                if verified_count == *batch_len {
-                    let ticket = self.governance.mint_ticket();
-                    ActReceipt::VerifiedEffect {
-                        ticket,
-                        witness_cell: *summary_cell,
-                        evidence: Value::ExactInt(verified_count as i64),
-                        elapsed_ms: now - t_start,
-                        ops_charged: self.meter.steady_eval_ops - ops_before,
-                    }
-                } else {
-                    ActReceipt::Failed {
-                        reason: fail_reason.unwrap_or_else(|| "batch incomplete".into()),
-                    }
-                }
-            }
         };
 
-        // Downward causation: record how upper-layer callers exercised a junction-grown `ActPort`
+        if matches!(
+            receipt,
+            ActReceipt::Failed { .. } | ActReceipt::AssumptionInvalidated { .. }
+        ) {
+            self.record_junction_frustration_for_port(act_id);
+        }
+
         if let UnitOrigin::GrownAtJunction { junction, .. } = unit_origin {
             let ok = receipt.is_verified();
             if !ok {
                 if let Some(ap_mut) = self.act_ports.get_mut(&act_id) {
                     ap_mut.downward_misses += 1;
+                }
+                // Even a precondition miss on `Follow` due to partner drift counts as junction frustration
+                // unless it was an intentional busy/overload hesitation!
+                if let ActReceipt::Hesitated { reason, .. } = &receipt {
+                    if reason.contains("still not ready") {
+                        if let Some(j_mut) = self.junctions.get_mut(&junction) {
+                            j_mut.frustration_count += 1;
+                        }
+                    }
                 }
             }
             let now = self.fibers[&fiber].clock_ms;
@@ -1264,7 +1779,7 @@ impl Space {
                     act_port: act_id,
                     verified: ok,
                     note: if ok {
-                        "verified".into()
+                        format!("verified@rev{selected_rev}")
                     } else {
                         format!("{receipt:?}")
                     },
@@ -1283,8 +1798,53 @@ impl Space {
         Ok(receipt)
     }
 
-    /// Verifies that every registered `ResponsivenessPromise` still holds on an isolated clone of
-    /// `fiber` (ensuring original owners can actively vary targets and observe faithful tracking!).
+    fn finalize_action_witness(
+        &mut self,
+        fiber: FiberId,
+        ap: &ActPort,
+        selected_rev: u64,
+        is_pinned_witness_checked: bool,
+        t_start: f64,
+        ops_before: u64,
+    ) -> ActReceipt {
+        let now = self.fibers[&fiber].clock_ms;
+        if let Some(ec) = &ap.effect_contract {
+            let (hit, observed) = self.verify_effect_contract(fiber, ec);
+            if let Some(ev) = hit {
+                self.meter.completed_requests += 1;
+                let ticket = self.governance.mint_ticket();
+                ActReceipt::VerifiedEffect {
+                    ticket,
+                    revision_used: selected_rev,
+                    witness_cell: ec.witness_cell,
+                    evidence: ev,
+                    elapsed_ms: now - t_start,
+                    ops_charged: self.meter.steady_eval_ops - ops_before,
+                }
+            } else if is_pinned_witness_checked {
+                ActReceipt::AssumptionInvalidated {
+                    pinned_port: ap.id,
+                    pinned_revision: selected_rev,
+                    observed_witness: observed,
+                    expected_witness: ec.expected_witness.clone(),
+                }
+            } else {
+                ActReceipt::Failed {
+                    reason: format!(
+                        "effect contract '{}' missed: observed {}",
+                        ec.public_intent, observed
+                    ),
+                }
+            }
+        } else {
+            let ticket = self.governance.mint_ticket();
+            ActReceipt::Accepted {
+                ticket,
+                elapsed_ms: now - t_start,
+            }
+        }
+    }
+
     pub fn verify_responsiveness_promises(&mut self, fiber: FiberId) -> Result<(), LoError> {
         if self.responsiveness_promises.is_empty() {
             return Ok(());
@@ -1322,7 +1882,6 @@ impl Space {
             }
         }
 
-        // Restore live fiber state after shadow responsiveness sweep
         self.fibers.insert(fiber, saved_fiber);
         self.meter = saved_meter;
         self.meter.adaptation_ops += 6;
@@ -1330,8 +1889,6 @@ impl Space {
         check_res
     }
 
-    /// Opens a capability-scoped `ConstructCap` for `caller` on `(fiber, junction_id)`.
-    /// Requires `Rights::CONSTRUCT` in `caller`'s `Charter`.
     pub fn open_construct_cap(
         &mut self,
         caller: CallerId,
@@ -1413,7 +1970,12 @@ impl Space {
         let mut visible_traces: BTreeMap<CellId, Vec<TraceSample>> = BTreeMap::new();
         let mut cell_names = BTreeMap::new();
 
-        for &cid in j.visible_cells.iter().chain(j.allocated_state_cells.iter()) {
+        for &cid in j
+            .visible_cells
+            .iter()
+            .chain(j.allocated_state_cells.iter())
+            .chain(j.intermediate_tap_cells.iter())
+        {
             if privates.contains(&cid) {
                 continue;
             }
@@ -1453,6 +2015,7 @@ impl Space {
                 unit_id: op.unit_id,
                 name: op.name.clone(),
                 anchor: op.anchor.clone(),
+                raw_tap_cell: op.raw_tap_cell,
             })
             .collect();
 
@@ -1470,6 +2033,7 @@ impl Space {
                 id: ap.id,
                 unit_id: ap.unit_id,
                 name: ap.name.clone(),
+                revision: ap.revision,
                 is_probe_safe: ap.is_probe_safe,
                 accepted_args_hint: ap.accepted_args_hint.clone(),
                 effect_contract: ap.effect_contract.clone(),
@@ -1487,12 +2051,14 @@ impl Space {
             member_units: j.member_units,
             now_ms,
             trace_window_ms: j.trace_window_ms,
+            frustration_count: j.frustration_count,
             remaining_state_quota,
             cell_names,
             passive_status_cells: j.passive_status_cells,
             stimulus_cells: j.stimulus_cells,
             outcome_cells: j.outcome_cells,
             allocated_state_cells: j.allocated_state_cells,
+            intermediate_tap_cells: j.intermediate_tap_cells,
             visible_traces,
             encounters: j.encounter_log,
             downward_feedback: j.downward_feedback_log,
@@ -1508,6 +2074,7 @@ impl Space {
         junction_id: JunctionId,
         label: &str,
         initial_value: Value,
+        expose_as_tap: bool,
     ) -> Result<CellId, LoError> {
         let limit = self
             .caller_charters
@@ -1549,6 +2116,9 @@ impl Space {
         }
         if let Some(j_mut) = self.junctions.get_mut(&junction_id) {
             j_mut.allocated_state_cells.push(cell_id);
+            if expose_as_tap && !j_mut.intermediate_tap_cells.contains(&cell_id) {
+                j_mut.intermediate_tap_cells.push(cell_id);
+            }
         }
         self.event_log.push(TraceEvent::JunctionAllocatedState {
             junction: junction_id,
@@ -1579,30 +2149,26 @@ impl Space {
             });
         }
 
-        let emitted_at_ms = self
-            .fibers
-            .get(&fiber)
-            .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?
-            .clock_ms;
+        let (emitted_at_ms, epoch_before) = {
+            let f = self
+                .fibers
+                .get(&fiber)
+                .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+            (f.clock_ms, f.epoch)
+        };
         self.meter.adaptation_ops += 3;
         let _ = self.invoke_act_port(caller, fiber, act_port, payload)?;
-
-        let settle_target = self.fibers[&fiber]
-            .pending_messages
-            .iter()
-            .map(|m| m.deliver_at_ms)
-            .fold(self.fibers[&fiber].clock_ms, f64::max);
-        if settle_target > self.fibers[&fiber].clock_ms {
-            self.advance_until(fiber, settle_target)?;
-        }
+        self.drain_pending_messages(fiber)?;
         let settled_at_ms = self.fibers[&fiber].clock_ms;
+
+        let violated_promise = self.check_pinned_promises_ok(fiber).is_err();
 
         let f = &self.fibers[&fiber];
         let mut surviving_stimuli = Vec::new();
         for &sc in &j.stimulus_cells {
             if let Some(tr) = f.traces.get(&sc) {
                 for s in &tr.samples {
-                    if s.timestamp_ms >= emitted_at_ms - 1e-9 {
+                    if s.provenance.epoch > epoch_before {
                         surviving_stimuli.push((sc, s.clone()));
                     }
                 }
@@ -1610,17 +2176,20 @@ impl Space {
         }
 
         let mut arrived_cells = Vec::new();
-        for &vc in &j.visible_cells {
+        for &vc in j
+            .visible_cells
+            .iter()
+            .chain(j.intermediate_tap_cells.iter())
+        {
             if let Some(tr) = f.traces.get(&vc) {
                 if let Some(cur) = tr.current() {
-                    if cur.timestamp_ms >= emitted_at_ms - 1e-9 {
+                    if cur.provenance.epoch > epoch_before {
                         arrived_cells.push((vc, cur.value.clone()));
                     }
                 }
             }
         }
 
-        // Advance virtual clock slightly between exploratory probes so successive trials don't alias timestamps
         self.advance_until(fiber, settled_at_ms + 1.0)?;
 
         Ok(ProbeObservation {
@@ -1628,6 +2197,7 @@ impl Space {
             settled_at_ms,
             surviving_stimuli,
             arrived_cells,
+            violated_promise,
         })
     }
 
@@ -1693,6 +2263,7 @@ impl Space {
             .visible_cells
             .iter()
             .chain(j.allocated_state_cells.iter())
+            .chain(j.intermediate_tap_cells.iter())
             .copied()
             .collect();
         let privates = self.all_private_cells();
@@ -1735,6 +2306,7 @@ impl Space {
             ReactiveObserveIr::ActiveProbeEcho {
                 probe_act,
                 echo_cell,
+                raw_echo_tap_cell,
                 allocated_sense_cell,
                 ..
             } => {
@@ -1746,6 +2318,23 @@ impl Space {
                     });
                 }
                 check_cell(*echo_cell)?;
+                check_cell(*raw_echo_tap_cell)?;
+                check_cell(*allocated_sense_cell)?;
+            }
+            ReactiveObserveIr::TapExaptation {
+                upstream_obs,
+                raw_echo_tap_cell,
+                allocated_sense_cell,
+                ..
+            } => {
+                if !j.observable_ports.contains(upstream_obs) {
+                    return Err(LoError::PermissionDenied {
+                        caller,
+                        required: Rights::CONSTRUCT,
+                        held: Rights::OBSERVE,
+                    });
+                }
+                check_cell(*raw_echo_tap_cell)?;
                 check_cell(*allocated_sense_cell)?;
             }
         }
@@ -1764,10 +2353,34 @@ impl Space {
         ir: ReactiveObserveIr,
     ) -> Result<ObservePortId, LoError> {
         self.verify_junction_observe_locality(caller, junction_id, &ir)?;
+        self.check_pinned_promises_ok(fiber)?;
         self.verify_responsiveness_promises(fiber)?;
 
         let uid = self.ensure_junction_grown_unit(caller, junction_id, constructor_name)?;
-        let obs_id = self.register_unit_observe_port(uid, port_name, anchor.clone(), ir)?;
+
+        // Allocate an immutable ObservePortId per revision so `Pin` callers pinned to earlier
+        // ActPort revisions keep referencing the exact frozen observer body they audited!
+        let prev_count = self.units[&uid]
+            .observe_ports
+            .iter()
+            .filter(|oid| {
+                let n = &self.observe_ports[oid].name;
+                n == port_name || n.starts_with(&format!("{port_name}_rev"))
+            })
+            .count();
+
+        let (published_name, rev_num) = if prev_count == 0 {
+            (port_name.to_string(), 1u64)
+        } else {
+            let r = (prev_count + 1) as u64;
+            (format!("{port_name}_rev{r}"), r)
+        };
+
+        let obs_id = self.register_unit_observe_port(uid, &published_name, anchor.clone(), ir)?;
+        if let Some(op_mut) = self.observe_ports.get_mut(&obs_id) {
+            op_mut.revision = rev_num;
+        }
+
         if let Some(j_mut) = self.junctions.get_mut(&junction_id) {
             if !j_mut.observable_ports.contains(&obs_id) {
                 j_mut.observable_ports.push(obs_id);
@@ -1800,23 +2413,89 @@ impl Space {
                 .junctions
                 .get(&junction_id)
                 .ok_or_else(|| LoError::NotFound(format!("{junction_id}")))?;
-            if let ClosedLoopActionIr::PreconditionFeedbackChain {
-                readiness_obs,
-                prep_act,
-                commit_act,
-                ..
-            } = &ir
-            {
-                if !j.observable_ports.contains(readiness_obs)
-                    || !j.callable_acts.contains(prep_act)
-                    || !j.callable_acts.contains(commit_act)
-                {
-                    return Err(LoError::PermissionDenied {
-                        caller,
-                        required: Rights::CONSTRUCT,
-                        held: Rights::OBSERVE,
-                    });
+            match &ir {
+                ClosedLoopActionIr::OpenLoopCalibratedSequence {
+                    prep_act,
+                    commit_act,
+                } => {
+                    if let Some((paid, _)) = prep_act {
+                        if !j.callable_acts.contains(paid) {
+                            return Err(LoError::PermissionDenied {
+                                caller,
+                                required: Rights::CONSTRUCT,
+                                held: Rights::OBSERVE,
+                            });
+                        }
+                    }
+                    if !j.callable_acts.contains(commit_act) {
+                        return Err(LoError::PermissionDenied {
+                            caller,
+                            required: Rights::CONSTRUCT,
+                            held: Rights::OBSERVE,
+                        });
+                    }
                 }
+                ClosedLoopActionIr::GuardedActionSequence {
+                    window_obs,
+                    prep_act,
+                    commit_act,
+                    ..
+                } => {
+                    if !j.observable_ports.contains(window_obs)
+                        || !j.callable_acts.contains(commit_act)
+                    {
+                        return Err(LoError::PermissionDenied {
+                            caller,
+                            required: Rights::CONSTRUCT,
+                            held: Rights::OBSERVE,
+                        });
+                    }
+                    if let Some((paid, _)) = prep_act {
+                        if !j.callable_acts.contains(paid) {
+                            return Err(LoError::PermissionDenied {
+                                caller,
+                                required: Rights::CONSTRUCT,
+                                held: Rights::OBSERVE,
+                            });
+                        }
+                    }
+                }
+                ClosedLoopActionIr::PreconditionFeedbackChain {
+                    busy_avoid_obs,
+                    readiness_obs,
+                    prep_act,
+                    commit_act,
+                    ..
+                } => {
+                    if let Some((bobs, _)) = busy_avoid_obs {
+                        if !j.observable_ports.contains(bobs) {
+                            return Err(LoError::PermissionDenied {
+                                caller,
+                                required: Rights::CONSTRUCT,
+                                held: Rights::OBSERVE,
+                            });
+                        }
+                    }
+                    if !j.observable_ports.contains(readiness_obs)
+                        || !j.callable_acts.contains(commit_act)
+                    {
+                        return Err(LoError::PermissionDenied {
+                            caller,
+                            required: Rights::CONSTRUCT,
+                            held: Rights::OBSERVE,
+                        });
+                    }
+                    if let Some((paid, _)) = prep_act {
+                        if !j.callable_acts.contains(paid) {
+                            return Err(LoError::PermissionDenied {
+                                caller,
+                                required: Rights::CONSTRUCT,
+                                held: Rights::OBSERVE,
+                            });
+                        }
+                    }
+                }
+                _ => {}
             }
             if let Some(ec) = &effect_contract {
                 if self.all_private_cells().contains(&ec.witness_cell)
@@ -1830,23 +2509,48 @@ impl Space {
             }
         }
 
+        self.check_pinned_promises_ok(fiber)?;
         self.verify_responsiveness_promises(fiber)?;
 
         let uid = self.ensure_junction_grown_unit(caller, junction_id, constructor_name)?;
         let public_intent = effect_contract.as_ref().map(|e| e.public_intent.clone());
-        let act_id = self.register_unit_act_port(
-            uid,
-            port_name,
-            false,
-            Vec::new(),
-            effect_contract,
-            ir,
-            0.0,
-        )?;
+
+        // Check if an `ActPort` with `port_name` already exists on `uid`:
+        // if so, bump `revision` and preserve all `pinned_revisions` so `Pin` callers stay frozen!
+        let existing_act = self.units[&uid]
+            .act_ports
+            .iter()
+            .copied()
+            .find(|aid| self.act_ports[aid].name == port_name);
+
+        let act_id = if let Some(aid) = existing_act {
+            let ap_mut = self.act_ports.get_mut(&aid).unwrap();
+            ap_mut.revision += 1;
+            let new_rev = ap_mut.revision;
+            ap_mut.pinned_revisions.insert(new_rev, ir.clone());
+            ap_mut.body = ir;
+            if effect_contract.is_some() {
+                ap_mut.effect_contract = effect_contract;
+            }
+            aid
+        } else {
+            self.register_unit_act_port(
+                uid,
+                port_name,
+                false,
+                Vec::new(),
+                effect_contract,
+                ir,
+                0.0,
+            )?
+        };
+
         if let Some(j_mut) = self.junctions.get_mut(&junction_id) {
             if !j_mut.callable_acts.contains(&act_id) {
                 j_mut.callable_acts.push(act_id);
             }
+            // Reset frustration counter after successful verified growth/re-calibration
+            j_mut.frustration_count = 0;
         }
         self.meter.adaptation_ops += 10;
         self.event_log.push(TraceEvent::ActPortPublished {

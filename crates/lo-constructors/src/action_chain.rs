@@ -38,6 +38,7 @@ impl LocalConstructorUnit for ActionChainConstructor {
         let commit_act: PublicActPortSummary = view
             .available_act_ports
             .iter()
+            .filter(|a| view.member_units.contains(&a.unit_id))
             .find(|a| a.effect_contract.is_some())
             .cloned()
             .ok_or_else(|| {
@@ -52,10 +53,11 @@ impl LocalConstructorUnit for ActionChainConstructor {
             )));
         }
 
-        // Find an anchored ObservePort matching `ec.public_intent`
+        // Find the latest anchored ObservePort matching `ec.public_intent`
         let obs_port = view
             .available_observe_ports
             .iter()
+            .rev()
             .find(|o| match &o.anchor {
                 SemanticAnchor::Anchored { public_concept, .. } => {
                     public_concept == &ec.public_intent
@@ -74,7 +76,10 @@ impl LocalConstructorUnit for ActionChainConstructor {
             .available_act_ports
             .iter()
             .filter(|a| {
-                a.is_probe_safe && a.effect_contract.is_none() && a.accepted_args_hint.len() >= 2
+                view.member_units.contains(&a.unit_id)
+                    && a.is_probe_safe
+                    && a.effect_contract.is_none()
+                    && a.accepted_args_hint.len() >= 2
             })
             .cloned()
             .collect();
@@ -83,16 +88,22 @@ impl LocalConstructorUnit for ActionChainConstructor {
 
         for prep in &prep_candidates {
             for cand_arg in &prep.accepted_args_hint {
+                let snap = cap.begin_shadow_trial();
                 budget.consume_probe()?;
-                let _ = cap.issue_probe(prep.id, cand_arg.clone())?;
+                let p_obs = cap.issue_probe(prep.id, cand_arg.clone())?;
+                if p_obs.violated_promise {
+                    cap.rollback_shadow_trial(snap);
+                    continue;
+                }
                 let sensed = cap.eval_observe_port(obs_port.id)?;
+                cap.rollback_shadow_trial(snap);
 
                 if values_agree(&sensed, &Value::ExactInt(1), 1e-9) {
                     let ir = ClosedLoopActionIr::PreconditionFeedbackChain {
+                        busy_avoid_obs: None,
                         readiness_obs: obs_port.id,
                         ready_value: Value::ExactInt(1),
-                        prep_act: prep.id,
-                        prep_arg: cand_arg.clone(),
+                        prep_act: Some((prep.id, cand_arg.clone())),
                         commit_act: commit_act.id,
                         timeout_ms: (view.trace_window_ms * 4.0).max(50.0),
                     };
@@ -100,7 +111,8 @@ impl LocalConstructorUnit for ActionChainConstructor {
                     let act_id =
                         cap.publish_act_port(self.name(), "reliable_commit", Some(ec.clone()), ir)?;
 
-                    // Held-out end-to-end closed-loop verification from an explicitly disarmed state!
+                    // Held-out end-to-end closed-loop verification inside ShadowSpace!
+                    let verify_snap = cap.begin_shadow_trial();
                     if let Some(other_arg) = prep
                         .accepted_args_hint
                         .iter()
@@ -112,12 +124,15 @@ impl LocalConstructorUnit for ActionChainConstructor {
                     budget.consume_probe()?;
                     let verify_obs =
                         cap.issue_probe(act_id, Value::Text("VERIFY_CLOSED_LOOP".into()))?;
-                    let witness_hit = verify_obs
-                        .arrived_cells
-                        .iter()
-                        .find(|(c, _)| *c == ec.witness_cell)
-                        .map(|(_, v)| values_agree(v, &ec.expected_witness, 1e-9))
-                        .unwrap_or(false);
+                    cap.rollback_shadow_trial(verify_snap);
+
+                    let witness_hit = !verify_obs.violated_promise
+                        && verify_obs
+                            .arrived_cells
+                            .iter()
+                            .find(|(c, _)| *c == ec.witness_cell)
+                            .map(|(_, v)| values_agree(v, &ec.expected_witness, 1e-9))
+                            .unwrap_or(false);
 
                     if !witness_hit {
                         return Err(LoError::CalibrationFailed(
@@ -125,6 +140,7 @@ impl LocalConstructorUnit for ActionChainConstructor {
                         ));
                     }
 
+                    report.parsimony_level = Some(2);
                     report.published_act_ports.push(act_id);
                     report.probes_issued = budget.probes_used - probes_before;
                     report.causal_anchor = Some(obs_port.anchor.clone());

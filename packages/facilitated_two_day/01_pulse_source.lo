@@ -1,0 +1,34 @@
+// Day-1 & Day-2 Package 01: Rhythmic Bus Clock & Bounded Probe Source (`PulseSource`)
+// Authored independently by `owner_a` in general target-machine statements.
+
+unit PulseSource (owner = owner_a) {
+  cell a_target_rate : Float = 25.0
+  cell a_actual_rate : Float = 25.0
+  cell a_probe_bus : Text = "QUIET"
+  cell a_slot_bus : Text = "IDLE"
+
+  operator a_rate_tracker -> a_actual_rate {
+    a_target_rate
+  }
+
+  act set_target_rate (args = [20.0, 55.0, 75.0]) {
+    set a_target_rate = arg
+  }
+
+  act micro_ping (probe_safe = true, args = ["PING"]) {
+    hesitate_if a_actual_rate > 85.0 "rate exceeds safe probe envelope"
+    set a_probe_bus = "MICRO_PULSE"
+  }
+
+  act await_next_slot (probe_safe = true, args = ["TICK"]) {
+    emit a_slot_bus = "BUS_TICK" after 2.0ms
+  }
+
+  promise_responsiveness owner_a_rate_authority (
+    setpoint_act = set_target_rate,
+    readout = a_actual_rate,
+    targets = [20.0, 55.0, 75.0],
+    settling_ms = 2.0,
+    tolerance = 1e-6
+  )
+}

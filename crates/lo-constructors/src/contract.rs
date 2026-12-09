@@ -49,6 +49,9 @@ impl SynthesisBudget {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SynthesisReport {
     pub constructor_name: String,
+    /// Selected level on the Trouble-Driven Parsimony Ladder (`Some(0)` = zero-sensor open-loop,
+    /// `Some(1)` = passive local trace latch, `Some(2)` = active probe sense organ + raw tap).
+    pub parsimony_level: Option<u8>,
     pub allocated_cells: Vec<CellId>,
     pub published_observe_ports: Vec<ObservePortId>,
     pub published_act_ports: Vec<ActPortId>,

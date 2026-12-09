@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use lo_core::{ActPortId, CallerId, CellId, JunctionId, ObservePortId, PromiseId, UnitId, Value};
-use lo_ir::{ClosedLoopActionIr, EffectContract, ReactiveObserveIr, SemanticAnchor};
+use lo_ir::{ClosedLoopActionIr, EffectContract, ReactiveObserveIr, SemanticAnchor, SignalTrigger};
 use serde::{Deserialize, Serialize};
 
 /// Provenance of how a `Unit` came into existence inside `Space`.
@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 pub enum UnitOrigin {
     /// Mounted from an independently authored `.lo` package or host module.
     MountedPackage { source_path: Option<String> },
-    /// Autonomously grown at a contact junction between existing `Unit`s.
+    /// Autonomously grown across authority boundaries at a contact junction.
     GrownAtJunction {
         junction: JunctionId,
         parent_units: Vec<UnitId>,
@@ -17,8 +17,7 @@ pub enum UnitOrigin {
     },
 }
 
-/// Directed structural dependency link between `Unit`s (enabling cross-scale inheritance audits
-/// and downward usage-pressure propagation).
+/// Directed structural dependency link between `Unit`s.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DependencyLink {
     pub provider_unit: UnitId,
@@ -27,25 +26,20 @@ pub struct DependencyLink {
     pub relation: String,
 }
 
-/// First-class runtime entity in LifeOperator `v0.2+`.
+/// First-class runtime entity in LifeOperator `v0.3+`.
 ///
-/// Crucially, an independently authored `.lo` package (`Unit A`, `Unit B`, `Unit C`, `Unit D`)
-/// and a circuit autonomously grown at a contact junction (`J_AB`) are the **exact same**
-/// runtime object (`Unit`), allowing grown circuits to be bound, composed, audited, or
-/// surgically lesioned without special-case host glue.
+/// Separates **Authority Boundaries** (`owner`, `private_cells`) from **Functional Organ Boundaries**
+/// (`GrownAtJunction` units spanning across independent packages via public ports and local state).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Unit {
     pub id: UnitId,
     pub name: String,
     pub owner: CallerId,
     pub origin: UnitOrigin,
-    /// If set to `false` via `Space::lesion_unit`, this `Unit`'s ports become inactive while
-    /// leaving all neighbor and consumer `Unit`s untouched (used for Surgical Lesion falsification).
     pub active: bool,
     pub owned_cells: Vec<CellId>,
-    /// Internal cells encapsulated inside this `Unit` (e.g., `Unit B`'s hidden readiness bit).
-    /// Private cells are invisible to `JunctionView` and external constructors.
     pub private_cells: BTreeSet<CellId>,
+    pub signal_triggers: Vec<SignalTrigger>,
     pub observe_ports: Vec<ObservePortId>,
     pub act_ports: Vec<ActPortId>,
     pub promises_upheld: Vec<PromiseId>,
@@ -53,35 +47,38 @@ pub struct Unit {
     pub dependencies: Vec<DependencyLink>,
 }
 
-/// First-class observation port exported by a `Unit` (either passive/stateful or active-probing).
+/// First-class observation port exported by a `Unit`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ObservePort {
     pub id: ObservePortId,
     pub unit_id: UnitId,
     pub name: String,
+    pub revision: u64,
     pub anchor: SemanticAnchor,
     pub body: ReactiveObserveIr,
+    /// Optional intermediate raw-echo tap cell exposed by an active-probe organ so Day-2+ programs
+    /// can branch finer distinctions without re-searching safe probe actions from scratch.
+    pub raw_tap_cell: Option<CellId>,
     pub invocations: u64,
 }
 
-/// First-class closed-loop or base action port exported by a `Unit`.
+/// First-class action port exported by a `Unit`, supporting explicit `Pin` (frozen revision +
+/// witness assumption check) and `Follow` (live re-calibrated revision) semantics.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ActPort {
     pub id: ActPortId,
     pub unit_id: UnitId,
     pub name: String,
-    /// True if this action is declared safe for bounded exploratory probing at a contact junction.
+    pub revision: u64,
+    /// Immutable historical snapshots of earlier revisions (`rev -> ClosedLoopActionIr`) so
+    /// `BindingPolicy::Pin` callers never experience silent code mutation.
+    pub pinned_revisions: BTreeMap<u64, ClosedLoopActionIr>,
     pub is_probe_safe: bool,
-    /// Candidate argument values advertised on the public interface (e.g. `[0, 1]` or `["PING"]`),
-    /// without revealing internal state semantics.
     pub accepted_args_hint: Vec<Value>,
     pub effect_contract: Option<EffectContract>,
     pub body: ClosedLoopActionIr,
-    /// Physical transport / actuation delay before receipts or echoes arrive on public cells.
     pub delivery_delay_ms: f64,
     pub invocations: u64,
-    /// Count of invocations by upper-layer consumers that hesitated or missed their effect contract
-    /// (providing downward usage pressure back into the junction).
     pub downward_misses: u64,
 }
 
@@ -94,6 +91,7 @@ pub enum ActReceipt {
     },
     VerifiedEffect {
         ticket: u64,
+        revision_used: u64,
         witness_cell: CellId,
         evidence: Value,
         elapsed_ms: f64,
@@ -102,6 +100,14 @@ pub enum ActReceipt {
     Hesitated {
         ticket: u64,
         reason: String,
+    },
+    /// Raised by `BindingPolicy::Pin` when the pinned code ran unchanged, but the external partner
+    /// violated the expected witness assumption (preventing silent inverted results!).
+    AssumptionInvalidated {
+        pinned_port: ActPortId,
+        pinned_revision: u64,
+        observed_witness: Value,
+        expected_witness: Value,
     },
     Failed {
         reason: String,
@@ -112,12 +118,14 @@ impl ActReceipt {
     pub fn is_verified(&self) -> bool {
         matches!(self, ActReceipt::VerifiedEffect { .. })
     }
+
+    pub fn is_assumption_invalidated(&self) -> bool {
+        matches!(self, ActReceipt::AssumptionInvalidated { .. })
+    }
 }
 
-/// Dynamic responsiveness commitment: guarantees that `owner` can actively vary targets via
-/// `setpoint_act` across `test_setpoints` and still observe `readout_cell` track each target
-/// within `tolerance` inside `max_settling_ms` (preventing grown circuits from satisfying
-/// invariants merely by freezing or jamming a parent `Unit`).
+/// Dynamic responsiveness commitment ensuring an original owner can actively change targets and
+/// observe faithful tracking without interference from newly grown circuits.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ResponsivenessPromise {
     pub id: PromiseId,

@@ -2,19 +2,52 @@ pub mod action_chain;
 pub mod active_observer;
 pub mod algebraic_null;
 pub mod contract;
+pub mod parsimony;
 pub mod shadow_crystal;
+pub mod tap_exaptation;
 
 pub use action_chain::ActionChainConstructor;
 pub use active_observer::ActiveObserverConstructor;
 pub use algebraic_null::grow_algebraic_nullspace_unit;
 pub use contract::{LocalConstructorUnit, SynthesisBudget, SynthesisReport};
+pub use parsimony::ParsimonyConstructor;
 pub use shadow_crystal::publish_crystallized_fast_act;
+pub use tap_exaptation::TapExaptationConstructor;
 
 use lo_core::{CallerId, FiberId, JunctionId, LoError};
 use lo_kernel::Space;
 
-/// Executes the standard local junction growth pipeline (`ActiveObserverConstructor` ->
-/// `ActionChainConstructor`) strictly through a non-omniscient `JunctionView` + `ConstructCap`.
+/// Executes the Trouble-Driven Parsimony Ladder (`L0 -> L1 -> L2`) strictly through a
+/// non-omniscient `JunctionView` + `ConstructCap`.
+pub fn grow_parsimony_circuit(
+    space: &mut Space,
+    constructor_caller: CallerId,
+    fiber: FiberId,
+    junction_id: JunctionId,
+    ctor: &ParsimonyConstructor,
+    budget: &mut SynthesisBudget,
+) -> Result<SynthesisReport, LoError> {
+    let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
+    let view = cap.refresh_view()?;
+    ctor.attempt_local_growth(&view, &mut cap, budget)
+}
+
+/// Executes Day-2+ `TapExaptationConstructor` strictly through `JunctionView` + `ConstructCap`.
+pub fn grow_tap_exaptation_circuit(
+    space: &mut Space,
+    constructor_caller: CallerId,
+    fiber: FiberId,
+    junction_id: JunctionId,
+    ctor: &TapExaptationConstructor,
+    budget: &mut SynthesisBudget,
+) -> Result<SynthesisReport, LoError> {
+    let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
+    let view = cap.refresh_view()?;
+    ctor.attempt_local_growth(&view, &mut cap, budget)
+}
+
+/// Executes the explicit two-stage (`ActiveObserverConstructor` -> `ActionChainConstructor`)
+/// growth pipeline strictly through `JunctionView` + `ConstructCap`.
 pub fn grow_junction_circuits(
     space: &mut Space,
     constructor_caller: CallerId,
@@ -38,27 +71,45 @@ pub fn grow_junction_circuits(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lo_core::{CallerId, Charter, Rights, Value};
+    use lo_core::{ActPortId, CallerId, CellId, Charter, FiberId, Rights, Value};
     use lo_ir::{
-        BaseUnitAction, ClosedLoopActionIr, CoordRef, EffectContract, IrOp, OpGraph, SemanticAnchor,
+        BindingPolicy, ClosedLoopActionIr, CoordRef, EffectContract, IrOp, OpGraph, RuleStmt,
+        SemanticAnchor, SignalTrigger,
     };
-    use lo_kernel::{ContactCoupling, Maturity, OperatorBody, Space, UnitOrigin};
+    use lo_kernel::{ActReceipt, ContactCoupling, Maturity, OperatorBody, Space, UnitOrigin};
     use std::collections::BTreeSet;
 
-    fn setup_ab_encounter(
-        inverted_b: bool,
-        expose_witness_at_junction: bool,
+    struct SharedEnvHandles {
+        space: Space,
+        fiber: FiberId,
+        jid: JunctionId,
+        j_caller: CallerId,
+        owner_b: CallerId,
+        unit_b: lo_core::UnitId,
+        b_polarity: CellId,
+        b_clobber: CellId,
+        slot_act: ActPortId,
+    }
+
+    /// Builds `Unit A` + `Unit B` using 100% general target-machine `RuleStmt` & `SignalTrigger`
+    /// (zero demo-specific opcodes!).
+    fn setup_general_shared_or_unshared_env(
+        shared_with_owner_b: bool,
+        expose_witness: bool,
         trace_window_ms: f64,
         transport_delay_ms: f64,
-    ) -> (Space, lo_core::FiberId, JunctionId, CallerId) {
+    ) -> SharedEnvHandles {
         let root = CallerId(1);
         let owner_a = CallerId(10);
         let owner_b = CallerId(20);
         let j_caller = CallerId(30);
 
-        let mut space = Space::new("constructor_test", Charter::root(root));
+        let mut space = Space::new("v03_constructor_test", Charter::root(root));
         space
             .grant_caller_charter(root, owner_a, Rights::ALL, &[])
+            .unwrap();
+        space
+            .grant_caller_charter(root, owner_b, Rights::ALL, &[])
             .unwrap();
         space
             .grant_caller_charter(
@@ -69,13 +120,13 @@ mod tests {
             )
             .unwrap();
 
-        // Unit A: adjustable rate source + bounded micro_ping
+        // Unit A: Pacemaker & bounded probe emitter
         let a_target = space.register_cell("a_target_rate", false, 8).unwrap();
         let a_actual = space.register_cell("a_actual_rate", false, 8).unwrap();
         let a_probe = space.register_cell("a_probe_bus", false, 8).unwrap();
-        let mut g_track = OpGraph::new("a_track");
-        let n_t = g_track.push(IrOp::Input(CoordRef::current(a_target)));
-        g_track.set_outputs(vec![n_t]);
+        let a_slot = space.register_cell("a_slot_bus", false, 8).unwrap();
+
+        let g_track = OpGraph::read_cell(a_target);
         space
             .register_operator(
                 owner_a,
@@ -86,15 +137,17 @@ mod tests {
                 vec![],
             )
             .unwrap();
+
         let unit_a = space
             .mount_unit(
                 owner_a,
-                "UnitA",
+                "PulseSource",
                 UnitOrigin::MountedPackage { source_path: None },
-                vec![a_target, a_actual, a_probe],
+                vec![a_target, a_actual, a_probe, a_slot],
                 BTreeSet::new(),
             )
             .unwrap();
+
         let set_rate_act = space
             .register_unit_act_port(
                 unit_a,
@@ -102,12 +155,16 @@ mod tests {
                 false,
                 vec![Value::Float(20.0), Value::Float(60.0)],
                 None,
-                ClosedLoopActionIr::BaseAction(BaseUnitAction::WriteCell {
-                    target_cell: a_target,
-                }),
+                ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::SetCell {
+                        target: a_target,
+                        expr: OpGraph::arg_val(),
+                    }],
+                },
                 0.0,
             )
             .unwrap();
+
         space
             .commit_responsiveness_promise(
                 unit_a,
@@ -115,11 +172,19 @@ mod tests {
                 "owner_a_setpoint_authority",
                 set_rate_act,
                 a_actual,
-                vec![Value::Float(20.0), Value::Float(50.0), Value::Float(75.0)],
+                vec![Value::Float(20.0), Value::Float(50.0)],
                 2.0,
                 1e-6,
             )
             .unwrap();
+
+        // `hesitate_if a_actual > 85.0` then emit `"MICRO_PULSE"`
+        let mut g_over = OpGraph::new("over_85");
+        let c85 = g_over.push(IrOp::Const(Value::Float(85.0)));
+        let cur_r = g_over.push(IrOp::Input(CoordRef::current(a_actual)));
+        let lt = g_over.push(IrOp::Lt(c85, cur_r));
+        g_over.set_outputs(vec![lt]);
+
         let ping_act = space
             .register_unit_act_port(
                 unit_a,
@@ -127,118 +192,414 @@ mod tests {
                 true,
                 vec![Value::Text("PING".into())],
                 None,
-                ClosedLoopActionIr::BaseAction(BaseUnitAction::BoundedMicroPing {
-                    rate_cell: a_actual,
-                    max_safe_rate: 85.0,
-                    probe_out_cell: a_probe,
-                    ping_token: Value::Text("MICRO_PULSE".into()),
-                }),
+                ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![
+                        RuleStmt::HesitateIf {
+                            cond: g_over,
+                            reason: "rate_exceeds_safe_probe_envelope".into(),
+                        },
+                        RuleStmt::SetCell {
+                            target: a_probe,
+                            expr: OpGraph::const_val(Value::Text("MICRO_PULSE".into())),
+                        },
+                    ],
+                },
                 0.0,
             )
             .unwrap();
 
-        // Unit B (normal: armed=1; inverted: armed=0 with completely different echo tokens)
-        let b_hidden = space.register_cell("b_hidden_armed", false, 8).unwrap();
+        let slot_act = space
+            .register_unit_act_port(
+                unit_a,
+                "await_next_slot",
+                true,
+                vec![Value::Text("TICK".into())],
+                None,
+                ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::EmitDelayed {
+                        target: a_slot,
+                        expr: OpGraph::const_val(Value::Text("BUS_TICK".into())),
+                        delay_ms: 2.0,
+                    }],
+                },
+                0.0,
+            )
+            .unwrap();
+
+        // Unit B: General state-machine organ written solely with `RuleStmt` & `SignalTrigger`
+        let b_slot_phase = space.register_cell("b_slot_phase", false, 8).unwrap();
+        let b_reserved = space.register_cell("b_owner_reserved", false, 8).unwrap();
+        let b_mode = space.register_cell("b_stage_mode", false, 8).unwrap();
+        let b_polarity = space.register_cell("b_polarity", false, 8).unwrap();
+        let b_thermal = space.register_cell("b_thermal_grade", false, 8).unwrap();
+
         let b_status = space.register_cell("b_public_status", false, 8).unwrap();
-        let b_ack = space.register_cell("b_arm_ack", false, 8).unwrap();
+        let b_probe_in = space.register_cell("b_probe_in", false, 8).unwrap();
+        let b_slot_in = space.register_cell("b_slot_in", false, 8).unwrap();
+        let b_ack = space.register_cell("b_stage_ack", false, 8).unwrap();
         let b_echo = space.register_cell("b_echo_bus", false, 8).unwrap();
-        let b_out = space.register_cell("b_external_outcome", false, 8).unwrap();
+        let b_clobber = space.register_cell("b_clobber_count", false, 8).unwrap();
+        let b_day1_out = space.register_cell("b_day1_witness", false, 8).unwrap();
+        let b_day2_out = space.register_cell("b_day2_witness", false, 8).unwrap();
+        let b_therm_out = space.register_cell("b_thermal_witness", false, 8).unwrap();
 
-        let (armed_val, unarmed_val, echo_armed, echo_unarmed) = if inverted_b {
-            (
-                Value::ExactInt(0),
-                Value::ExactInt(1),
-                Value::Text("INV_ECHO_ZERO_READY".into()),
-                Value::Text("INV_ECHO_ONE_CLOSED".into()),
-            )
-        } else {
-            (
-                Value::ExactInt(1),
-                Value::ExactInt(0),
-                Value::Text("ECHO_HIGH".into()),
-                Value::Text("ECHO_LOW".into()),
-            )
-        };
+        // Owner B's non-clobbering invariant: `b_clobber_count == 0`!
+        let g_clobber = OpGraph::read_cell(b_clobber);
+        space
+            .commit_promise(owner_b, "owner_b_no_clobber", g_clobber, vec![0.0], 1e-9)
+            .unwrap();
 
-        let mut priv_b = BTreeSet::new();
-        priv_b.insert(b_hidden);
+        let priv_b: BTreeSet<CellId> = [b_slot_phase, b_reserved, b_mode, b_polarity, b_thermal]
+            .into_iter()
+            .collect();
+
         let unit_b = space
             .mount_unit(
                 owner_b,
-                if inverted_b {
-                    "UnitB_Inverted"
-                } else {
-                    "UnitB"
-                },
+                "SharedOrgan",
                 UnitOrigin::MountedPackage { source_path: None },
-                vec![b_hidden, b_status, b_ack, b_echo, b_out],
+                vec![
+                    b_slot_phase,
+                    b_reserved,
+                    b_mode,
+                    b_polarity,
+                    b_thermal,
+                    b_status,
+                    b_probe_in,
+                    b_slot_in,
+                    b_ack,
+                    b_echo,
+                    b_clobber,
+                    b_day1_out,
+                    b_day2_out,
+                    b_therm_out,
+                ],
                 priv_b,
             )
             .unwrap();
-        let arm_act = space
-            .register_unit_act_port(
+
+        // Helper graph: `b_mode == b_polarity` (is primed!)
+        let g_is_primed = {
+            let mut g = OpGraph::new("is_primed");
+            let m = g.push(IrOp::Input(CoordRef::current(b_mode)));
+            let p = g.push(IrOp::Input(CoordRef::current(b_polarity)));
+            let eq = g.push(IrOp::Eq {
+                a: m,
+                b: p,
+                tol: 1e-9,
+            });
+            g.set_outputs(vec![eq]);
+            g
+        };
+        let g_unprimed_val = {
+            let mut g = OpGraph::new("unprimed_val");
+            let one = g.push(IrOp::Const(Value::ExactInt(1)));
+            let p = g.push(IrOp::Input(CoordRef::current(b_polarity)));
+            let s = g.push(IrOp::Sub(one, p));
+            g.set_outputs(vec![s]);
+            g
+        };
+        let g_inc_clobber = {
+            let mut g = OpGraph::new("inc_clobber");
+            let cur = g.push(IrOp::Input(CoordRef::current(b_clobber)));
+            let one = g.push(IrOp::Const(Value::ExactInt(1)));
+            let add = g.push(IrOp::Add(cur, one));
+            g.set_outputs(vec![add]);
+            g
+        };
+        let g_flip_thermal = {
+            let mut g = OpGraph::new("flip_thermal");
+            let one = g.push(IrOp::Const(Value::ExactInt(1)));
+            let cur = g.push(IrOp::Input(CoordRef::current(b_thermal)));
+            let sub = g.push(IrOp::Sub(one, cur));
+            g.set_outputs(vec![sub]);
+            g
+        };
+
+        // Trigger 1: `on_signal b_probe_in` -> 3-way echo (`ECHO_BUSY`, `ECHO_PRIMED`, `ECHO_COLD`,
+        // or `INV_PRIMED` / `INV_COLD` when `b_polarity == 0`!)
+        space
+            .register_unit_signal_trigger(
                 unit_b,
-                "arm_gate",
-                true,
-                vec![Value::ExactInt(0), Value::ExactInt(1)],
-                None,
-                ClosedLoopActionIr::BaseAction(BaseUnitAction::ArmHiddenState {
-                    hidden_state_cell: b_hidden,
-                    armed_value: armed_val.clone(),
-                    receipt_cell: b_ack,
-                    ack_value: Value::Text("ACK".into()),
-                }),
-                2.0,
-            )
-            .unwrap();
-        let echo_act = space
-            .register_unit_act_port(
-                unit_b,
-                "echo_responder",
-                true,
-                vec![],
-                None,
-                ClosedLoopActionIr::BaseAction(BaseUnitAction::EchoHiddenReadiness {
-                    hidden_state_cell: b_hidden,
-                    armed_value: armed_val.clone(),
-                    echo_cell: b_echo,
-                    echo_if_armed: echo_armed,
-                    echo_if_unarmed: echo_unarmed,
-                }),
-                0.0,
-            )
-            .unwrap();
-        let commit_act = space
-            .register_unit_act_port(
-                unit_b,
-                "commit_job",
-                false,
-                vec![Value::Text("JOB".into())],
-                Some(EffectContract {
-                    public_intent: "verified_gated_commit".into(),
-                    witness_cell: b_out,
-                    witness_pointer: None,
-                    expected_witness: Value::Text("COMMITTED".into()),
-                }),
-                ClosedLoopActionIr::BaseAction(BaseUnitAction::GatedCommit {
-                    hidden_state_cell: b_hidden,
-                    armed_value: armed_val,
-                    unarmed_value: unarmed_val.clone(),
-                    external_outcome_cell: b_out,
-                    success_outcome: Value::Text("COMMITTED".into()),
-                    dropped_outcome: Value::Text("DROPPED".into()),
-                }),
-                2.0,
+                SignalTrigger {
+                    name: "on_probe_pulse".into(),
+                    watch_cell: b_probe_in,
+                    ignore_values: vec![Value::Unbound],
+                    program: vec![RuleStmt::If {
+                        cond: OpGraph::cell_eq_val(b_reserved, Value::ExactInt(1)),
+                        then_branch: vec![RuleStmt::SetCell {
+                            target: b_echo,
+                            expr: OpGraph::const_val(Value::Text("ECHO_BUSY".into())),
+                        }],
+                        else_branch: vec![RuleStmt::If {
+                            cond: OpGraph::cell_eq_val(b_polarity, Value::ExactInt(1)),
+                            then_branch: vec![RuleStmt::If {
+                                cond: g_is_primed.clone(),
+                                then_branch: vec![RuleStmt::SetCell {
+                                    target: b_echo,
+                                    expr: OpGraph::const_val(Value::Text("ECHO_PRIMED".into())),
+                                }],
+                                else_branch: vec![RuleStmt::SetCell {
+                                    target: b_echo,
+                                    expr: OpGraph::const_val(Value::Text("ECHO_COLD".into())),
+                                }],
+                            }],
+                            else_branch: vec![RuleStmt::If {
+                                cond: g_is_primed.clone(),
+                                then_branch: vec![RuleStmt::SetCell {
+                                    target: b_echo,
+                                    expr: OpGraph::const_val(Value::Text("INV_PRIMED".into())),
+                                }],
+                                else_branch: vec![RuleStmt::SetCell {
+                                    target: b_echo,
+                                    expr: OpGraph::const_val(Value::Text("INV_COLD".into())),
+                                }],
+                            }],
+                        }],
+                    }],
+                },
             )
             .unwrap();
 
-        let mut vis = vec![a_actual, a_probe, b_status, b_ack, b_echo];
+        // Trigger 2: `on_signal b_slot_in` -> advances 3-phase cycle (0=BUSY if shared, 1=COLD, 2=PRIMED)
+        // and toggles `b_thermal_grade` on phase wrap so thermal grade is orthogonal to PRIMED/COLD!
+        let busy_val_on_slot0 = if shared_with_owner_b { 1 } else { 0 };
+        space
+            .register_unit_signal_trigger(
+                unit_b,
+                SignalTrigger {
+                    name: "on_slot_tick".into(),
+                    watch_cell: b_slot_in,
+                    ignore_values: vec![Value::Unbound],
+                    program: vec![RuleStmt::If {
+                        cond: OpGraph::cell_eq_val(b_slot_phase, Value::ExactInt(0)),
+                        then_branch: vec![
+                            RuleStmt::SetCell {
+                                target: b_slot_phase,
+                                expr: OpGraph::const_val(Value::ExactInt(1)),
+                            },
+                            RuleStmt::SetCell {
+                                target: b_reserved,
+                                expr: OpGraph::const_val(Value::ExactInt(0)),
+                            },
+                            RuleStmt::SetCell {
+                                target: b_mode,
+                                expr: g_unprimed_val.clone(),
+                            },
+                        ],
+                        else_branch: vec![RuleStmt::If {
+                            cond: OpGraph::cell_eq_val(b_slot_phase, Value::ExactInt(1)),
+                            then_branch: vec![
+                                RuleStmt::SetCell {
+                                    target: b_slot_phase,
+                                    expr: OpGraph::const_val(Value::ExactInt(2)),
+                                },
+                                RuleStmt::SetCell {
+                                    target: b_reserved,
+                                    expr: OpGraph::const_val(Value::ExactInt(0)),
+                                },
+                                RuleStmt::SetCell {
+                                    target: b_mode,
+                                    expr: OpGraph::read_cell(b_polarity),
+                                },
+                            ],
+                            else_branch: vec![
+                                RuleStmt::SetCell {
+                                    target: b_slot_phase,
+                                    expr: OpGraph::const_val(Value::ExactInt(0)),
+                                },
+                                RuleStmt::SetCell {
+                                    target: b_reserved,
+                                    expr: OpGraph::const_val(Value::ExactInt(busy_val_on_slot0)),
+                                },
+                                RuleStmt::SetCell {
+                                    target: b_mode,
+                                    expr: g_unprimed_val.clone(),
+                                },
+                                RuleStmt::SetCell {
+                                    target: b_thermal,
+                                    expr: g_flip_thermal,
+                                },
+                            ],
+                        }],
+                    }],
+                },
+            )
+            .unwrap();
+
+        let stage_act = space
+            .register_unit_act_port(
+                unit_b,
+                "stage_mode",
+                true,
+                vec![Value::ExactInt(0), Value::ExactInt(1)],
+                None,
+                ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::If {
+                        cond: OpGraph::cell_eq_val(b_reserved, Value::ExactInt(1)),
+                        then_branch: vec![
+                            RuleStmt::SetCell {
+                                target: b_clobber,
+                                expr: g_inc_clobber.clone(),
+                            },
+                            RuleStmt::SetCell {
+                                target: b_day1_out,
+                                expr: OpGraph::const_val(Value::Text("CLOBBERED".into())),
+                            },
+                        ],
+                        else_branch: vec![
+                            RuleStmt::SetCell {
+                                target: b_mode,
+                                expr: OpGraph::arg_val(),
+                            },
+                            RuleStmt::SetCell {
+                                target: b_ack,
+                                expr: OpGraph::const_val(Value::Text("STAGE_ACK".into())),
+                            },
+                        ],
+                    }],
+                },
+                1.0,
+            )
+            .unwrap();
+
+        let commit_work_act = space
+            .register_unit_act_port(
+                unit_b,
+                "commit_work",
+                false,
+                vec![Value::Text("JOB".into())],
+                Some(EffectContract {
+                    public_intent: "safe_shared_commit".into(),
+                    witness_cell: b_day1_out,
+                    witness_pointer: None,
+                    expected_witness: Value::Text("COMMITTED".into()),
+                }),
+                ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::If {
+                        cond: OpGraph::cell_eq_val(b_reserved, Value::ExactInt(1)),
+                        then_branch: vec![
+                            RuleStmt::SetCell {
+                                target: b_clobber,
+                                expr: g_inc_clobber.clone(),
+                            },
+                            RuleStmt::SetCell {
+                                target: b_day1_out,
+                                expr: OpGraph::const_val(Value::Text("CLOBBERED".into())),
+                            },
+                        ],
+                        else_branch: vec![RuleStmt::If {
+                            cond: g_is_primed.clone(),
+                            then_branch: vec![
+                                RuleStmt::SetCell {
+                                    target: b_day1_out,
+                                    expr: OpGraph::const_val(Value::Text("COMMITTED".into())),
+                                },
+                                RuleStmt::SetCell {
+                                    target: b_mode,
+                                    expr: g_unprimed_val.clone(),
+                                },
+                            ],
+                            else_branch: vec![RuleStmt::SetCell {
+                                target: b_day1_out,
+                                expr: OpGraph::const_val(Value::Text("DROPPED".into())),
+                            }],
+                        }],
+                    }],
+                },
+                1.0,
+            )
+            .unwrap();
+
+        let direct_fast_act = space
+            .register_unit_act_port(
+                unit_b,
+                "direct_fast_commit",
+                false,
+                vec![Value::Text("FAST_JOB".into())],
+                Some(EffectContract {
+                    public_intent: "opportunistic_direct_commit".into(),
+                    witness_cell: b_day2_out,
+                    witness_pointer: None,
+                    expected_witness: Value::Text("DIRECT_HIT".into()),
+                }),
+                ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::If {
+                        cond: OpGraph::cell_eq_val(b_reserved, Value::ExactInt(1)),
+                        then_branch: vec![
+                            RuleStmt::SetCell {
+                                target: b_clobber,
+                                expr: g_inc_clobber.clone(),
+                            },
+                            RuleStmt::SetCell {
+                                target: b_day2_out,
+                                expr: OpGraph::const_val(Value::Text("CLOBBERED".into())),
+                            },
+                        ],
+                        else_branch: vec![RuleStmt::If {
+                            cond: g_is_primed.clone(),
+                            then_branch: vec![RuleStmt::SetCell {
+                                target: b_day2_out,
+                                expr: OpGraph::const_val(Value::Text("DIRECT_HIT".into())),
+                            }],
+                            else_branch: vec![RuleStmt::SetCell {
+                                target: b_day2_out,
+                                expr: OpGraph::const_val(Value::Text("COLD_MISS".into())),
+                            }],
+                        }],
+                    }],
+                },
+                1.0,
+            )
+            .unwrap();
+
+        let thermal_act = space
+            .register_unit_act_port(
+                unit_b,
+                "thermal_commit",
+                false,
+                vec![Value::Text("THERM_JOB".into())],
+                Some(EffectContract {
+                    public_intent: "thermal_grade_commit".into(),
+                    witness_cell: b_therm_out,
+                    witness_pointer: None,
+                    expected_witness: Value::Text("COOL_COMMITTED".into()),
+                }),
+                ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::If {
+                        cond: OpGraph::cell_eq_val(b_reserved, Value::ExactInt(1)),
+                        then_branch: vec![RuleStmt::SetCell {
+                            target: b_clobber,
+                            expr: g_inc_clobber,
+                        }],
+                        else_branch: vec![RuleStmt::If {
+                            cond: OpGraph::cell_eq_val(b_thermal, Value::ExactInt(0)),
+                            then_branch: vec![RuleStmt::SetCell {
+                                target: b_therm_out,
+                                expr: OpGraph::const_val(Value::Text("COOL_COMMITTED".into())),
+                            }],
+                            else_branch: vec![RuleStmt::SetCell {
+                                target: b_therm_out,
+                                expr: OpGraph::const_val(Value::Text("HOT_REJECTED".into())),
+                            }],
+                        }],
+                    }],
+                },
+                1.0,
+            )
+            .unwrap();
+
+        let mut vis = vec![a_actual, a_probe, a_slot, b_status, b_ack, b_echo];
         let mut outcomes = vec![];
-        let mut acts = vec![ping_act, arm_act];
-        if expose_witness_at_junction {
-            vis.push(b_out);
-            outcomes.push(b_out);
-            acts.push(commit_act);
+        let mut acts = if shared_with_owner_b {
+            vec![ping_act, slot_act, stage_act]
+        } else {
+            vec![ping_act, stage_act]
+        };
+        if expose_witness {
+            vis.extend([b_day1_out, b_day2_out, b_therm_out]);
+            outcomes.extend([b_day1_out, b_day2_out, b_therm_out]);
+            acts.extend([commit_work_act, direct_fast_act, thermal_act]);
         }
 
         let jid = space
@@ -250,11 +611,20 @@ mod tests {
                 vec![b_status],
                 vec![a_probe],
                 outcomes,
-                vec![ContactCoupling {
-                    trigger_cell: a_probe,
-                    trigger_match: Some(Value::Text("MICRO_PULSE".into())),
-                    responder_act: echo_act,
-                }],
+                vec![
+                    ContactCoupling {
+                        trigger_cell: a_probe,
+                        trigger_match: Some(Value::Text("MICRO_PULSE".into())),
+                        responder_act: None,
+                        forward_to_cell: Some(b_probe_in),
+                    },
+                    ContactCoupling {
+                        trigger_cell: a_slot,
+                        trigger_match: Some(Value::Text("BUS_TICK".into())),
+                        responder_act: None,
+                        forward_to_cell: Some(b_slot_in),
+                    },
+                ],
                 vec![],
                 acts,
                 trace_window_ms,
@@ -269,93 +639,392 @@ mod tests {
         space
             .inject(root, fiber, a_actual, Value::Float(25.0), 0.0)
             .unwrap();
+        // Start in phase 1 (COLD, unreserved)
         space
-            .inject(root, fiber, b_hidden, unarmed_val, 0.0)
+            .inject(root, fiber, b_slot_phase, Value::ExactInt(1), 0.0)
             .unwrap();
         space
-            .inject(root, fiber, b_status, Value::Text("IDLE".into()), 0.0)
+            .inject(root, fiber, b_reserved, Value::ExactInt(0), 0.0)
+            .unwrap();
+        space
+            .inject(root, fiber, b_mode, Value::ExactInt(0), 0.0)
+            .unwrap();
+        space
+            .inject(root, fiber, b_polarity, Value::ExactInt(1), 0.0)
+            .unwrap();
+        space
+            .inject(root, fiber, b_thermal, Value::ExactInt(0), 0.0)
+            .unwrap();
+        space
+            .inject(root, fiber, b_clobber, Value::ExactInt(0), 0.0)
+            .unwrap();
+        space
+            .inject(root, fiber, b_status, Value::Text("ONLINE".into()), 0.0)
             .unwrap();
 
-        (space, fiber, jid, j_caller)
+        SharedEnvHandles {
+            space,
+            fiber,
+            jid,
+            j_caller,
+            owner_b,
+            unit_b,
+            b_polarity,
+            b_clobber,
+            slot_act,
+        }
     }
 
     #[test]
-    fn active_observer_and_action_chain_grow_calibrate_inverted_and_lesion() {
-        for inverted in [false, true] {
-            let (mut space, fiber, jid, j_caller) = setup_ab_encounter(inverted, true, 25.0, 6.0);
-            let consumer_c = CallerId(40);
-            space
-                .grant_caller_charter(CallerId(1), consumer_c, Rights::ALL, &[])
-                .unwrap();
+    fn trouble_driven_silence_and_unshared_l0_parsimony() {
+        let mut env = setup_general_shared_or_unshared_env(false, true, 25.0, 6.0);
+        let caller_c = CallerId(40);
+        env.space
+            .grant_caller_charter(CallerId(1), caller_c, Rights::ALL, &[])
+            .unwrap();
 
-            // Before growth: consumer C calling by public intent fails on unarmed Unit B!
-            let rec_before = space
+        // 1. Before any trouble (`frustration_count == 0`): 0 probes, 0 cells allocated!
+        let ctor = ParsimonyConstructor::new(true).with_target_intent("safe_shared_commit");
+        let mut budget_quiet = SynthesisBudget::new(32, 4);
+        let rep_quiet = grow_parsimony_circuit(
+            &mut env.space,
+            env.j_caller,
+            env.fiber,
+            env.jid,
+            &ctor,
+            &mut budget_quiet,
+        )
+        .unwrap();
+        assert_eq!(rep_quiet.probes_issued, 0);
+        assert!(rep_quiet.published_act_ports.is_empty());
+
+        // 2. Caller C experiences 1 natural frustration episode on COLD Unit B
+        let miss = env
+            .space
+            .invoke_by_effect_intent(
+                caller_c,
+                env.fiber,
+                "safe_shared_commit",
+                Value::Text("JOB_0".into()),
+            )
+            .unwrap();
+        assert!(!miss.is_verified());
+
+        // 3. Because Unit B is unshared, ParsimonyConstructor selects L0 (0 cells, 0 sensors, <= 5 probes!)
+        let mut budget_l0 = SynthesisBudget::new(16, 4);
+        let rep_l0 = grow_parsimony_circuit(
+            &mut env.space,
+            env.j_caller,
+            env.fiber,
+            env.jid,
+            &ctor,
+            &mut budget_l0,
+        )
+        .unwrap();
+        assert_eq!(rep_l0.parsimony_level, Some(0));
+        assert_eq!(rep_l0.allocated_cells.len(), 0);
+        assert_eq!(rep_l0.published_observe_ports.len(), 0);
+        assert!(rep_l0.probes_issued <= 5);
+
+        for k in 1..=4 {
+            let ok = env
+                .space
                 .invoke_by_effect_intent(
-                    consumer_c,
-                    fiber,
-                    "verified_gated_commit",
-                    Value::Text("JOB_0".into()),
+                    caller_c,
+                    env.fiber,
+                    "safe_shared_commit",
+                    Value::Text(format!("JOB_{k}")),
                 )
                 .unwrap();
-            assert!(!rec_before.is_verified());
-
-            // Local constructor growth at J_AB (zero omniscience!)
-            let mut budget = SynthesisBudget::new(32, 4);
-            let (obs_rep, act_rep) =
-                grow_junction_circuits(&mut space, j_caller, fiber, jid, &mut budget).unwrap();
-            assert_eq!(obs_rep.allocated_cells.len(), 1);
-            assert_eq!(act_rep.published_act_ports.len(), 1);
-
-            // Consumer C's exact same 1-line call now succeeds 100% across consecutive unarmed jobs!
-            for idx in 1..=5 {
-                let rec = space
-                    .invoke_by_effect_intent(
-                        consumer_c,
-                        fiber,
-                        "verified_gated_commit",
-                        Value::Text(format!("JOB_{idx}")),
-                    )
-                    .unwrap();
-                assert!(rec.is_verified());
-            }
-
-            // Surgical Lesion: disable ONLY J_AB's grown Unit -> C immediately drops back to failure!
-            let grown_uid = space.junctions[&jid].grown_unit.unwrap();
-            space.set_unit_active(grown_uid, false).unwrap();
-            let rec_lesioned = space
-                .invoke_by_effect_intent(
-                    consumer_c,
-                    fiber,
-                    "verified_gated_commit",
-                    Value::Text("JOB_LESION".into()),
-                )
-                .unwrap();
-            assert!(!rec_lesioned.is_verified());
-
-            // Restore J_AB's grown Unit -> C immediately recovers 100%!
-            space.set_unit_active(grown_uid, true).unwrap();
-            let rec_restored = space
-                .invoke_by_effect_intent(
-                    consumer_c,
-                    fiber,
-                    "verified_gated_commit",
-                    Value::Text("JOB_RESTORED".into()),
-                )
-                .unwrap();
-            assert!(rec_restored.is_verified());
+            assert!(ok.is_verified());
         }
+    }
+
+    #[test]
+    fn two_day_shared_l2_snapshot_exaptation_orthogonal_and_live_pin_follow_flip() {
+        let mut env = setup_general_shared_or_unshared_env(true, true, 25.0, 6.0);
+        let caller_c = CallerId(40);
+        env.space
+            .grant_caller_charter(CallerId(1), caller_c, Rights::ALL, &[])
+            .unwrap();
+
+        // Day 1: Caller C experiences frustration on COLD window
+        let miss = env
+            .space
+            .invoke_by_effect_intent(
+                caller_c,
+                env.fiber,
+                "safe_shared_commit",
+                Value::Text("DAY1_0".into()),
+            )
+            .unwrap();
+        assert!(!miss.is_verified());
+
+        // Day 1 growth: L0 rejected due to Owner B's Promise -> grows L2 (1-bit safe_window_sense + raw_echo_tap)
+        let ctor_day1 = ParsimonyConstructor::new(true).with_target_intent("safe_shared_commit");
+        let mut budget_d1 = SynthesisBudget::new(32, 4);
+        let rep_d1 = grow_parsimony_circuit(
+            &mut env.space,
+            env.j_caller,
+            env.fiber,
+            env.jid,
+            &ctor_day1,
+            &mut budget_d1,
+        )
+        .unwrap();
+        assert_eq!(rep_d1.parsimony_level, Some(2));
+        assert_eq!(rep_d1.published_observe_ports.len(), 1);
+        let grown_day1_port = rep_d1.published_act_ports[0];
+
+        // Verify zero clobbers on Owner B across 6 consecutive bus slots (2 BUSY, 2 COLD, 2 PRIMED)
+        let mut verified_free = 0;
+        let mut hesitated_busy = 0;
+        for s in 0..6 {
+            let rec = env
+                .space
+                .invoke_by_effect_intent(
+                    caller_c,
+                    env.fiber,
+                    "safe_shared_commit",
+                    Value::Text(format!("DAY1_SLOT_{s}")),
+                )
+                .unwrap();
+            if rec.is_verified() {
+                verified_free += 1;
+            } else if matches!(rec, ActReceipt::Hesitated { .. }) {
+                hesitated_busy += 1;
+            }
+            let _ = env
+                .space
+                .invoke_act_port(
+                    CallerId(1),
+                    env.fiber,
+                    env.slot_act,
+                    Value::Text("TICK".into()),
+                )
+                .unwrap();
+        }
+        assert_eq!(verified_free, 4);
+        assert_eq!(hesitated_busy, 2);
+        assert!(env.space.check_pinned_promises_ok(env.fiber).is_ok());
+
+        // End of Day 1: Cold JSON Snapshot & Cold Restore!
+        let snap_json = env.space.save_snapshot_json().unwrap();
+        let mut day2_space = Space::load_snapshot_json(&snap_json).unwrap();
+
+        // Day 2 Regime B: Tight probe budget (`max_probes = 9`) for `opportunistic_direct_commit`
+        // (1) Cold-start baseline without Day-1 organ exhausts 9 probes and fails!
+        {
+            let mut cold_env = setup_general_shared_or_unshared_env(true, true, 25.0, 6.0);
+            let cold_ctor =
+                ParsimonyConstructor::new(false).with_target_intent("opportunistic_direct_commit");
+            let mut tight_budget = SynthesisBudget::new(9, 4);
+            let cold_res = grow_parsimony_circuit(
+                &mut cold_env.space,
+                cold_env.j_caller,
+                cold_env.fiber,
+                cold_env.jid,
+                &cold_ctor,
+                &mut tight_budget,
+            );
+            assert!(matches!(cold_res, Err(LoError::QuotaExceeded { .. })));
+        }
+
+        // (2) LifeOperator Exaptation taps Day-1's `raw_echo_tap` within <= 9 probes!
+        let exapt_b = TapExaptationConstructor::new("opportunistic_direct_commit");
+        let mut tight_budget_b = SynthesisBudget::new(9, 4);
+        let rep_b = grow_tap_exaptation_circuit(
+            &mut day2_space,
+            env.j_caller,
+            env.fiber,
+            env.jid,
+            &exapt_b,
+            &mut tight_budget_b,
+        )
+        .unwrap();
+        assert!(rep_b.probes_issued <= 9);
+        assert_eq!(rep_b.published_act_ports.len(), 1);
+
+        // Verify Day-2 Regime B hits 100% on PRIMED windows, hesitates on BUSY & COLD, and Day 1 STILL works!
+        let mut fast_hits = 0;
+        for _ in 0..6 {
+            let r2 = day2_space
+                .invoke_by_effect_intent(
+                    caller_c,
+                    env.fiber,
+                    "opportunistic_direct_commit",
+                    Value::Text("FAST".into()),
+                )
+                .unwrap();
+            if r2.is_verified() {
+                fast_hits += 1;
+            } else {
+                assert!(matches!(r2, ActReceipt::Hesitated { .. }));
+            }
+            let _ = day2_space
+                .invoke_act_port(
+                    CallerId(1),
+                    env.fiber,
+                    env.slot_act,
+                    Value::Text("TICK".into()),
+                )
+                .unwrap();
+        }
+        assert_eq!(fast_hits, 2);
+        assert!(day2_space.check_pinned_promises_ok(env.fiber).is_ok());
+
+        // Day 2 Regime C: Orthogonal `thermal_grade_commit` honestly fails calibration (0 fake shortcut!)
+        let exapt_c = TapExaptationConstructor::new("thermal_grade_commit");
+        let mut budget_c = SynthesisBudget::new(16, 4);
+        let res_c = grow_tap_exaptation_circuit(
+            &mut day2_space,
+            env.j_caller,
+            env.fiber,
+            env.jid,
+            &exapt_c,
+            &mut budget_c,
+        );
+        assert!(matches!(res_c, Err(LoError::CalibrationFailed(_))));
+
+        // Live In-Place Partner Polarity Flip inside `day2_space`:
+        // Owner B flips `b_polarity` from 1 -> 0 live without restarting `Space`!
+        day2_space
+            .owner_write_unit_cell(
+                env.owner_b,
+                env.fiber,
+                env.unit_b,
+                env.b_polarity,
+                Value::ExactInt(0),
+            )
+            .unwrap();
+
+        let pin_binding = BindingPolicy::Pin {
+            target_port: grown_day1_port,
+            pinned_revision: 1,
+            verify_witness: true,
+        };
+        let follow_binding = BindingPolicy::Follow {
+            required_intent: "safe_shared_commit".into(),
+        };
+
+        // Ensure we test on a non-busy slot so polarity mismatch manifests immediately
+        let mut saw_pin_invalidated = false;
+        for _ in 0..3 {
+            let pin_rec = day2_space
+                .invoke_with_binding(
+                    caller_c,
+                    env.fiber,
+                    &pin_binding,
+                    Value::Text("PIN_CALL".into()),
+                )
+                .unwrap();
+            if matches!(pin_rec, ActReceipt::AssumptionInvalidated { .. }) {
+                saw_pin_invalidated = true;
+                break;
+            }
+            let _ = day2_space
+                .invoke_act_port(
+                    CallerId(1),
+                    env.fiber,
+                    env.slot_act,
+                    Value::Text("TICK".into()),
+                )
+                .unwrap();
+        }
+        assert!(saw_pin_invalidated);
+
+        // Follow caller safely brakes on first call (`0` clobbers!), triggers re-calibration to rev=2, and recovers 100%!
+        let follow_brake = day2_space
+            .invoke_with_binding(
+                caller_c,
+                env.fiber,
+                &follow_binding,
+                Value::Text("FOLLOW_BRAKE".into()),
+            )
+            .unwrap();
+        assert!(!follow_brake.is_verified());
+        assert!(day2_space.check_pinned_promises_ok(env.fiber).is_ok());
+
+        let mut recal_budget = SynthesisBudget::new(32, 4);
+        let rep_rev2 = grow_parsimony_circuit(
+            &mut day2_space,
+            env.j_caller,
+            env.fiber,
+            env.jid,
+            &ctor_day1,
+            &mut recal_budget,
+        )
+        .unwrap();
+        assert_eq!(rep_rev2.published_act_ports[0], grown_day1_port);
+        assert_eq!(day2_space.act_ports[&grown_day1_port].revision, 2);
+
+        // Now Follow succeeds at rev=2, while Pin STILL stays frozen at rev=1 and STILL reports AssumptionInvalidated!
+        let mut follow_rev2_ok = false;
+        let mut pin_still_invalidated = false;
+        for _ in 0..3 {
+            let f_rec = day2_space
+                .invoke_with_binding(
+                    caller_c,
+                    env.fiber,
+                    &follow_binding,
+                    Value::Text("FOLLOW_REV2".into()),
+                )
+                .unwrap();
+            if let ActReceipt::VerifiedEffect { revision_used, .. } = f_rec {
+                assert_eq!(revision_used, 2);
+                follow_rev2_ok = true;
+            }
+            let p_rec = day2_space
+                .invoke_with_binding(
+                    caller_c,
+                    env.fiber,
+                    &pin_binding,
+                    Value::Text("PIN_STILL_REV1".into()),
+                )
+                .unwrap();
+            if matches!(
+                p_rec,
+                ActReceipt::AssumptionInvalidated {
+                    pinned_revision: 1,
+                    ..
+                }
+            ) {
+                pin_still_invalidated = true;
+            }
+            let _ = day2_space
+                .invoke_act_port(
+                    CallerId(1),
+                    env.fiber,
+                    env.slot_act,
+                    Value::Text("TICK".into()),
+                )
+                .unwrap();
+        }
+        assert!(follow_rev2_ok);
+        assert!(pin_still_invalidated);
+        assert!(day2_space.check_pinned_promises_ok(env.fiber).is_ok());
+        assert_eq!(
+            day2_space.fibers[&env.fiber].traces[&env.b_clobber]
+                .current()
+                .unwrap()
+                .value,
+            Value::ExactInt(0)
+        );
     }
 
     #[test]
     fn unanchored_observer_refuses_fake_semantic_calibration_and_delay_expiry_fails() {
         // 1. Unanchored mode (no external witness exposed): ActiveObserver discovers DistinguishableUnanchored,
-        // while ActionChainConstructor refuses to guess 0 vs 1!
-        let (mut space, fiber, jid, j_caller) = setup_ab_encounter(true, false, 25.0, 6.0);
-        let mut budget = SynthesisBudget::new(32, 4);
-        let mut cap = space.open_construct_cap(j_caller, fiber, jid).unwrap();
+        // while ActionChainConstructor refuses to guess semantics!
+        let mut env1 = setup_general_shared_or_unshared_env(false, false, 25.0, 6.0);
+        let mut budget1 = SynthesisBudget::new(32, 4);
+        let mut cap = env1
+            .space
+            .open_construct_cap(env1.j_caller, env1.fiber, env1.jid)
+            .unwrap();
         let v1 = cap.refresh_view().unwrap();
         let obs_rep = ActiveObserverConstructor::new()
-            .attempt_local_growth(&v1, &mut cap, &mut budget)
+            .attempt_local_growth(&v1, &mut cap, &mut budget1)
             .unwrap();
         assert!(matches!(
             obs_rep.causal_anchor,
@@ -363,14 +1032,19 @@ mod tests {
         ));
         let v2 = cap.refresh_view().unwrap();
         let act_err =
-            ActionChainConstructor::new().attempt_local_growth(&v2, &mut cap, &mut budget);
+            ActionChainConstructor::new().attempt_local_growth(&v2, &mut cap, &mut budget1);
         assert!(act_err.is_err());
 
         // 2. Physical trace expiry: delay d = 35ms > window W = 20ms -> TraceExpired!
-        let (mut space2, fiber2, jid2, j_caller2) = setup_ab_encounter(false, true, 20.0, 35.0);
+        let mut env2 = setup_general_shared_or_unshared_env(false, true, 20.0, 35.0);
         let mut budget2 = SynthesisBudget::new(32, 4);
-        let expired_res =
-            grow_junction_circuits(&mut space2, j_caller2, fiber2, jid2, &mut budget2);
+        let expired_res = grow_junction_circuits(
+            &mut env2.space,
+            env2.j_caller,
+            env2.fiber,
+            env2.jid,
+            &mut budget2,
+        );
         assert!(matches!(expired_res, Err(LoError::TraceExpired(_))));
     }
 }

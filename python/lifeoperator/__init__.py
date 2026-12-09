@@ -1,8 +1,8 @@
-"""LifeOperator Python SDK (`v0.2.0-alpha`).
+"""LifeOperator Python SDK (`v0.3.0-alpha`).
 
 Provides zero-dependency C-ABI (`ctypes`) bindings to `liblo_ffi` (`lo-ffi`),
-live `.lo` `Unit` package / encounter session execution, and ergonomic Python
-Tutor / falsification helpers.
+live `.lo` `Unit` package / Two-Day encounter session execution, readable `.lo`
+decompilation of runtime-grown organs, and ergonomic Python Tutor helpers.
 """
 
 from .runtime import LifeOperatorFFI, PythonRuleTutor, find_shared_library
@@ -12,4 +12,4 @@ __all__ = [
     "PythonRuleTutor",
     "find_shared_library",
 ]
-__version__ = "0.2.0a1"
+__version__ = "0.3.0a1"

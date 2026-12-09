@@ -20,7 +20,7 @@ use organisms::{
 fn print_banner() {
     println!("================================================================================");
     println!(
-        " LifeOperator Self-Constructing Runtime & Falsification Kernel (v{})",
+        " LifeOperator Living Target Machine & Governance Runtime (v{})",
         env!("CARGO_PKG_VERSION")
     );
     println!(" Backend : {}", lo_cuda::AccelBackend::detect().label());
@@ -28,7 +28,47 @@ fn print_banner() {
 }
 
 fn print_flagship_summary(f: &FlagshipEmergenceSummary) {
-    println!("\n[Flagship v0.2: Multi-Package Encounter, Active-Probe Birth & 6 Iron Rulers]");
+    let td = &f.v03_two_day_facilitated_variation;
+    println!(
+        "\n[Flagship v0.3: Two-Day Facilitated Variation, Parsimony Ladder & Live Governance]"
+    );
+    println!(
+        "  Parsimony & Silence  : Untroubled 0-Probe={} | Unshared L0 Open-Loop={} ({} probes, 0 cells)",
+        td.untroubled_zero_probes_verified,
+        td.unshared_selected_parsimony_l0,
+        td.unshared_l0_probes_used
+    );
+    println!(
+        "  Shared Non-Clobber   : Astra Open-Loop Clobbers={} | LifeOp L2 Clobbers={} | Day-1 Free Yield={:>5.1}%",
+        td.astra_open_loop_clobbers_on_shared,
+        td.lifeop_l2_clobbers_on_shared,
+        td.day1_free_window_yield * 100.0
+    );
+    println!(
+        "  Mid-Flight Snapshot  : In-Flight Delayed Msgs={} | Cold JSON Restore Bit-Exact={}",
+        td.mid_flight_snapshot_in_flight_msgs, td.mid_flight_cold_restore_bit_exact
+    );
+    println!(
+        "  Day-2 (Budget <= {:>2}) : Regime A Reuse ({} probes, {:>5.1}%) | Regime B Exapt ({} probes, {:>5.1}% vs ColdStart={} & 1-Bit FalseRate={:>4.1}%) | Regime C Orthogonal 0-Shortcut={}",
+        td.day2_tight_probe_budget,
+        td.regime_a_direct_reuse_probes,
+        td.regime_a_direct_reuse_yield * 100.0,
+        td.regime_b_tap_exaptation_probes_used,
+        td.regime_b_tap_exaptation_primed_precision * 100.0,
+        td.regime_b_cold_start_succeeded_within_budget,
+        td.regime_b_one_bit_cache_false_commit_rate * 100.0,
+        td.regime_c_orthogonal_honest_zero_shortcut
+    );
+    println!(
+        "  Live Polarity Flip   : Pin Invalidated={} (SilentWrong={}) | Follow Rev2={:>5.1}% | ReplayTape={} | FreezeRemount={}",
+        td.live_flip_pin_raised_assumption_invalidated,
+        td.live_flip_pin_silent_wrong_commits,
+        td.live_flip_follow_recalibrated_rev2_yield * 100.0,
+        td.replay_tape_verified,
+        td.frozen_lo_static_remount_verified
+    );
+
+    println!("\n[Core 6 Iron Rulers: Multi-Package Encounter, Active-Probe Birth & Lesion]");
     println!(
         "  Ruler 1 (Late-Mount A+B->J_AB->C->D): Pre-Growth {:>5.1}% -> C {:>5.1}% -> 2nd-Order D {:>5.1}%",
         f.pre_growth_blind_yield * 100.0,
@@ -40,7 +80,7 @@ fn print_flagship_summary(f: &FlagshipEmergenceSummary) {
         f.within_window_d6_w25_grew, f.expired_window_d35_w20_blocked_by_eviction
     );
     println!(
-        "  Ruler 3 (Action-as-Sensor Birth)    : Passive 'IDLE' Gain={:.1} -> Active '{}' {:>5.1}% ({} cell alloc)",
+        "  Ruler 3 (Action-as-Sensor + Tap)    : Passive 'IDLE' Gain={:.1} -> Active '{}' {:>5.1}% ({} cells: tap+sense)",
         f.passive_status_constant_idle_separation,
         f.grown_observe_port_name,
         f.active_probe_heldout_separation_acc * 100.0,
@@ -62,22 +102,6 @@ fn print_flagship_summary(f: &FlagshipEmergenceSummary) {
         f.late_mounted_consumer_c_yield * 100.0,
         f.surgical_lesion_consumer_c_yield * 100.0,
         f.surgical_restore_consumer_c_yield * 100.0
-    );
-    let cmp = &f.adapter_comparison;
-    println!("  Honest Omniscient-Adapter Cost Comparison:");
-    println!(
-        "    - Hand-Written Omniscient Adapter : {:>2} probes | {:>4.1} ops/commit | {} private assumption | {:>5.1}% after 0/1 swap",
-        cmp.omniscient_formation_probes,
-        cmp.omniscient_steady_ops_per_commit,
-        cmp.omniscient_private_assumptions,
-        cmp.omniscient_yield_after_inverted_swap * 100.0
-    );
-    println!(
-        "    - Junction-Grown Unit (J_AB)      : {:>2} probes | {:>4.1} ops/commit | {} private cells read | {:>5.1}% after 0/1 swap",
-        cmp.grown_junction_formation_probes,
-        cmp.grown_junction_steady_ops_per_commit,
-        cmp.grown_junction_private_cells_accessed,
-        cmp.grown_junction_yield_after_inverted_swap * 100.0
     );
 }
 
@@ -162,6 +186,7 @@ fn main() {
         "demo" => {
             let target = args.get(2).map(|s| s.as_str()).unwrap_or("all");
             let mut trace_dir: Option<PathBuf> = None;
+            let mut seed = 20261209u64;
             let mut i = 3;
             while i < args.len() {
                 if args[i] == "--trace-dir" {
@@ -169,13 +194,19 @@ fn main() {
                         trace_dir = Some(PathBuf::from(p));
                         i += 1;
                     }
+                } else if args[i] == "--seed" {
+                    if let Some(v) = args.get(i + 1) {
+                        seed = v.parse().unwrap_or(seed);
+                        i += 1;
+                    }
                 }
                 i += 1;
             }
 
             print_banner();
-            if target == "all" || target == "flagship" {
-                let f = run_flagship_emergence_suite().expect("flagship_emergence_suite failed");
+            if target == "all" || target == "flagship" || target == "two-day" {
+                let f =
+                    run_flagship_emergence_suite(seed).expect("flagship_emergence_suite failed");
                 print_flagship_summary(&f);
             }
 
@@ -230,8 +261,7 @@ fn main() {
             }
 
             if target == "all" || target == "species-ladder" {
-                let s3 =
-                    run_organism_03_species_ladder(20261209).expect("03_species_ladder failed");
+                let s3 = run_organism_03_species_ladder(seed).expect("03_species_ladder failed");
                 println!("\n[Organism 03: Species Emergence Ladder on Identical Kernel Physics]");
                 println!(
                     "  {:<26} | {:>10} | {:>13} | {:>12} | {:>15} | {:>7}",
@@ -257,7 +287,7 @@ fn main() {
             }
 
             if let Some(dir) = trace_dir {
-                export_traces(&dir, 20261209).expect("failed to export traces");
+                export_traces(&dir, seed).expect("failed to export traces");
                 println!("\nExported visualization traces to {}", dir.display());
             }
         }
@@ -330,11 +360,12 @@ fn main() {
                     match &outcome {
                         LoExecutionOutcome::Session(rep) => {
                             println!(
-                                "[Session Executed] session=`{}` | units={:?} | junctions={:?} | actions={} | assertions_passed={}",
+                                "[Session Executed] session=`{}` | units={:?} | junctions={:?} | actions={} | snapshots={} | assertions_passed={}",
                                 rep.session_name,
                                 rep.units_mounted,
                                 rep.junctions_formed,
                                 rep.actions_invoked,
+                                rep.snapshots_taken,
                                 rep.assertions_passed
                             );
                         }
@@ -369,6 +400,62 @@ fn main() {
                 }
             }
         }
+        "inspect" => {
+            let Some(path_str) = args.get(2) else {
+                eprintln!(
+                    "Usage: lifeop inspect <path/to/package_dir_or_session.lo_or_snapshot.json>"
+                );
+                std::process::exit(2);
+            };
+            match blueprint::inspect_lo_target(Path::new(path_str)) {
+                Ok(lo_src) => {
+                    println!("{lo_src}");
+                }
+                Err(err) => {
+                    eprintln!("inspect error on `{path_str}`: {err}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        "freeze" => {
+            let (Some(path_str), Some(unit_or_junction)) = (args.get(2), args.get(3)) else {
+                eprintln!(
+                    "Usage: lifeop freeze <path/to/session_or_snapshot> <unit_or_junction_name> [--out <frozen.lo>]"
+                );
+                std::process::exit(2);
+            };
+            let mut out_file: Option<PathBuf> = None;
+            let mut i = 4;
+            while i < args.len() {
+                if args[i] == "--out" {
+                    if let Some(p) = args.get(i + 1) {
+                        out_file = Some(PathBuf::from(p));
+                        i += 1;
+                    }
+                }
+                i += 1;
+            }
+            match blueprint::freeze_lo_unit(Path::new(path_str), unit_or_junction) {
+                Ok(frozen_lo) => {
+                    if let Some(out) = out_file {
+                        if let Some(parent) = out.parent() {
+                            if !parent.as_os_str().is_empty() {
+                                fs::create_dir_all(parent)
+                                    .expect("failed to create output directory");
+                            }
+                        }
+                        fs::write(&out, &frozen_lo).expect("failed to write frozen .lo file");
+                        println!("Frozen .lo package saved to {}", out.display());
+                    } else {
+                        println!("{frozen_lo}");
+                    }
+                }
+                Err(err) => {
+                    eprintln!("freeze error on `{path_str}` ({unit_or_junction}): {err}");
+                    std::process::exit(1);
+                }
+            }
+        }
         "serve" => {
             let port: u16 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(8765);
             let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -380,7 +467,7 @@ fn main() {
         }
         other => {
             eprintln!(
-                "Unknown command `{other}`. Available: `run`, `session`, `demo`, `bench`, `serve`."
+                "Unknown command `{other}`. Available: `run`, `session`, `inspect`, `freeze`, `demo`, `bench`, `serve`."
             );
             std::process::exit(2);
         }

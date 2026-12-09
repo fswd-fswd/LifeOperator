@@ -1,0 +1,103 @@
+// Flagship v0.3 Two-Day Facilitated-Variation, Parsimony & Governance Session
+// Run via: `cargo run --release -p lo-cli -- run packages/facilitated_two_day`
+// Inspect grown .lo organs via: `cargo run --release -p lo-cli -- inspect packages/facilitated_two_day`
+
+session facilitated_two_day {
+  // =========================================================================
+  // DAY 1: Trouble-Driven Silence -> Parsimony L2 Growth (Zero Owner_B Clobbers)
+  // =========================================================================
+  mount "01_pulse_source.lo"
+  mount "02_shared_organ.lo"
+  mount "03_day1_worker.lo"
+
+  form_junction J_SHARED (
+    members = [PulseSource, SharedOrgan],
+    visible = [a_actual_rate, a_probe_bus, a_slot_bus, b_public_status, b_probe_in, b_slot_in, b_stage_ack, b_echo_bus, b_day1_witness, b_day2_witness, b_thermal_witness],
+    passive_status = [b_public_status],
+    stimulus = [a_probe_bus],
+    outcomes = [b_day1_witness, b_day2_witness, b_thermal_witness],
+    wire = (a_probe_bus == "MICRO_PULSE" -> b_probe_in),
+    wire = (a_slot_bus == "BUS_TICK" -> b_slot_in),
+    callable_acts = [micro_ping, await_next_slot, stage_mode, commit_work, direct_fast_commit, thermal_commit],
+    trace_window_ms = 25.0,
+    transport_delay_ms = 5.0
+  )
+
+  // 1. Before any trouble (`frustration == 0`), constructor performs 0 probes & grows nothing
+  constructor QuietCheck for J_SHARED (require_trouble = true, max_probes = 32, max_state_cells = 4) {
+    parsimony_ladder(intent = "safe_shared_commit")
+  }
+
+  // 2. Day1Worker experiences natural frustration on COLD slot (`"DROPPED"`)
+  invoke_follow "safe_shared_commit" by owner_c arg = "DAY1_TRY_0" expect_verified = false
+
+  // 3. Trouble-driven Parsimony Ladder rejects L0 in ShadowSpace (protects `owner_b_no_clobber`!)
+  //    and grows 1-bit `safe_window_sense` + intermediate `raw_echo_tap` + `safe_shared_commit@rev1`
+  constructor Day1Grow for J_SHARED (require_trouble = true, max_probes = 32, max_state_cells = 4) {
+    parsimony_ladder(intent = "safe_shared_commit")
+  }
+
+  // Verify COLD window -> 100% verified;PRIMING/BUSY window -> safe Hesitate (0 clobbers!)
+  invoke_follow "day1_worker_completed" by owner_c arg = "DAY1_COLD_OK" expect_verified = true
+  invoke_act await_next_slot by root arg = "TICK"
+  invoke_follow "day1_worker_completed" by owner_c arg = "DAY1_PRIMED_OK" expect_verified = true
+  invoke_act await_next_slot by root arg = "TICK"
+  // Slot is now BUSY (reserved by owner_b) -> hesitates safely with 0 clobbers!
+  invoke_follow "day1_worker_completed" by owner_c arg = "DAY1_BUSY_BRAKE" expect_verified = false
+  assert_cell_eq(b_clobber_count, 0)
+
+  // Advance to free COLD slot & take end-of-Day-1 consistent-cut checkpoint
+  invoke_act await_next_slot by root arg = "TICK"
+  checkpoint end_of_day1
+
+  // =========================================================================
+  // DAY 2: 3 Honest Regimes (Direct Reuse, Tap Exaptation, Orthogonal 0-Gain)
+  // =========================================================================
+  mount "04_day2_router.lo"
+  mount "05_day2_orthogonal.lo"
+
+  // Regime A: Direct Reuse of Day-1 safe-window guarantee (`0` new probes!)
+  invoke_follow "safe_shared_commit" by owner_d arg = "DAY2_REGIME_A_REUSE" expect_verified = true
+
+  // Regime B: Exaptation via Day-1's intermediate `raw_echo_tap` under tight budget (`max_probes = 10`)!
+  constructor Day2ExaptFast for J_SHARED (require_trouble = false, max_probes = 10, max_state_cells = 2) {
+    exapt_from_tap(intent = "opportunistic_direct_commit")
+  }
+  // On COLD slot -> safely hesitates (`0` cold miss!); step to PRIMED slot -> 100% DIRECT_HIT!
+  invoke_follow "day2_fast_routed" by owner_d arg = "DAY2_COLD_SKIP" expect_verified = false
+  invoke_act await_next_slot by root arg = "TICK"
+  invoke_follow "day2_fast_routed" by owner_d arg = "DAY2_PRIMED_HIT" expect_verified = true
+
+  // Regime C: Orthogonal `b_thermal_grade` honestly fails shortcut calibration (`expect_fail = true`)!
+  constructor Day2OrthogonalHonest for J_SHARED (
+    require_trouble = false,
+    expect_fail = true,
+    max_probes = 16,
+    max_state_cells = 2
+  ) {
+    exapt_from_tap(intent = "thermal_grade_commit")
+  }
+
+  // =========================================================================
+  // LIVE IN-PLACE PARTNER POLARITY FLIP: `pin` vs `follow` Governance Guardrails
+  // =========================================================================
+  // `pin` caller locks `safe_shared_commit` at rev=1 before drift: succeeds on free window!
+  invoke_pin safe_shared_commit rev = 1 by auditor_pin arg = "PIN_BEFORE_DRIFT" expect_verified = true
+
+  // Owner B flips internal `b_polarity` from 1 -> 0 LIVE inside the running Space!
+  owner_set SharedOrgan.b_polarity = 0 by owner_b
+
+  // 1) `pin` caller NEVER silently outputs inverted wrong data -> raises `AssumptionInvalidated`!
+  invoke_pin safe_shared_commit rev = 1 by auditor_pin arg = "PIN_AFTER_DRIFT" expect_verified = false expect_invalidated = true
+
+  // 2) `follow` caller brakes safely (`0` clobbers!), re-calibrates `rev = 2`, and resumes `100%`!
+  invoke_follow "safe_shared_commit" by owner_c arg = "FOLLOW_FIRST_BRAKE" expect_verified = false
+  constructor LiveRecalibrateRev2 for J_SHARED (require_trouble = true, max_probes = 32, max_state_cells = 4) {
+    parsimony_ladder(intent = "safe_shared_commit")
+  }
+  invoke_follow "safe_shared_commit" by owner_c arg = "FOLLOW_RECOVERED_REV2" expect_verified = true
+
+  // 3) Meanwhile, `pin` caller remains locked to immutable `rev = 1` and still reports `AssumptionInvalidated`!
+  invoke_pin safe_shared_commit rev = 1 by auditor_pin arg = "PIN_STILL_LOCKED_REV1" expect_verified = false expect_invalidated = true
+  assert_cell_eq(b_clobber_count, 0)
+}

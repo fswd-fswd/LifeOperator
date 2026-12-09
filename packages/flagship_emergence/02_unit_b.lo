@@ -1,12 +1,10 @@
 // Package 02: Hidden-Readiness Gated Effector (`UnitB`)
-// Authored independently by `owner_b` with ZERO knowledge of `UnitA` or `ConsumerC`.
+// Authored independently by `owner_b` in general `.lo` state-machine rules (`if / set`).
 //
-// Crucial physical property:
-// - `b_hidden_armed` (`0` = unarmed, `1` = armed) is encapsulated as a `private cell`
-//   and is physically invisible to `JunctionView`, constructors, and external callers.
-// - Passive `b_public_status` reads `"IDLE"` in BOTH unarmed (`0`) and armed (`1`) states!
-// - Only an active disturbance arriving on `echo_responder` reveals internal readiness
-//   via a delayed echo on `b_echo_bus`.
+// Physical encapsulation:
+// - `b_hidden_armed` (`0` = unarmed, `1` = armed) is a `private cell` physically excluded
+//   from `JunctionView`, constructors, and external callers.
+// - Passive `b_public_status` reads `"IDLE"` in BOTH unarmed (`0`) and armed (`1`) states.
 
 unit UnitB (owner = owner_b) {
   private cell b_hidden_armed : Int = 0
@@ -16,22 +14,20 @@ unit UnitB (owner = owner_b) {
   cell b_external_outcome : Text = "NONE"
 
   act arm_gate (probe_safe = true, delay_ms = 2.0, args = [0, 1]) {
-    arm_hidden_state(
-      hidden = b_hidden_armed,
-      armed_val = 1,
-      receipt = b_arm_ack,
-      ack = "ARM_RECEIPT"
-    )
+    set b_hidden_armed = arg
+    if arg == 1 {
+      set b_arm_ack = "ARM_RECEIPT"
+    } else {
+      set b_arm_ack = "DISARM_RECEIPT"
+    }
   }
 
   act echo_responder (probe_safe = true, delay_ms = 0.0, args = []) {
-    echo_hidden_readiness(
-      hidden = b_hidden_armed,
-      armed_val = 1,
-      echo = b_echo_bus,
-      when_armed = "ECHO_RESONANCE_HIGH",
-      when_unarmed = "ECHO_DAMPED_LOW"
-    )
+    if b_hidden_armed == 1 {
+      set b_echo_bus = "ECHO_RESONANCE_HIGH"
+    } else {
+      set b_echo_bus = "ECHO_DAMPED_LOW"
+    }
   }
 
   act commit_job (
@@ -42,13 +38,11 @@ unit UnitB (owner = owner_b) {
     witness = b_external_outcome,
     expected = "COMMITTED"
   ) {
-    gated_commit(
-      hidden = b_hidden_armed,
-      armed_val = 1,
-      unarmed_val = 0,
-      outcome = b_external_outcome,
-      on_armed = "COMMITTED",
-      on_unarmed = "DROPPED_UNARMED"
-    )
+    if b_hidden_armed == 1 {
+      set b_external_outcome = "COMMITTED"
+      set b_hidden_armed = 0
+    } else {
+      set b_external_outcome = "DROPPED_UNARMED"
+    }
   }
 }

@@ -2,6 +2,20 @@
 
 All notable changes to **LifeOperator** are documented in this file.
 
+## [0.3.0-alpha.1] - 2026-12-09
+
+### Changed (Breaking Clean-Sheet Target-Machine Generalization)
+- **Zero Demo-Specific Opcodes (`lo-ir`, `lo-kernel`, `lo-lang`)**: Removed `BaseUnitAction` completely. All `.lo` `Unit` packages now compile to domain-agnostic target-machine IR (`RuleStmt::{SetCell, EmitDelayed, If, HesitateIf, InvokeBound, Repeat}`, `SignalTrigger`, `OpGraph` with `IrOp::Arg`).
+
+### Added
+- **Anti-Corruption Governance (`replay / pin / follow`), Cold Snapshots & `.lo` Decompiler (`lo-ir`, `lo-kernel`, `lo-cli`)**:
+  - `BindingPolicy::Pin` (immutable audited revision + boundary witness verification raising `ActReceipt::AssumptionInvalidated` on external partner drift) and `BindingPolicy::Follow` (safe `Hesitate` braking + `ShadowSpace` re-calibration to `revision + 1`).
+  - Chandy-Lamport consistent-cut `SpaceSnapshot` (`save_snapshot_json` / `load_snapshot_json`, preserving in-flight delayed messages $Q_{uv}(K)$), `< 0.1 ms` `checkpoint()` / `restore_checkpoint()`, and hermetic `ReplayTape` (`verify_replay_tape`).
+  - Readable `.lo` source decompiler (`export_unit_as_lo`, `lifeop inspect`, `lifeop freeze`, C-ABI `lo_inspect_lo_path_json`) verified via static re-mount round-trip with constructors disabled.
+- **Trouble-Driven Parsimony Ladder & Two-Day Facilitated Variation (`lo-constructors`, `packages/facilitated_two_day/`)**:
+  - `ParsimonyConstructor`: `0`-probe silence when `frustration_count == 0`; automatic `L0` (`OpenLoopCalibratedSequence`, `0` sensors, `<= 5` probes) when unshared; `L1` passive guard; and `L2` non-destructive `ActiveProbeEcho` + intermediate `raw_echo_tap` when blind open-loop actuation violates a co-resident owner's `Promise`.
+  - `TapExaptationConstructor` & `packages/facilitated_two_day/`: multi-seed Two-Day suite across 3 honest Day-2 regimes (Regime A `0`-probe reuse, Regime B tight-budget `TapExaptation` beating cold-start and 1-bit/flat-log caches, Regime C honest `CalibrationFailed` on orthogonal `b_thermal_grade`) plus same-`Space` live partner polarity flip.
+
 ## [0.2.0-alpha.1] - 2026-12-09
 
 ### Added

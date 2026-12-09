@@ -1,13 +1,19 @@
 pub mod graph;
 pub mod guard;
 pub mod linalg;
+pub mod pretty;
 pub mod reactive;
 
 pub use graph::{CoordRef, IrEnv, IrOp, NodeId, OpGraph};
 pub use guard::{CrystallizedTree, Guard, GuardedEvalResult, SideExitReport};
 pub use linalg::{DenseMat, SvdDecomposition};
+pub use pretty::{
+    format_value_lo, render_act_port_lo, render_graph_expr, render_observe_ir_comment,
+    render_rule_stmts, render_signal_trigger, SymbolTable,
+};
 pub use reactive::{
-    BaseUnitAction, ClosedLoopActionIr, EffectContract, ReactiveObserveIr, SemanticAnchor,
+    BindingPolicy, ClosedLoopActionIr, EffectContract, ReactiveObserveIr, RuleStmt, SemanticAnchor,
+    SignalTrigger,
 };
 
 #[cfg(test)]

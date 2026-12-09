@@ -10,7 +10,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "lo-cli"
-version = "0.2.0-alpha.1"
+version = "0.3.0-alpha.1"
 dependencies = [
  "lo-constructors",
  "lo-core",
@@ -26,7 +26,7 @@ dependencies = [
 
 [[package]]
 name = "lo-constructors"
-version = "0.2.0-alpha.1"
+version = "0.3.0-alpha.1"
 dependencies = [
  "lo-core",
  "lo-evolve",
@@ -37,21 +37,21 @@ dependencies = [
 
 [[package]]
 name = "lo-core"
-version = "0.2.0-alpha.1"
+version = "0.3.0-alpha.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "lo-cuda"
-version = "0.2.0-alpha.1"
+version = "0.3.0-alpha.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "lo-evolve"
-version = "0.2.0-alpha.1"
+version = "0.3.0-alpha.1"
 dependencies = [
  "lo-core",
  "lo-cuda",
@@ -63,7 +63,7 @@ dependencies = [
 
 [[package]]
 name = "lo-ffi"
-version = "0.2.0-alpha.1"
+version = "0.3.0-alpha.1"
 dependencies = [
  "lo-constructors",
  "lo-core",
@@ -78,7 +78,7 @@ dependencies = [
 
 [[package]]
 name = "lo-ir"
-version = "0.2.0-alpha.1"
+version = "0.3.0-alpha.1"
 dependencies = [
  "lo-core",
  "serde",
@@ -86,16 +86,17 @@ dependencies = [
 
 [[package]]
 name = "lo-kernel"
-version = "0.2.0-alpha.1"
+version = "0.3.0-alpha.1"
 dependencies = [
  "lo-core",
  "lo-ir",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "lo-lang"
-version = "0.2.0-alpha.1"
+version = "0.3.0-alpha.1"
 dependencies = [
  "lo-constructors",
  "lo-core",

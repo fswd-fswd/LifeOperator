@@ -1,6 +1,6 @@
 # Flagship Emergence Package: Multi-Author Encounter, Active-Probe Birth & Surgical Lesion
 
-This package directory contains the canonical, domain-jargon-free demonstration of **LifeOperator `v0.2`'s** self-constructing runtime physics.
+This package directory contains the canonical multi-author encounter and surgical lesion demonstration of **LifeOperator `v0.3`'s** general `.lo` target-machine runtime (`set / if / hesitate_if / invoke follow / repeat`, with zero demo-specific kernel opcodes).
 
 ## Why This Package Exists
 

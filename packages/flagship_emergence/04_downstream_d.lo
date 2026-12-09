@@ -1,7 +1,5 @@
 // Package 04: Second-Order Late-Mounted Downstream Consumer (`DownstreamD`)
-// Mounted AFTER `ConsumerC`, binding directly to `ConsumerC`'s exported batch capability
-// (`bind_intent = "verified_batch_3_commit"`).
-// Proves cross-scale recursive inheritance: `(A + B -> J_AB) -> ConsumerC -> DownstreamD`.
+// Composes `ConsumerC`'s exported batch capability via `invoke follow(...)` + `repeat`.
 
 unit DownstreamD (owner = owner_d) {
   cell d_pipeline_batches_done : Int = 0
@@ -12,10 +10,10 @@ unit DownstreamD (owner = owner_d) {
     witness = d_pipeline_batches_done,
     expected = 2
   ) {
-    composite_batch(
-      bind_intent = "verified_batch_3_commit",
-      batch_len = 2,
-      summary = d_pipeline_batches_done
-    )
+    set d_pipeline_batches_done = 0
+    repeat 2 {
+      invoke follow("verified_batch_3_commit", arg)
+      set d_pipeline_batches_done = d_pipeline_batches_done + 1
+    }
   }
 }

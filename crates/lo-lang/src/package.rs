@@ -1,20 +1,28 @@
-//! Modular `.lo` `unit` package loader and live multi-package encounter `session` executor.
+//! Modular `.lo` `unit` package compiler and live multi-package encounter `session` executor.
 //!
-//! Enables independently authored `.lo` packages (`01_unit_a.lo`, `02_unit_b.lo`,
-//! `03_consumer_c.lo`, `04_downstream_d.lo`) to be dynamically mounted into a shared `Space`,
-//! form contact `Junction`s under finite trace window `W` and finite transport delay `d`, grow
-//! first-class `Unit`s via non-omniscient local constructors, and pass surgical lesion audits.
+//! Compiles general domain-agnostic `.lo` `Unit` state machines (`cell`, `private cell`, `promise`,
+//! `promise_responsiveness`, `operator`, `on_signal`, `observe`, and `act` with `set / emit / if /
+//! hesitate_if / invoke follow / invoke pin / repeat`, as well as frozen `.lo` organs exported by
+//! `lifeop freeze`) directly into `lo-ir` & `lo-kernel::Space`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use lo_constructors::{grow_junction_circuits, SynthesisBudget, SynthesisReport};
+use lo_constructors::{
+    grow_junction_circuits, grow_parsimony_circuit, grow_tap_exaptation_circuit,
+    ParsimonyConstructor, SynthesisBudget, SynthesisReport, TapExaptationConstructor,
+};
 use lo_core::{
     values_agree, ActPortId, CallerId, CellId, Charter, FiberId, JunctionId, ObservePortId, Rights,
     UnitId, Value,
 };
-use lo_ir::{BaseUnitAction, ClosedLoopActionIr, EffectContract, OpGraph};
-use lo_kernel::{ContactCoupling, Maturity, OperatorBody, Space, UnitOrigin};
+use lo_ir::{
+    BindingPolicy, ClosedLoopActionIr, EffectContract, OpGraph, ReactiveObserveIr, RuleStmt,
+    SemanticAnchor, SignalTrigger,
+};
+use lo_kernel::{
+    ActReceipt, ContactCoupling, Maturity, OperatorBody, Space, SpaceSnapshot, UnitOrigin,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::blueprint::{tokenize, Parser, Tok};
@@ -26,7 +34,10 @@ pub struct UnitMountReport {
     pub owner_name: String,
     pub public_cells: Vec<String>,
     pub private_cells: Vec<String>,
+    pub observe_ports: Vec<String>,
     pub act_ports: Vec<String>,
+    pub signal_triggers: usize,
+    pub promises: usize,
     pub responsiveness_promises: usize,
 }
 
@@ -35,8 +46,9 @@ pub struct SessionRunReport {
     pub session_name: String,
     pub units_mounted: Vec<String>,
     pub junctions_formed: Vec<String>,
-    pub junction_growth_reports: Vec<(String, SynthesisReport, SynthesisReport)>,
+    pub constructor_reports: Vec<(String, SynthesisReport)>,
     pub actions_invoked: usize,
+    pub snapshots_taken: usize,
     pub assertions_passed: usize,
     pub public_cell_snapshot: BTreeMap<String, Value>,
 }
@@ -52,6 +64,7 @@ pub struct SpaceSession {
     pub act_ports: BTreeMap<String, ActPortId>,
     pub observe_ports: BTreeMap<String, ObservePortId>,
     pub junctions: BTreeMap<String, JunctionId>,
+    pub checkpoints: BTreeMap<String, SpaceSnapshot>,
 }
 
 impl SpaceSession {
@@ -72,6 +85,38 @@ impl SpaceSession {
             act_ports: BTreeMap::new(),
             observe_ports: BTreeMap::new(),
             junctions: BTreeMap::new(),
+            checkpoints: BTreeMap::new(),
+        }
+    }
+
+    pub fn rebuild_indices_from_space(&mut self) {
+        let privates = self.space.all_private_cells();
+        self.cells.clear();
+        for (&cid, spec) in &self.space.cells {
+            if !privates.contains(&cid) {
+                self.cells.insert(spec.name.clone(), cid);
+            }
+        }
+        self.units.clear();
+        for (&uid, u) in &self.space.units {
+            self.units.insert(u.name.clone(), uid);
+        }
+        self.act_ports.clear();
+        for (&aid, ap) in &self.space.act_ports {
+            self.act_ports.insert(ap.name.clone(), aid);
+        }
+        self.observe_ports.clear();
+        for (&oid, op) in &self.space.observe_ports {
+            self.observe_ports.insert(op.name.clone(), oid);
+        }
+        self.junctions.clear();
+        for (&jid, j) in &self.space.junctions {
+            self.junctions.insert(j.name.clone(), jid);
+        }
+        if !self.space.fibers.contains_key(&self.fiber) {
+            if let Some(&fid) = self.space.fibers.keys().next() {
+                self.fiber = fid;
+            }
         }
     }
 
@@ -92,6 +137,222 @@ impl SpaceSession {
         let src = std::fs::read_to_string(path)
             .map_err(|e| format!("failed to read `{}`: {e}", path.display()))?;
         self.mount_unit_str(&src, Some(path.display().to_string()))
+    }
+
+    fn parse_rule_stmts(
+        &self,
+        p: &mut Parser,
+        visible_cells: &BTreeMap<String, CellId>,
+    ) -> Result<Vec<RuleStmt>, String> {
+        let mut stmts = Vec::new();
+        while !matches!(p.peek(), Some(Tok::RBrace) | None) {
+            p.eat_semi_if_present();
+            if matches!(p.peek(), Some(Tok::RBrace) | None) {
+                break;
+            }
+            let kw = p.expect_ident()?;
+            match kw.as_str() {
+                "set" => {
+                    let target_name = p.expect_ident()?;
+                    let &target = visible_cells
+                        .get(&target_name)
+                        .ok_or_else(|| format!("unknown cell `{target_name}` in `set`"))?;
+                    p.expect(&Tok::Eq)?;
+                    let mut g = OpGraph::new(format!("set_{target_name}"));
+                    let out = p.parse_cond_or_expr(&mut g, visible_cells)?;
+                    g.set_outputs(vec![out]);
+                    p.eat_semi_if_present();
+                    stmts.push(RuleStmt::SetCell { target, expr: g });
+                }
+                "emit" => {
+                    let target_name = p.expect_ident()?;
+                    let &target = visible_cells
+                        .get(&target_name)
+                        .ok_or_else(|| format!("unknown cell `{target_name}` in `emit`"))?;
+                    p.expect(&Tok::Eq)?;
+                    let mut g = OpGraph::new(format!("emit_{target_name}"));
+                    let out = p.parse_cond_or_expr(&mut g, visible_cells)?;
+                    g.set_outputs(vec![out]);
+                    let mut delay_ms = 0.0_f64;
+                    if matches!(p.peek(), Some(Tok::Ident(s)) if s == "after") {
+                        p.next()?;
+                        let (d, _) = p.parse_signed_number()?;
+                        delay_ms = d.max(0.0);
+                        if matches!(p.peek(), Some(Tok::Ident(u)) if u == "ms") {
+                            p.next()?;
+                        }
+                    }
+                    p.eat_semi_if_present();
+                    stmts.push(RuleStmt::EmitDelayed {
+                        target,
+                        expr: g,
+                        delay_ms,
+                    });
+                }
+                "if" => {
+                    let mut g = OpGraph::new("if_cond");
+                    let out = p.parse_cond_or_expr(&mut g, visible_cells)?;
+                    g.set_outputs(vec![out]);
+                    p.expect(&Tok::LBrace)?;
+                    let then_branch = self.parse_rule_stmts(p, visible_cells)?;
+                    p.expect(&Tok::RBrace)?;
+                    let else_branch = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "else") {
+                        p.next()?;
+                        if matches!(p.peek(), Some(Tok::Ident(s)) if s == "if") {
+                            // Support `else if ... { ... }` chaining cleanly!
+                            let nested = self.parse_single_if_stmt(p, visible_cells)?;
+                            vec![nested]
+                        } else {
+                            p.expect(&Tok::LBrace)?;
+                            let eb = self.parse_rule_stmts(p, visible_cells)?;
+                            p.expect(&Tok::RBrace)?;
+                            eb
+                        }
+                    } else {
+                        Vec::new()
+                    };
+                    stmts.push(RuleStmt::If {
+                        cond: g,
+                        then_branch,
+                        else_branch,
+                    });
+                }
+                "hesitate_if" => {
+                    let mut g = OpGraph::new("hesitate_cond");
+                    let out = p.parse_cond_or_expr(&mut g, visible_cells)?;
+                    g.set_outputs(vec![out]);
+                    let reason = if matches!(p.peek(), Some(Tok::StrLit(_))) {
+                        p.expect_str()?
+                    } else {
+                        "rule_hesitate_guard".into()
+                    };
+                    p.eat_semi_if_present();
+                    stmts.push(RuleStmt::HesitateIf { cond: g, reason });
+                }
+                "invoke" => {
+                    let mode = p.expect_ident()?;
+                    match mode.as_str() {
+                        "follow" => {
+                            p.expect(&Tok::LParen)?;
+                            let intent = p.expect_str()?;
+                            p.expect(&Tok::Comma)?;
+                            let mut g = OpGraph::new("follow_arg");
+                            let out = p.parse_cond_or_expr(&mut g, visible_cells)?;
+                            g.set_outputs(vec![out]);
+                            p.expect(&Tok::RParen)?;
+                            p.eat_semi_if_present();
+                            stmts.push(RuleStmt::InvokeBound {
+                                binding: BindingPolicy::Follow {
+                                    required_intent: intent,
+                                },
+                                arg_expr: g,
+                            });
+                        }
+                        "pin" => {
+                            p.expect(&Tok::LParen)?;
+                            let act_name = p.expect_ident()?;
+                            let &target_port = self.act_ports.get(&act_name).ok_or_else(|| {
+                                format!("unknown pinned act port `{act_name}` in `invoke pin`")
+                            })?;
+                            p.expect(&Tok::Comma)?;
+                            let rkw = p.expect_ident()?;
+                            if rkw != "rev" {
+                                return Err(format!("expected `rev = <n>`, got `{rkw}`"));
+                            }
+                            p.expect(&Tok::Eq)?;
+                            let (_, i_opt) = p.parse_signed_number()?;
+                            let pinned_revision =
+                                i_opt.ok_or("expected integer revision in `invoke pin`")? as u64;
+                            p.expect(&Tok::Comma)?;
+                            let mut g = OpGraph::new("pin_arg");
+                            let out = p.parse_cond_or_expr(&mut g, visible_cells)?;
+                            g.set_outputs(vec![out]);
+                            p.expect(&Tok::RParen)?;
+                            p.eat_semi_if_present();
+                            stmts.push(RuleStmt::InvokeBound {
+                                binding: BindingPolicy::Pin {
+                                    target_port,
+                                    pinned_revision,
+                                    verify_witness: true,
+                                },
+                                arg_expr: g,
+                            });
+                        }
+                        other => {
+                            return Err(format!(
+                                "expected `invoke follow(...)` or `invoke pin(...)`, got `invoke {other}`"
+                            ))
+                        }
+                    }
+                }
+                "repeat" => {
+                    let (_, i_opt) = p.parse_signed_number()?;
+                    let count = i_opt.ok_or("expected integer count in `repeat <n>`")? as usize;
+                    p.expect(&Tok::LBrace)?;
+                    let body = self.parse_rule_stmts(p, visible_cells)?;
+                    p.expect(&Tok::RBrace)?;
+                    stmts.push(RuleStmt::Repeat { count, body });
+                }
+                other => return Err(format!("unknown rule statement `{other}`")),
+            }
+        }
+        Ok(stmts)
+    }
+
+    fn parse_single_if_stmt(
+        &self,
+        p: &mut Parser,
+        visible_cells: &BTreeMap<String, CellId>,
+    ) -> Result<RuleStmt, String> {
+        let kw = p.expect_ident()?;
+        if kw != "if" {
+            return Err(format!("expected `if`, got `{kw}`"));
+        }
+        let mut g = OpGraph::new("elif_cond");
+        let out = p.parse_cond_or_expr(&mut g, visible_cells)?;
+        g.set_outputs(vec![out]);
+        p.expect(&Tok::LBrace)?;
+        let then_branch = self.parse_rule_stmts(p, visible_cells)?;
+        p.expect(&Tok::RBrace)?;
+        let else_branch = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "else") {
+            p.next()?;
+            if matches!(p.peek(), Some(Tok::Ident(s)) if s == "if") {
+                vec![self.parse_single_if_stmt(p, visible_cells)?]
+            } else {
+                p.expect(&Tok::LBrace)?;
+                let eb = self.parse_rule_stmts(p, visible_cells)?;
+                p.expect(&Tok::RBrace)?;
+                eb
+            }
+        } else {
+            Vec::new()
+        };
+        Ok(RuleStmt::If {
+            cond: g,
+            then_branch,
+            else_branch,
+        })
+    }
+
+    fn parse_kv_args(p: &mut Parser) -> Result<BTreeMap<String, KvArg>, String> {
+        p.expect(&Tok::LParen)?;
+        let mut kv = BTreeMap::new();
+        while !matches!(p.peek(), Some(Tok::RParen)) {
+            let k = p.expect_ident()?;
+            p.expect(&Tok::Eq)?;
+            let v = match p.peek().cloned() {
+                Some(Tok::LBracket) => KvArg::List(p.parse_value_list()?),
+                Some(Tok::Ident(s)) if s != "true" && s != "false" => {
+                    p.next()?;
+                    KvArg::Ident(s)
+                }
+                _ => KvArg::Val(p.parse_value_lit()?),
+            };
+            kv.insert(k, v);
+            p.eat_semi_or_comma();
+        }
+        p.expect(&Tok::RParen)?;
+        Ok(kv)
     }
 
     pub fn mount_unit_str(
@@ -129,7 +390,6 @@ impl SpaceSession {
 
         p.expect(&Tok::LBrace)?;
 
-        // Pre-mount unit record, then populate owned/private cells, operators, acts, and promises
         let uid = self
             .space
             .mount_unit(
@@ -142,10 +402,13 @@ impl SpaceSession {
             .map_err(|e| format!("{e:?}"))?;
         self.units.insert(unit_name.clone(), uid);
 
-        let mut local_cells: BTreeMap<String, CellId> = BTreeMap::new();
+        let mut local_cells: BTreeMap<String, CellId> = self.cells.clone();
         let mut public_cell_names = Vec::new();
         let mut private_cell_names = Vec::new();
+        let mut observe_port_names = Vec::new();
         let mut act_port_names = Vec::new();
+        let mut trig_count = 0usize;
+        let mut promise_count = 0usize;
         let mut resp_count = 0usize;
 
         while !matches!(p.peek(), Some(Tok::RBrace) | None) {
@@ -192,6 +455,43 @@ impl SpaceSession {
                         public_cell_names.push(cname);
                     }
                 }
+                "promise" => {
+                    let pname = p.expect_ident()?;
+                    let mut tol = 1e-8_f64;
+                    if matches!(p.peek(), Some(Tok::LParen)) {
+                        p.next()?;
+                        while !matches!(p.peek(), Some(Tok::RParen)) {
+                            let k = p.expect_ident()?;
+                            p.expect(&Tok::Eq)?;
+                            if k == "tolerance" {
+                                let (v, _) = p.parse_signed_number()?;
+                                tol = v;
+                            } else {
+                                return Err(format!("unknown `promise` attribute `{k}`"));
+                            }
+                            p.eat_semi_or_comma();
+                        }
+                        p.expect(&Tok::RParen)?;
+                    }
+                    p.expect(&Tok::LBrace)?;
+                    let mut g = OpGraph::new(&pname);
+                    let mut outs = Vec::new();
+                    let mut targets = Vec::new();
+                    while !matches!(p.peek(), Some(Tok::RBrace)) {
+                        let lhs = p.parse_expr(&mut g, &local_cells)?;
+                        p.expect(&Tok::EqEq)?;
+                        let (rhs_f, _) = p.parse_signed_number()?;
+                        outs.push(lhs);
+                        targets.push(rhs_f);
+                        p.eat_semi_or_comma();
+                    }
+                    p.expect(&Tok::RBrace)?;
+                    g.set_outputs(outs);
+                    self.space
+                        .commit_promise(owner_id, &pname, g, targets, tol)
+                        .map_err(|e| format!("{e:?}"))?;
+                    promise_count += 1;
+                }
                 "operator" => {
                     let oname = p.expect_ident()?;
                     p.expect(&Tok::Arrow)?;
@@ -201,7 +501,7 @@ impl SpaceSession {
                     })?;
                     p.expect(&Tok::LBrace)?;
                     let mut g = OpGraph::new(&oname);
-                    let expr = p.parse_expr(&mut g, &local_cells)?;
+                    let expr = p.parse_cond_or_expr(&mut g, &local_cells)?;
                     p.eat_semi_if_present();
                     p.expect(&Tok::RBrace)?;
                     g.set_outputs(vec![expr]);
@@ -219,6 +519,144 @@ impl SpaceSession {
                     self.space
                         .fire_operator(self.fiber, op_id, 0.0)
                         .map_err(|e| format!("{e:?}"))?;
+                }
+                "on_signal" => {
+                    let watch_name = p.expect_ident()?;
+                    let &watch_cell = local_cells.get(&watch_name).ok_or_else(|| {
+                        format!("unknown signal cell `{watch_name}` in unit `{unit_name}`")
+                    })?;
+                    p.expect(&Tok::LBrace)?;
+                    let program = self.parse_rule_stmts(&mut p, &local_cells)?;
+                    p.expect(&Tok::RBrace)?;
+                    self.space
+                        .register_unit_signal_trigger(
+                            uid,
+                            SignalTrigger {
+                                name: format!("on_{watch_name}"),
+                                watch_cell,
+                                ignore_values: vec![Value::Unbound],
+                                program,
+                            },
+                        )
+                        .map_err(|e| format!("{e:?}"))?;
+                    trig_count += 1;
+                }
+                "observe" => {
+                    let oname = p.expect_ident()?;
+                    let obs_ir = if matches!(p.peek(), Some(Tok::Eq)) {
+                        p.next()?;
+                        let mut g = OpGraph::new(&oname);
+                        let out = p.parse_cond_or_expr(&mut g, &local_cells)?;
+                        g.set_outputs(vec![out]);
+                        p.eat_semi_if_present();
+                        ReactiveObserveIr::GraphEval { graph: g }
+                    } else {
+                        let kind = p.expect_ident()?;
+                        let kv = Self::parse_kv_args(&mut p)?;
+                        p.eat_semi_if_present();
+                        match kind.as_str() {
+                            "active_probe" => {
+                                let probe_name = kv
+                                    .get("probe")
+                                    .and_then(|x| x.as_ident())
+                                    .ok_or("missing `probe` in active_probe")?;
+                                let &probe_act = self
+                                    .act_ports
+                                    .get(probe_name)
+                                    .ok_or_else(|| format!("unknown probe act `{probe_name}`"))?;
+                                let probe_payload = kv
+                                    .get("payload")
+                                    .and_then(|x| x.as_val())
+                                    .cloned()
+                                    .unwrap_or_else(|| Value::Text("PING".into()));
+                                let echo_cell = resolve_cell_kv(&kv, "echo", &local_cells)?;
+                                let raw_echo_tap_cell = resolve_cell_kv(&kv, "tap", &local_cells)?;
+                                let allocated_sense_cell =
+                                    resolve_cell_kv(&kv, "out", &local_cells)?;
+                                let positive_echoes = kv
+                                    .get("positive")
+                                    .and_then(|x| x.as_list())
+                                    .cloned()
+                                    .ok_or("missing `positive = [...]` in active_probe")?;
+                                ReactiveObserveIr::ActiveProbeEcho {
+                                    probe_act,
+                                    probe_payload,
+                                    echo_cell,
+                                    raw_echo_tap_cell,
+                                    positive_echoes,
+                                    allocated_sense_cell,
+                                }
+                            }
+                            "tap_exapt" => {
+                                let up_name = kv
+                                    .get("upstream")
+                                    .and_then(|x| x.as_ident())
+                                    .ok_or("missing `upstream` in tap_exapt")?;
+                                let &upstream_obs = self
+                                    .observe_ports
+                                    .get(up_name)
+                                    .ok_or_else(|| format!("unknown upstream obs `{up_name}`"))?;
+                                let raw_echo_tap_cell = resolve_cell_kv(&kv, "tap", &local_cells)?;
+                                let allocated_sense_cell =
+                                    resolve_cell_kv(&kv, "out", &local_cells)?;
+                                let positive_echoes = kv
+                                    .get("positive")
+                                    .and_then(|x| x.as_list())
+                                    .cloned()
+                                    .ok_or("missing `positive = [...]` in tap_exapt")?;
+                                ReactiveObserveIr::TapExaptation {
+                                    upstream_obs,
+                                    raw_echo_tap_cell,
+                                    positive_echoes,
+                                    allocated_sense_cell,
+                                }
+                            }
+                            "temporal_latch" => ReactiveObserveIr::TemporalLatch {
+                                trigger_cell: resolve_cell_kv(&kv, "trigger", &local_cells)?,
+                                set_when_equals: kv
+                                    .get("set")
+                                    .and_then(|x| x.as_val())
+                                    .cloned()
+                                    .ok_or("missing `set` in temporal_latch")?,
+                                clear_cell: resolve_cell_kv(&kv, "clear", &local_cells)?,
+                                clear_when_equals: kv
+                                    .get("reset")
+                                    .and_then(|x| x.as_val())
+                                    .cloned()
+                                    .ok_or("missing `reset` in temporal_latch")?,
+                                allocated_latch_cell: resolve_cell_kv(&kv, "out", &local_cells)?,
+                            },
+                            "event_order" => ReactiveObserveIr::EventOrder {
+                                cell_a: resolve_cell_kv(&kv, "first_cell", &local_cells)?,
+                                val_a: kv
+                                    .get("first_val")
+                                    .and_then(|x| x.as_val())
+                                    .cloned()
+                                    .ok_or("missing `first_val`")?,
+                                cell_b: resolve_cell_kv(&kv, "second_cell", &local_cells)?,
+                                val_b: kv
+                                    .get("second_val")
+                                    .and_then(|x| x.as_val())
+                                    .cloned()
+                                    .ok_or("missing `second_val`")?,
+                                allocated_order_cell: resolve_cell_kv(&kv, "out", &local_cells)?,
+                            },
+                            other => return Err(format!("unknown `observe` form `{other}`")),
+                        }
+                    };
+                    let oid = self
+                        .space
+                        .register_unit_observe_port(
+                            uid,
+                            &oname,
+                            SemanticAnchor::DistinguishableUnanchored {
+                                separation_gain: 1.0,
+                            },
+                            obs_ir,
+                        )
+                        .map_err(|e| format!("{e:?}"))?;
+                    self.observe_ports.insert(oname.clone(), oid);
+                    observe_port_names.push(oname);
                 }
                 "act" => {
                     let aname = p.expect_ident()?;
@@ -246,7 +684,6 @@ impl SpaceSession {
                                     let wname = p.expect_ident()?;
                                     let cid = local_cells
                                         .get(&wname)
-                                        .or_else(|| self.cells.get(&wname))
                                         .copied()
                                         .ok_or_else(|| format!("unknown witness cell `{wname}`"))?;
                                     witness_cell = Some(cid);
@@ -275,106 +712,23 @@ impl SpaceSession {
                     };
 
                     p.expect(&Tok::LBrace)?;
-                    let body_kind = p.expect_ident()?;
-                    p.expect(&Tok::LParen)?;
-                    let mut kv: BTreeMap<String, TokOrVal> = BTreeMap::new();
-                    while !matches!(p.peek(), Some(Tok::RParen)) {
-                        let k = p.expect_ident()?;
-                        p.expect(&Tok::Eq)?;
-                        let v = match p.peek().cloned() {
-                            Some(Tok::Ident(id_s)) => {
-                                p.next()?;
-                                TokOrVal::Ident(id_s)
-                            }
-                            _ => TokOrVal::Val(p.parse_value_lit()?),
-                        };
-                        kv.insert(k, v);
-                        p.eat_semi_or_comma();
-                    }
-                    p.expect(&Tok::RParen)?;
-                    p.eat_semi_if_present();
+                    let action_ir = match p.peek().cloned() {
+                        Some(Tok::Ident(kw))
+                            if kw == "open_loop_sequence"
+                                || kw == "guarded_sequence"
+                                || kw == "precondition_chain" =>
+                        {
+                            p.next()?;
+                            let kv = Self::parse_kv_args(&mut p)?;
+                            p.eat_semi_if_present();
+                            self.build_frozen_action_ir(&kw, &kv)?
+                        }
+                        _ => {
+                            let stmts = self.parse_rule_stmts(&mut p, &local_cells)?;
+                            ClosedLoopActionIr::RuleProgram { stmts }
+                        }
+                    };
                     p.expect(&Tok::RBrace)?;
-
-                    let resolve_local_cell = |key: &str| -> Result<CellId, String> {
-                        let cname = kv.get(key).and_then(|x| x.as_ident()).ok_or_else(|| {
-                            format!("missing cell identifier `{key}` in `{body_kind}`")
-                        })?;
-                        local_cells
-                            .get(cname)
-                            .or_else(|| self.cells.get(cname))
-                            .copied()
-                            .ok_or_else(|| format!("unknown cell `{cname}` in `{body_kind}`"))
-                    };
-                    let resolve_val = |key: &str| -> Result<Value, String> {
-                        kv.get(key)
-                            .and_then(|x| x.as_val())
-                            .cloned()
-                            .ok_or_else(|| format!("missing literal `{key}` in `{body_kind}`"))
-                    };
-
-                    let action_ir = match body_kind.as_str() {
-                        "write_cell" => ClosedLoopActionIr::BaseAction(BaseUnitAction::WriteCell {
-                            target_cell: resolve_local_cell("target")?,
-                        }),
-                        "bounded_micro_ping" => {
-                            let max_r = resolve_val("max_safe_rate")?
-                                .to_numeric_scalar()
-                                .ok_or("max_safe_rate must be numeric")?;
-                            ClosedLoopActionIr::BaseAction(BaseUnitAction::BoundedMicroPing {
-                                rate_cell: resolve_local_cell("rate")?,
-                                max_safe_rate: max_r,
-                                probe_out_cell: resolve_local_cell("probe_out")?,
-                                ping_token: resolve_val("token")?,
-                            })
-                        }
-                        "arm_hidden_state" => {
-                            ClosedLoopActionIr::BaseAction(BaseUnitAction::ArmHiddenState {
-                                hidden_state_cell: resolve_local_cell("hidden")?,
-                                armed_value: resolve_val("armed_val")?,
-                                receipt_cell: resolve_local_cell("receipt")?,
-                                ack_value: resolve_val("ack")?,
-                            })
-                        }
-                        "echo_hidden_readiness" => {
-                            ClosedLoopActionIr::BaseAction(BaseUnitAction::EchoHiddenReadiness {
-                                hidden_state_cell: resolve_local_cell("hidden")?,
-                                armed_value: resolve_val("armed_val")?,
-                                echo_cell: resolve_local_cell("echo")?,
-                                echo_if_armed: resolve_val("when_armed")?,
-                                echo_if_unarmed: resolve_val("when_unarmed")?,
-                            })
-                        }
-                        "gated_commit" => {
-                            ClosedLoopActionIr::BaseAction(BaseUnitAction::GatedCommit {
-                                hidden_state_cell: resolve_local_cell("hidden")?,
-                                armed_value: resolve_val("armed_val")?,
-                                unarmed_value: resolve_val("unarmed_val")?,
-                                external_outcome_cell: resolve_local_cell("outcome")?,
-                                success_outcome: resolve_val("on_armed")?,
-                                dropped_outcome: resolve_val("on_unarmed")?,
-                            })
-                        }
-                        "composite_batch" => {
-                            let intent_val = resolve_val("bind_intent")?;
-                            let Value::Text(intent_str) = intent_val else {
-                                return Err("`bind_intent` must be a string literal".into());
-                            };
-                            let inner_act = self
-                                .space
-                                .resolve_act_port_by_intent(&intent_str)
-                                .map_err(|e| format!("{e:?}"))?;
-                            let blen = resolve_val("batch_len")?
-                                .as_exact_int()
-                                .ok_or("`batch_len` must be integer")?
-                                as usize;
-                            ClosedLoopActionIr::CompositeBatch {
-                                inner_act,
-                                batch_len: blen,
-                                summary_cell: resolve_local_cell("summary")?,
-                            }
-                        }
-                        other => return Err(format!("unknown action primitive `{other}`")),
-                    };
 
                     let aid = self
                         .space
@@ -461,9 +815,133 @@ impl SpaceSession {
             owner_name,
             public_cells: public_cell_names,
             private_cells: private_cell_names,
+            observe_ports: observe_port_names,
             act_ports: act_port_names,
+            signal_triggers: trig_count,
+            promises: promise_count,
             responsiveness_promises: resp_count,
         })
+    }
+
+    fn build_frozen_action_ir(
+        &self,
+        kw: &str,
+        kv: &BTreeMap<String, KvArg>,
+    ) -> Result<ClosedLoopActionIr, String> {
+        let resolve_act = |key: &str| -> Result<ActPortId, String> {
+            let name = kv
+                .get(key)
+                .and_then(|x| x.as_ident())
+                .ok_or_else(|| format!("missing `{key}` in `{kw}`"))?;
+            self.act_ports
+                .get(name)
+                .copied()
+                .ok_or_else(|| format!("unknown act port `{name}` in `{kw}`"))
+        };
+        let resolve_prep = || -> Result<Option<(ActPortId, Value)>, String> {
+            if let Some(pname) = kv.get("prep").and_then(|x| x.as_ident()) {
+                let &paid = self
+                    .act_ports
+                    .get(pname)
+                    .ok_or_else(|| format!("unknown prep act `{pname}`"))?;
+                let parg = kv
+                    .get("prep_arg")
+                    .and_then(|x| x.as_val())
+                    .cloned()
+                    .ok_or("missing `prep_arg`")?;
+                Ok(Some((paid, parg)))
+            } else {
+                Ok(None)
+            }
+        };
+
+        match kw {
+            "open_loop_sequence" => Ok(ClosedLoopActionIr::OpenLoopCalibratedSequence {
+                prep_act: resolve_prep()?,
+                commit_act: resolve_act("commit")?,
+            }),
+            "guarded_sequence" => {
+                let obs_name = kv
+                    .get("obs")
+                    .and_then(|x| x.as_ident())
+                    .ok_or("missing `obs` in guarded_sequence")?;
+                let &window_obs = self
+                    .observe_ports
+                    .get(obs_name)
+                    .ok_or_else(|| format!("unknown observe port `{obs_name}`"))?;
+                let pass_value = kv
+                    .get("pass")
+                    .and_then(|x| x.as_val())
+                    .cloned()
+                    .ok_or("missing `pass` in guarded_sequence")?;
+                let known_busy_echoes = kv
+                    .get("busy")
+                    .and_then(|x| x.as_list())
+                    .cloned()
+                    .unwrap_or_default();
+                Ok(ClosedLoopActionIr::GuardedActionSequence {
+                    window_obs,
+                    pass_value,
+                    known_busy_echoes,
+                    prep_act: resolve_prep()?,
+                    commit_act: resolve_act("commit")?,
+                })
+            }
+            "precondition_chain" => {
+                let obs_name = kv
+                    .get("obs")
+                    .and_then(|x| x.as_ident())
+                    .ok_or("missing `obs` in precondition_chain")?;
+                let &readiness_obs = self
+                    .observe_ports
+                    .get(obs_name)
+                    .ok_or_else(|| format!("unknown observe port `{obs_name}`"))?;
+                let ready_value = kv
+                    .get("ready")
+                    .and_then(|x| x.as_val())
+                    .cloned()
+                    .ok_or("missing `ready` in precondition_chain")?;
+                let busy_avoid_obs =
+                    if let Some(bname) = kv.get("busy_obs").and_then(|x| x.as_ident()) {
+                        let &bid = self
+                            .observe_ports
+                            .get(bname)
+                            .ok_or_else(|| format!("unknown busy_obs `{bname}`"))?;
+                        let bval = kv
+                            .get("busy_val")
+                            .and_then(|x| x.as_val())
+                            .cloned()
+                            .unwrap_or(Value::ExactInt(1));
+                        Some((bid, bval))
+                    } else {
+                        None
+                    };
+                Ok(ClosedLoopActionIr::PreconditionFeedbackChain {
+                    busy_avoid_obs,
+                    readiness_obs,
+                    ready_value,
+                    prep_act: resolve_prep()?,
+                    commit_act: resolve_act("commit")?,
+                    timeout_ms: 100.0,
+                })
+            }
+            other => Err(format!("unknown frozen action form `{other}`")),
+        }
+    }
+
+    fn record_constructor_outputs(&mut self, rep: &SynthesisReport) {
+        for &oid in &rep.published_observe_ports {
+            let oname = self.space.observe_ports[&oid].name.clone();
+            self.observe_ports.insert(oname, oid);
+        }
+        for &aid in &rep.published_act_ports {
+            let aname = self.space.act_ports[&aid].name.clone();
+            self.act_ports.insert(aname, aid);
+        }
+        for &cid in &rep.allocated_cells {
+            let cname = self.space.cells[&cid].name.clone();
+            self.cells.insert(cname, cid);
+        }
     }
 
     pub fn execute_session_str(
@@ -484,8 +962,9 @@ impl SpaceSession {
 
         let mut units_mounted = Vec::new();
         let mut junctions_formed = Vec::new();
-        let mut junction_growth_reports = Vec::new();
+        let mut constructor_reports = Vec::new();
         let mut actions_invoked = 0usize;
+        let mut snapshots_taken = 0usize;
         let mut assertions_passed = 0usize;
 
         while !matches!(p.peek(), Some(Tok::RBrace) | None) {
@@ -533,7 +1012,9 @@ impl SpaceSession {
                             "visible" => {
                                 for c in p.parse_ident_list()? {
                                     let cid = *self.cells.get(&c).ok_or_else(|| {
-                                        format!("unknown or private cell `{c}` in junction visible list")
+                                        format!(
+                                            "unknown or private cell `{c}` in junction visible list"
+                                        )
                                     })?;
                                     visible.push(cid);
                                 }
@@ -565,6 +1046,32 @@ impl SpaceSession {
                                     outcomes.push(cid);
                                 }
                             }
+                            "wire" => {
+                                // Pin-to-pin signal coupling: `(a_probe == "MICRO_PULSE" -> b_probe_in)` or `(a_probe -> b_probe_in)`
+                                p.expect(&Tok::LParen)?;
+                                let trig_c_name = p.expect_ident()?;
+                                let trig_cid = *self.cells.get(&trig_c_name).ok_or_else(|| {
+                                    format!("unknown wire source cell `{trig_c_name}`")
+                                })?;
+                                let trig_match = if matches!(p.peek(), Some(Tok::EqEq)) {
+                                    p.next()?;
+                                    Some(p.parse_value_lit()?)
+                                } else {
+                                    None
+                                };
+                                p.expect(&Tok::Arrow)?;
+                                let dst_c_name = p.expect_ident()?;
+                                let dst_cid = *self.cells.get(&dst_c_name).ok_or_else(|| {
+                                    format!("unknown wire destination cell `{dst_c_name}`")
+                                })?;
+                                p.expect(&Tok::RParen)?;
+                                couplings.push(ContactCoupling {
+                                    trigger_cell: trig_cid,
+                                    trigger_match: trig_match,
+                                    responder_act: None,
+                                    forward_to_cell: Some(dst_cid),
+                                });
+                            }
                             "coupling" => {
                                 p.expect(&Tok::LParen)?;
                                 let trig_c_name = p.expect_ident()?;
@@ -574,17 +1081,27 @@ impl SpaceSession {
                                 p.expect(&Tok::EqEq)?;
                                 let trig_val = p.parse_value_lit()?;
                                 p.expect(&Tok::Arrow)?;
-                                let resp_act_name = p.expect_ident()?;
-                                let resp_aid =
-                                    *self.act_ports.get(&resp_act_name).ok_or_else(|| {
-                                        format!("unknown coupling responder act `{resp_act_name}`")
-                                    })?;
+                                let target_name = p.expect_ident()?;
                                 p.expect(&Tok::RParen)?;
-                                couplings.push(ContactCoupling {
-                                    trigger_cell: trig_cid,
-                                    trigger_match: Some(trig_val),
-                                    responder_act: resp_aid,
-                                });
+                                if let Some(&resp_aid) = self.act_ports.get(&target_name) {
+                                    couplings.push(ContactCoupling {
+                                        trigger_cell: trig_cid,
+                                        trigger_match: Some(trig_val),
+                                        responder_act: Some(resp_aid),
+                                        forward_to_cell: None,
+                                    });
+                                } else if let Some(&dst_cid) = self.cells.get(&target_name) {
+                                    couplings.push(ContactCoupling {
+                                        trigger_cell: trig_cid,
+                                        trigger_match: Some(trig_val),
+                                        responder_act: None,
+                                        forward_to_cell: Some(dst_cid),
+                                    });
+                                } else {
+                                    return Err(format!(
+                                        "unknown coupling target `{target_name}` (neither public cell nor act port)"
+                                    ));
+                                }
                             }
                             "callable_acts" => {
                                 for a in p.parse_ident_list()? {
@@ -635,6 +1152,150 @@ impl SpaceSession {
                     self.junctions.insert(jname.clone(), jid);
                     junctions_formed.push(jname);
                 }
+                "constructor" => {
+                    // Guest programmable constructor block:
+                    // `constructor <Name> for <JName> (require_trouble = true, max_probes = 32, max_state_cells = 4) { parsimony_ladder(intent = "...") }`
+                    let cname = p.expect_ident()?;
+                    let for_kw = p.expect_ident()?;
+                    if for_kw != "for" {
+                        return Err(format!(
+                            "expected `for <Junction>` after `constructor {cname}`, got `{for_kw}`"
+                        ));
+                    }
+                    let jname = p.expect_ident()?;
+                    let jid = *self
+                        .junctions
+                        .get(&jname)
+                        .ok_or_else(|| format!("unknown junction `{jname}`"))?;
+
+                    let mut require_trouble = true;
+                    let mut max_probes = 32usize;
+                    let mut max_cells = 4usize;
+                    let mut expect_fail = false;
+                    if matches!(p.peek(), Some(Tok::LParen)) {
+                        p.next()?;
+                        while !matches!(p.peek(), Some(Tok::RParen)) {
+                            let k = p.expect_ident()?;
+                            p.expect(&Tok::Eq)?;
+                            match k.as_str() {
+                                "require_trouble" => require_trouble = p.parse_bool()?,
+                                "expect_fail" => expect_fail = p.parse_bool()?,
+                                "max_probes" => {
+                                    let (_, i_opt) = p.parse_signed_number()?;
+                                    max_probes = i_opt.ok_or("expected int max_probes")? as usize;
+                                }
+                                "max_state_cells" => {
+                                    let (_, i_opt) = p.parse_signed_number()?;
+                                    max_cells =
+                                        i_opt.ok_or("expected int max_state_cells")? as usize;
+                                }
+                                other => {
+                                    return Err(format!("unknown constructor attribute `{other}`"))
+                                }
+                            }
+                            p.eat_semi_or_comma();
+                        }
+                        p.expect(&Tok::RParen)?;
+                    }
+
+                    p.expect(&Tok::LBrace)?;
+                    let strategy = p.expect_ident()?;
+                    let kv = if matches!(p.peek(), Some(Tok::LParen)) {
+                        Self::parse_kv_args(&mut p)?
+                    } else {
+                        BTreeMap::new()
+                    };
+                    p.eat_semi_if_present();
+                    p.expect(&Tok::RBrace)?;
+
+                    let j_caller = self.space.junctions[&jid].constructor_caller;
+                    let mut budget = SynthesisBudget::new(max_probes, max_cells);
+                    let intent_opt =
+                        kv.get("intent")
+                            .and_then(|x| x.as_val())
+                            .and_then(|v| match v {
+                                Value::Text(s) => Some(s.clone()),
+                                _ => None,
+                            });
+                    let pub_name_opt =
+                        kv.get("publish_as")
+                            .and_then(|x| x.as_val())
+                            .and_then(|v| match v {
+                                Value::Text(s) => Some(s.clone()),
+                                _ => None,
+                            });
+
+                    let res = match strategy.as_str() {
+                        "parsimony_ladder" => {
+                            let mut ctor = ParsimonyConstructor::new(require_trouble);
+                            if let Some(it) = intent_opt {
+                                ctor = ctor.with_target_intent(it);
+                            }
+                            if let Some(pn) = pub_name_opt {
+                                ctor = ctor.with_published_name(pn);
+                            }
+                            grow_parsimony_circuit(
+                                &mut self.space,
+                                j_caller,
+                                self.fiber,
+                                jid,
+                                &ctor,
+                                &mut budget,
+                            )
+                        }
+                        "exapt_from_tap" => {
+                            let it = intent_opt.ok_or(
+                                "`exapt_from_tap` requires `intent = \"<public_intent>\"`",
+                            )?;
+                            let mut ctor = TapExaptationConstructor::new(it)
+                                .with_require_frustration(require_trouble);
+                            if let Some(pn) = pub_name_opt {
+                                ctor = ctor.with_published_name(pn);
+                            }
+                            grow_tap_exaptation_circuit(
+                                &mut self.space,
+                                j_caller,
+                                self.fiber,
+                                jid,
+                                &ctor,
+                                &mut budget,
+                            )
+                        }
+                        "active_action_chain" => {
+                            let (r1, r2) = grow_junction_circuits(
+                                &mut self.space,
+                                j_caller,
+                                self.fiber,
+                                jid,
+                                &mut budget,
+                            )
+                            .map_err(|e| format!("{e:?}"))?;
+                            self.record_constructor_outputs(&r1);
+                            Ok(r2)
+                        }
+                        other => {
+                            return Err(format!("unknown guest constructor strategy `{other}`"))
+                        }
+                    };
+
+                    match (res, expect_fail) {
+                        (Ok(rep), false) => {
+                            self.record_constructor_outputs(&rep);
+                            constructor_reports.push((cname, rep));
+                        }
+                        (Err(_), true) => {
+                            assertions_passed += 1;
+                        }
+                        (Ok(rep), true) => {
+                            return Err(format!(
+                                "constructor `{cname}` expected honest failure, but succeeded with {rep:?}"
+                            ));
+                        }
+                        (Err(e), false) => {
+                            return Err(format!("constructor `{cname}` failed: {e:?}"));
+                        }
+                    }
+                }
                 "grow_junction" => {
                     let jname = p.expect_ident()?;
                     let jid = *self
@@ -672,21 +1333,12 @@ impl SpaceSession {
                     )
                     .map_err(|e| format!("{e:?}"))?;
 
-                    for &oid in &obs_rep.published_observe_ports {
-                        let oname = self.space.observe_ports[&oid].name.clone();
-                        self.observe_ports.insert(oname, oid);
-                    }
-                    for &aid in &act_rep.published_act_ports {
-                        let aname = self.space.act_ports[&aid].name.clone();
-                        self.act_ports.insert(aname, aid);
-                    }
-                    for &cid in &obs_rep.allocated_cells {
-                        let cname = self.space.cells[&cid].name.clone();
-                        self.cells.insert(cname, cid);
-                    }
-                    junction_growth_reports.push((jname, obs_rep, act_rep));
+                    self.record_constructor_outputs(&obs_rep);
+                    self.record_constructor_outputs(&act_rep);
+                    constructor_reports.push((format!("{jname}_obs"), obs_rep));
+                    constructor_reports.push((format!("{jname}_act"), act_rep));
                 }
-                "invoke_intent" => {
+                "invoke_intent" | "invoke_follow" => {
                     let intent = p.expect_str()?;
                     let by_kw = p.expect_ident()?;
                     if by_kw != "by" {
@@ -713,14 +1365,101 @@ impl SpaceSession {
 
                     let rec = self
                         .space
-                        .invoke_by_effect_intent(caller_id, self.fiber, &intent, arg_val)
+                        .invoke_with_binding(
+                            caller_id,
+                            self.fiber,
+                            &BindingPolicy::Follow {
+                                required_intent: intent.clone(),
+                            },
+                            arg_val,
+                        )
                         .map_err(|e| format!("{e:?}"))?;
                     actions_invoked += 1;
 
                     if let Some(exp) = expect_verified {
                         if rec.is_verified() != exp {
                             return Err(format!(
-                                "invoke_intent `{intent}` expected verified={exp}, got {rec:?}"
+                                "`{stmt}` `{intent}` expected verified={exp}, got {rec:?}"
+                            ));
+                        }
+                        assertions_passed += 1;
+                    }
+                }
+                "invoke_pin" => {
+                    let act_name = p.expect_ident()?;
+                    let aid = *self
+                        .act_ports
+                        .get(&act_name)
+                        .ok_or_else(|| format!("unknown pinned act port `{act_name}`"))?;
+                    let rkw = p.expect_ident()?;
+                    if rkw != "rev" {
+                        return Err(format!("expected `rev = <n>`, got `{rkw}`"));
+                    }
+                    p.expect(&Tok::Eq)?;
+                    let (_, i_opt) = p.parse_signed_number()?;
+                    let rev = i_opt.ok_or("expected integer revision")? as u64;
+
+                    let by_kw = p.expect_ident()?;
+                    if by_kw != "by" {
+                        return Err(format!("expected `by`, got `{by_kw}`"));
+                    }
+                    let caller_name = p.expect_ident()?;
+                    let caller_id = self.ensure_caller(
+                        &caller_name,
+                        Rights::OBSERVE | Rights::INJECT | Rights::WISH,
+                    )?;
+                    let arg_kw = p.expect_ident()?;
+                    if arg_kw != "arg" {
+                        return Err(format!("expected `arg`, got `{arg_kw}`"));
+                    }
+                    p.expect(&Tok::Eq)?;
+                    let arg_val = p.parse_value_lit()?;
+
+                    let mut expect_verified: Option<bool> = None;
+                    let mut expect_invalidated: Option<bool> = None;
+                    loop {
+                        if matches!(p.peek(), Some(Tok::Ident(s)) if s == "expect_verified") {
+                            p.next()?;
+                            p.expect(&Tok::Eq)?;
+                            expect_verified = Some(p.parse_bool()?);
+                        } else if matches!(p.peek(), Some(Tok::Ident(s)) if s == "expect_invalidated")
+                        {
+                            p.next()?;
+                            p.expect(&Tok::Eq)?;
+                            expect_invalidated = Some(p.parse_bool()?);
+                        } else {
+                            break;
+                        }
+                    }
+
+                    let rec = self
+                        .space
+                        .invoke_with_binding(
+                            caller_id,
+                            self.fiber,
+                            &BindingPolicy::Pin {
+                                target_port: aid,
+                                pinned_revision: rev,
+                                verify_witness: true,
+                            },
+                            arg_val,
+                        )
+                        .map_err(|e| format!("{e:?}"))?;
+                    actions_invoked += 1;
+
+                    if let Some(exp_v) = expect_verified {
+                        if rec.is_verified() != exp_v {
+                            return Err(format!(
+                                "invoke_pin `{act_name}@rev{rev}` expected verified={exp_v}, got {rec:?}"
+                            ));
+                        }
+                        assertions_passed += 1;
+                    }
+                    if let Some(exp_inv) = expect_invalidated {
+                        let is_inv = matches!(rec, ActReceipt::AssumptionInvalidated { .. });
+                        if is_inv != exp_inv {
+                            return Err(format!(
+                                "invoke_pin `{act_name}@rev{rev}` expected invalidated={exp_inv}, got {rec:?}"
                             ));
                         }
                         assertions_passed += 1;
@@ -752,6 +1491,89 @@ impl SpaceSession {
                         .invoke_act_port(caller_id, self.fiber, aid, arg_val)
                         .map_err(|e| format!("{e:?}"))?;
                     actions_invoked += 1;
+                }
+                "owner_set" => {
+                    let unit_name = p.expect_ident()?;
+                    p.expect(&Tok::Dot)?;
+                    let cell_name = p.expect_ident()?;
+                    p.expect(&Tok::Eq)?;
+                    let new_val = p.parse_value_lit()?;
+                    let by_kw = p.expect_ident()?;
+                    if by_kw != "by" {
+                        return Err(format!("expected `by <owner>`, got `{by_kw}`"));
+                    }
+                    let owner_name = p.expect_ident()?;
+                    let owner_id = *self
+                        .callers
+                        .get(&owner_name)
+                        .ok_or_else(|| format!("unknown owner caller `{owner_name}`"))?;
+                    let uid = *self
+                        .units
+                        .get(&unit_name)
+                        .ok_or_else(|| format!("unknown unit `{unit_name}`"))?;
+                    let cid = self.space.units[&uid]
+                        .owned_cells
+                        .iter()
+                        .copied()
+                        .find(|c| self.space.cells[c].name == cell_name)
+                        .ok_or_else(|| {
+                            format!("cell `{cell_name}` is not owned by unit `{unit_name}`")
+                        })?;
+                    self.space
+                        .owner_write_unit_cell(owner_id, self.fiber, uid, cid, new_val)
+                        .map_err(|e| format!("{e:?}"))?;
+                }
+                "checkpoint" => {
+                    let snap_name = p.expect_ident()?;
+                    let snap = self.space.checkpoint();
+                    self.checkpoints.insert(snap_name, snap);
+                    snapshots_taken += 1;
+                }
+                "rollback" => {
+                    let snap_name = p.expect_ident()?;
+                    let snap = self
+                        .checkpoints
+                        .get(&snap_name)
+                        .cloned()
+                        .ok_or_else(|| format!("unknown checkpoint `{snap_name}`"))?;
+                    self.space.restore_checkpoint(snap);
+                    self.rebuild_indices_from_space();
+                }
+                "save_snapshot" => {
+                    let rel_str = p.expect_str()?;
+                    let full_path = match base_dir {
+                        Some(d) => d.join(&rel_str),
+                        None => Path::new(&rel_str).to_path_buf(),
+                    };
+                    if let Some(parent) = full_path.parent() {
+                        std::fs::create_dir_all(parent).map_err(|e| format!("{e}"))?;
+                    }
+                    let json = self
+                        .space
+                        .save_snapshot_json()
+                        .map_err(|e| format!("{e:?}"))?;
+                    std::fs::write(&full_path, json).map_err(|e| format!("{e}"))?;
+                    snapshots_taken += 1;
+                }
+                "cold_restore" => {
+                    let rel_str = p.expect_str()?;
+                    let full_path = match base_dir {
+                        Some(d) => d.join(&rel_str),
+                        None => Path::new(&rel_str).to_path_buf(),
+                    };
+                    let raw = std::fs::read_to_string(&full_path).map_err(|e| {
+                        format!("failed to read snapshot `{}`: {e}", full_path.display())
+                    })?;
+                    let restored = Space::load_snapshot_json(&raw).map_err(|e| format!("{e:?}"))?;
+                    self.space = restored;
+                    self.rebuild_indices_from_space();
+                }
+                "advance_ms" => {
+                    let (dt, _) = p.parse_signed_number()?;
+                    let cur_t = self.space.fibers[&self.fiber].clock_ms;
+                    self.space
+                        .advance_until(self.fiber, cur_t + dt.max(0.0))
+                        .map_err(|e| format!("{e:?}"))?;
                 }
                 "lesion_junction_unit" => {
                     let jname = p.expect_ident()?;
@@ -813,36 +1635,60 @@ impl SpaceSession {
             session_name,
             units_mounted,
             junctions_formed,
-            junction_growth_reports,
+            constructor_reports,
             actions_invoked,
+            snapshots_taken,
             assertions_passed,
             public_cell_snapshot,
         })
     }
 }
 
-enum TokOrVal {
+enum KvArg {
     Ident(String),
     Val(Value),
+    List(Vec<Value>),
 }
 
-impl TokOrVal {
+impl KvArg {
     fn as_ident(&self) -> Option<&str> {
         match self {
-            TokOrVal::Ident(s) => Some(s.as_str()),
+            KvArg::Ident(s) => Some(s.as_str()),
             _ => None,
         }
     }
 
     fn as_val(&self) -> Option<&Value> {
         match self {
-            TokOrVal::Val(v) => Some(v),
+            KvArg::Val(v) => Some(v),
+            _ => None,
+        }
+    }
+
+    fn as_list(&self) -> Option<&Vec<Value>> {
+        match self {
+            KvArg::List(xs) => Some(xs),
             _ => None,
         }
     }
 }
 
-pub fn execute_session_file(path: &Path) -> Result<SessionRunReport, String> {
+fn resolve_cell_kv(
+    kv: &BTreeMap<String, KvArg>,
+    key: &str,
+    cells: &BTreeMap<String, CellId>,
+) -> Result<CellId, String> {
+    let name = kv
+        .get(key)
+        .and_then(|x| x.as_ident())
+        .ok_or_else(|| format!("missing cell identifier `{key}`"))?;
+    cells
+        .get(name)
+        .copied()
+        .ok_or_else(|| format!("unknown cell `{name}` for `{key}`"))
+}
+
+pub fn execute_session_with_space(path: &Path) -> Result<(SpaceSession, SessionRunReport), String> {
     let target = if path.is_dir() {
         path.join("session.lo")
     } else {
@@ -851,5 +1697,10 @@ pub fn execute_session_file(path: &Path) -> Result<SessionRunReport, String> {
     let src = std::fs::read_to_string(&target)
         .map_err(|e| format!("failed to read `{}`: {e}", target.display()))?;
     let mut sess = SpaceSession::new("live_session");
-    sess.execute_session_str(&src, target.parent())
+    let rep = sess.execute_session_str(&src, target.parent())?;
+    Ok((sess, rep))
+}
+
+pub fn execute_session_file(path: &Path) -> Result<SessionRunReport, String> {
+    execute_session_with_space(path).map(|(_, rep)| rep)
 }

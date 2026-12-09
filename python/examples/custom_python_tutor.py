@@ -102,7 +102,7 @@ def main() -> None:
     assert out_tyo["status"] == "Hesitate"
     assert tutor.calls == calls_at_detach
 
-    # 4. Execute v0.2 Flagship Multi-Package Encounter & Late-Mount Session via C-ABI
+    # 4. Execute Multi-Package Encounter & Late-Mount Session via C-ABI
     pkg_dir = SDK_ROOT.parent / "packages" / "flagship_emergence"
     res_pkg = ffi.execute_lo_path(pkg_dir)
     assert res_pkg["ok"] is True
@@ -111,8 +111,25 @@ def main() -> None:
     assert sess_out["units_mounted"] == ["UnitA", "UnitB", "ConsumerC", "DownstreamD"]
     assert sess_out["assertions_passed"] == 10
     print(
-        f"[5] v0.2 Flagship Multi-Package Session via C-ABI: units={sess_out['units_mounted']} | "
+        f"[5] Multi-Package Encounter Session via C-ABI: units={sess_out['units_mounted']} | "
         f"junctions={sess_out['junctions_formed']} | assertions_passed={sess_out['assertions_passed']}"
+    )
+
+    # 5. Execute v0.3 Two-Day Facilitated-Variation & Governance Session + Inspect Decompiled .lo Organs
+    two_day_dir = SDK_ROOT.parent / "packages" / "facilitated_two_day"
+    res_td = ffi.execute_lo_path(two_day_dir)
+    assert res_td["ok"] is True, f"two-day session failed: {res_td}"
+    td_out = res_td["outcome"]
+    assert td_out["kind"] == "Session"
+    assert td_out["assertions_passed"] >= 14
+
+    insp = ffi.inspect_lo_path(two_day_dir)
+    assert insp["ok"] is True
+    assert "unit J_SHARED_grown_unit" in insp["lo_source"]
+    assert "tap_exapt(" in insp["lo_source"]
+    print(
+        f"[6] v0.3 Two-Day Facilitated-Variation & .lo Decompilation via C-ABI: "
+        f"assertions_passed={td_out['assertions_passed']} | grown_organ_decompiled=True"
     )
     print("[OK] All Python SDK & C-ABI FFI assertions passed.")
 

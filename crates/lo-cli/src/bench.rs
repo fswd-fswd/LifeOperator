@@ -25,10 +25,33 @@ pub struct FalsificationBenchmarkReport {
 
 pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport, LoError> {
     let backend = AccelBackend::detect();
-    let flagship = run_flagship_emergence_suite()?;
+    let flagship = run_flagship_emergence_suite(seed)?;
     let org1 = run_organism_01_living_tools()?;
     let org2 = run_organism_02_promise_growth()?;
     let org3 = run_organism_03_species_ladder(seed)?;
+
+    let td = &flagship.v03_two_day_facilitated_variation;
+    let two_day_ok = td.untroubled_zero_probes_verified
+        && td.unshared_selected_parsimony_l0
+        && td.unshared_l0_probes_used <= 5
+        && td.astra_open_loop_clobbers_on_shared > 0
+        && td.lifeop_l2_clobbers_on_shared == 0
+        && td.day1_free_window_yield == 1.0
+        && td.mid_flight_snapshot_in_flight_msgs >= 1
+        && td.mid_flight_cold_restore_bit_exact
+        && td.regime_a_direct_reuse_probes == 0
+        && td.regime_a_direct_reuse_yield == 1.0
+        && !td.regime_b_cold_start_succeeded_within_budget
+        && td.regime_b_one_bit_cache_false_commit_rate > 0.30
+        && td.regime_b_tap_exaptation_probes_used <= td.day2_tight_probe_budget
+        && td.regime_b_tap_exaptation_primed_precision == 1.0
+        && td.regime_b_day1_worker_unbroken_yield == 1.0
+        && td.regime_c_orthogonal_honest_zero_shortcut
+        && td.live_flip_pin_raised_assumption_invalidated
+        && td.live_flip_pin_silent_wrong_commits == 0
+        && td.live_flip_follow_recalibrated_rev2_yield == 1.0
+        && td.replay_tape_verified
+        && td.frozen_lo_static_remount_verified;
 
     let flagship_ok = flagship.pre_growth_blind_yield == 0.0
         && flagship.late_mounted_consumer_c_yield == 1.0
@@ -37,7 +60,7 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         && flagship.expired_window_d35_w20_blocked_by_eviction
         && flagship.passive_status_constant_idle_separation == 0.0
         && flagship.active_probe_heldout_separation_acc == 1.0
-        && flagship.junction_allocated_state_cells == 1
+        && flagship.junction_allocated_state_cells == 2
         && flagship.owner_a_post_growth_setpoint_tracking_acc == 1.0
         && flagship.high_load_safe_hesitation_zero_corrupt
         && flagship.downward_feedback_recorded_at_junction
@@ -52,7 +75,8 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         && flagship
             .adapter_comparison
             .grown_junction_yield_after_inverted_swap
-            == 1.0;
+            == 1.0
+        && two_day_ok;
 
     let org1_ok = org1.detached_third_party_acc == 1.0
         && org1.tutor_calls_after_detachment == 0
