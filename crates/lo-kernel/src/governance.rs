@@ -58,7 +58,7 @@ pub enum ActionDecision {
 /// 2. Conflict energy uses normalized relative drives `d_c / max(D_max, theta_ign)` so
 ///    uniform gain scaling (`1x` vs `100x`) yields identical `Commit` / `Hesitate` decisions.
 /// 3. Privileged or unguarded irreversible actions trap cleanly until context-scoped consent is granted.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct GovernanceGate {
     pub ignition_threshold: f64,
     pub clash_threshold: f64,
@@ -74,6 +74,10 @@ impl GovernanceGate {
             approved_contexts: BTreeSet::new(),
             next_ticket: 1,
         }
+    }
+
+    pub fn next_ticket_id(&self) -> u64 {
+        self.next_ticket
     }
 
     pub fn grant_consent(&mut self, context_signature: impl Into<String>) {

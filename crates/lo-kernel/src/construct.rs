@@ -89,6 +89,12 @@ impl<'a> ConstructCap<'a> {
         self.caller
     }
 
+    /// Total base physical `ActPort` actuations executed so far on the underlying `Space`
+    /// (including active probes triggered inside inherited `ObservePort` evaluations).
+    pub fn physical_actuations_used(&self) -> u64 {
+        self.space.meter.physical_actuations
+    }
+
     pub fn refresh_view(&mut self) -> Result<JunctionView, LoError> {
         self.space
             .build_junction_view(self.caller, self.fiber, self.junction_id)
@@ -97,17 +103,22 @@ impl<'a> ConstructCap<'a> {
     /// Takes an isolated `ShadowSpace` checkpoint so exploratory candidate actions (such as
     /// Parsimony Level-0 open-loop trials) can be tested for `Promise` violations and rolled back
     /// cleanly without ever corrupting live co-resident owners' state!
-    pub fn begin_shadow_trial(&self) -> SpaceSnapshot {
-        self.space.checkpoint()
+    pub fn begin_shadow_trial(&mut self) -> SpaceSnapshot {
+        let snap = self.space.checkpoint();
+        self.space.shadow_trial_depth += 1;
+        snap
     }
 
-    /// Restores the pre-trial checkpoint while preserving accumulated `adaptation_ops` metering.
+    /// Restores the pre-trial checkpoint while preserving accumulated `adaptation_ops`,
+    /// `shadow_probes`, and `physical_actuations` metering.
     pub fn rollback_shadow_trial(&mut self, snap: SpaceSnapshot) {
         let adapt_ops = self.space.meter.adaptation_ops;
         let probes = self.space.meter.shadow_probes + 1;
+        let phys_acts = self.space.meter.physical_actuations;
         self.space.restore_checkpoint(snap);
         self.space.meter.adaptation_ops = adapt_ops;
         self.space.meter.shadow_probes = probes;
+        self.space.meter.physical_actuations = phys_acts;
     }
 
     pub fn alloc_local_state(
@@ -182,5 +193,11 @@ impl<'a> ConstructCap<'a> {
             effect_contract,
             ir,
         )
+    }
+}
+
+impl Drop for ConstructCap<'_> {
+    fn drop(&mut self) {
+        self.space.shadow_trial_depth = 0;
     }
 }

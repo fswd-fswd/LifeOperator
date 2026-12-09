@@ -41,9 +41,12 @@ pub struct SpaceSnapshot {
     pub responsiveness_promises: BTreeMap<PromiseId, ResponsivenessPromise>,
     pub junctions: BTreeMap<JunctionId, Junction>,
     pub fibers: BTreeMap<FiberId, FiberState>,
+    pub governance: GovernanceGate,
     pub meter: MeterLedger,
     pub event_log: Vec<TraceEvent>,
     pub tethered_tutor_ops: BTreeSet<OpId>,
+    #[serde(default)]
+    pub shadow_trial_depth: usize,
     pub next_cell_id: u32,
     pub next_op_id: u32,
     pub next_promise_id: u32,
@@ -105,9 +108,11 @@ impl Space {
             responsiveness_promises: self.responsiveness_promises.clone(),
             junctions: self.junctions.clone(),
             fibers: self.fibers.clone(),
+            governance: self.governance.clone(),
             meter: self.meter,
             event_log: self.event_log.clone(),
             tethered_tutor_ops: self.tethered_tutor_ops.clone(),
+            shadow_trial_depth: self.shadow_trial_depth,
             next_cell_id: self.next_cell_id,
             next_op_id: self.next_op_id,
             next_promise_id: self.next_promise_id,
@@ -123,7 +128,6 @@ impl Space {
 
     /// Atomically rolls back this `Space` to `snap` (preserving any registered `BoundaryDevice`s).
     pub fn restore_checkpoint(&mut self, snap: SpaceSnapshot) {
-        let thresh = snap.charter.hesitation_tension_threshold;
         self.name = snap.name;
         self.charter = snap.charter;
         self.caller_charters = snap.caller_charters;
@@ -137,10 +141,12 @@ impl Space {
         self.responsiveness_promises = snap.responsiveness_promises;
         self.junctions = snap.junctions;
         self.fibers = snap.fibers;
-        self.governance = GovernanceGate::new(0.15, thresh.max(0.55));
+        self.governance = snap.governance;
         self.meter = snap.meter;
         self.event_log = snap.event_log;
         self.tethered_tutor_ops = snap.tethered_tutor_ops;
+        self.shadow_trial_depth = snap.shadow_trial_depth;
+        self.live_tx_depth = 0;
         self.next_cell_id = snap.next_cell_id;
         self.next_op_id = snap.next_op_id;
         self.next_promise_id = snap.next_promise_id;
@@ -158,6 +164,11 @@ impl Space {
         let mut s = Space::new(snap.name.clone(), snap.charter.clone());
         s.restore_checkpoint(snap);
         s
+    }
+
+    /// Clones a `Space` cleanly via an in-memory consistent-cut `SpaceSnapshot`.
+    pub fn clone_via_snapshot(&self) -> Self {
+        Self::from_snapshot(self.checkpoint())
     }
 
     pub fn save_snapshot_json(&self) -> Result<String, LoError> {
@@ -346,22 +357,28 @@ fn sanitize_ident(raw: &str) -> String {
 
 fn receipts_semantically_match(a: &ActReceipt, b: &ActReceipt) -> bool {
     match (a, b) {
-        (ActReceipt::Accepted { .. }, ActReceipt::Accepted { .. }) => true,
+        (ActReceipt::Accepted { ticket: t1, .. }, ActReceipt::Accepted { ticket: t2, .. }) => {
+            t1 == t2
+        }
         (
             ActReceipt::VerifiedEffect {
+                ticket: t1,
                 revision_used: r1,
                 witness_cell: w1,
                 evidence: e1,
                 ..
             },
             ActReceipt::VerifiedEffect {
+                ticket: t2,
                 revision_used: r2,
                 witness_cell: w2,
                 evidence: e2,
                 ..
             },
-        ) => r1 == r2 && w1 == w2 && lo_core::values_agree(e1, e2, 1e-9),
-        (ActReceipt::Hesitated { .. }, ActReceipt::Hesitated { .. }) => true,
+        ) => t1 == t2 && r1 == r2 && w1 == w2 && lo_core::values_agree(e1, e2, 1e-9),
+        (ActReceipt::Hesitated { ticket: t1, .. }, ActReceipt::Hesitated { ticket: t2, .. }) => {
+            t1 == t2
+        }
         (
             ActReceipt::AssumptionInvalidated {
                 pinned_port: p1,
@@ -374,6 +391,18 @@ fn receipts_semantically_match(a: &ActReceipt, b: &ActReceipt) -> bool {
                 ..
             },
         ) => p1 == p2 && r1 == r2,
+        (
+            ActReceipt::PromiseFault {
+                ticket: t1,
+                violated_promise: p1,
+                ..
+            },
+            ActReceipt::PromiseFault {
+                ticket: t2,
+                violated_promise: p2,
+                ..
+            },
+        ) => t1 == t2 && p1 == p2,
         (ActReceipt::Failed { .. }, ActReceipt::Failed { .. }) => true,
         _ => false,
     }

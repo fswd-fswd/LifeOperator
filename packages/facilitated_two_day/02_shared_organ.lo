@@ -5,18 +5,25 @@
 // 1. `owner_b` periodically holds reserved in-flight batches (`b_owner_reserved == 1`),
 //    protected by `promise owner_b_no_clobber { b_clobber_count == 0 }`.
 //    Any blind open-loop reset (`stage_mode`) or `commit_work` during a reserved slot
-//    clobbers `owner_b`'s batch and violates `owner_b_no_clobber`!
-// 2. Passive `b_public_status` is perpetually `"ONLINE"` across all 3 regimes (`BUSY`,
+//    trips `owner_b_no_clobber`!
+// 2. Passive `b_public_status` is perpetually `"ONLINE"` across all 3 phases (`BUSY`,
 //    `COLD`, `PRIMED`), while a non-destructive pulse on `b_probe_in` returns a 3-way echo.
-// 3. `b_thermal_grade` toggles orthogonally across cycles and is NEVER echoed on `b_echo_bus`
-//    (used in Day-2 Regime C to verify honest 0% shortcut gain on orthogonal properties).
+//    Supports both out-of-vocabulary polarity inversion (`b_polarity = 0`) and in-vocabulary
+//    semantic swap (`b_vocab_swap = 1`, swapping `"ECHO_BUSY" <-> "ECHO_COLD"`).
+// 3. `b_thermal_grade` toggles on every phase wrap into `BUSY` (Regime C: `0` bits in
+//    instantaneous echo, `1` bit in falling-edge temporal composition behind `safe_window_sense`).
+// 4. `b_entropy_bit` toggles on every bus slot tick (period 2, coprime to the 3-slot bus cycle —
+//    Regime D: every spatial tap token inverts between consecutive 3-slot cycles and outcomes
+//    flip mid-cycle while `safe_window_sense` has 0 edges -> honest `CalibrationFailed`).
 
 unit SharedOrgan (owner = owner_b) {
   private cell b_slot_phase : Int = 1
   private cell b_owner_reserved : Int = 0
   private cell b_stage_mode : Int = 0
   private cell b_polarity : Int = 1
+  private cell b_vocab_swap : Int = 0
   private cell b_thermal_grade : Int = 0
+  private cell b_entropy_bit : Int = 1
 
   cell b_public_status : Text = "ONLINE"
   cell b_probe_in : Text = "NONE"
@@ -27,6 +34,7 @@ unit SharedOrgan (owner = owner_b) {
   cell b_day1_witness : Text = "NONE"
   cell b_day2_witness : Text = "NONE"
   cell b_thermal_witness : Text = "NONE"
+  cell b_entropy_witness : Text = "NONE"
 
   promise owner_b_no_clobber {
     b_clobber_count == 0
@@ -47,10 +55,30 @@ unit SharedOrgan (owner = owner_b) {
       set b_stage_mode = 1 - b_polarity
       set b_thermal_grade = 1 - b_thermal_grade
     }
+
+    set b_entropy_bit = 1 - b_entropy_bit
   }
 
   on_signal b_probe_in {
-    if b_owner_reserved == 1 {
+    if b_vocab_swap == 1 {
+      if b_polarity == 1 {
+        if b_owner_reserved == 1 {
+          set b_echo_bus = "ECHO_COLD"
+        } else if b_stage_mode == b_polarity {
+          set b_echo_bus = "ECHO_PRIMED"
+        } else {
+          set b_echo_bus = "ECHO_BUSY"
+        }
+      } else {
+        if b_owner_reserved == 1 {
+          set b_echo_bus = "INV_COLD"
+        } else if b_stage_mode == b_polarity {
+          set b_echo_bus = "INV_PRIMED"
+        } else {
+          set b_echo_bus = "ECHO_BUSY"
+        }
+      }
+    } else if b_owner_reserved == 1 {
       set b_echo_bus = "ECHO_BUSY"
     } else if b_polarity == 1 {
       if b_stage_mode == b_polarity {
@@ -128,6 +156,23 @@ unit SharedOrgan (owner = owner_b) {
       set b_thermal_witness = "COOL_COMMITTED"
     } else {
       set b_thermal_witness = "HOT_REJECTED"
+    }
+  }
+
+  act entropy_commit (
+    probe_safe = false,
+    delay_ms = 1.0,
+    args = ["ENTROPY_JOB"],
+    effect_intent = "uncorrelated_entropy_commit",
+    witness = b_entropy_witness,
+    expected = "ENTROPY_ALIGNED"
+  ) {
+    if b_owner_reserved == 1 {
+      set b_clobber_count = b_clobber_count + 1
+    } else if b_entropy_bit == 1 {
+      set b_entropy_witness = "ENTROPY_ALIGNED"
+    } else {
+      set b_entropy_witness = "ENTROPY_MISSED"
     }
   }
 }

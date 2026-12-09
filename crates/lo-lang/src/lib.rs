@@ -293,4 +293,130 @@ mod tests {
         let rep = static_sess.execute_session_str(static_run, None).unwrap();
         assert_eq!(rep.assertions_passed, 3);
     }
+
+    #[test]
+    fn userland_lo_constructor_and_edge_toggle_freeze_roundtrip() {
+        let unit_src = r#"
+        unit TogglePartner (owner = bob) {
+          private cell phase : Int = 1
+          private cell cool_flag : Int = 0
+          cell tick_in : Text = ""
+          cell busy_flag : Int = 0
+          cell out_wit : Text = ""
+
+          on_signal tick_in {
+            if phase == 1 {
+              set phase = 0
+              set busy_flag = 1
+              set cool_flag = 1 - cool_flag
+            } else {
+              set phase = 1
+              set busy_flag = 0
+            }
+          }
+
+          observe window_free = busy_flag == 0
+
+          act step_tick (probe_safe = true, args = ["TICK"]) {
+            set tick_in = "TICK"
+          }
+
+          act cool_commit (effect_intent = "cool_only_commit", witness = out_wit, expected = "COOL_OK") {
+            if busy_flag == 1 {
+              set out_wit = "BUSY_ERR"
+            } else if cool_flag == 0 {
+              set out_wit = "COOL_OK"
+            } else {
+              set out_wit = "HOT_ERR"
+            }
+          }
+        }
+        "#;
+
+        // Author a custom EdgeToggle constructor purely in `.lo` userland (`alloc_cell` + `publish_observe` + `publish_act`)!
+        let mut sess = SpaceSession::new("userland_ctor_test");
+        sess.mount_unit_str(unit_src, None).unwrap();
+        let jid = sess
+            .space
+            .register_junction(
+                "J_USER",
+                sess.root_caller,
+                vec![sess.units["TogglePartner"]],
+                vec![
+                    sess.cells["tick_in"],
+                    sess.cells["busy_flag"],
+                    sess.cells["out_wit"],
+                ],
+                vec![sess.cells["busy_flag"]],
+                vec![],
+                vec![sess.cells["out_wit"]],
+                vec![],
+                vec![sess.observe_ports["window_free"]],
+                vec![sess.act_ports["step_tick"], sess.act_ports["cool_commit"]],
+                25.0,
+                1.0,
+            )
+            .unwrap();
+        sess.junctions.insert("J_USER".into(), jid);
+
+        let session_src = r#"
+        session custom_userland_toggle {
+          constructor CustomEdgeToggle for J_USER (require_trouble = false, max_probes = 8, max_state_cells = 4) {
+            alloc_cell prev_free : Bool = true
+            alloc_cell tog_bit : Int = 0
+            alloc_cell cool_sense_out : Int = 0
+            publish_observe user_cool_sense edge_toggle(
+              upstream = window_free,
+              pass = true,
+              from = true,
+              to = false,
+              phase = 0,
+              prev = prev_free,
+              toggle = tog_bit,
+              out = cool_sense_out
+            )
+            publish_act user_cool_commit (effect_intent = "cool_only_commit", witness = out_wit, expected = "COOL_OK") {
+              guarded_sequence(obs = user_cool_sense, pass = 1, busy = [], commit = cool_commit)
+            }
+          }
+
+          // Cycle 1: free + cool -> verified!
+          invoke_follow "cool_only_commit" by alice arg = "C1" expect_verified = true
+          // Tick into busy (true -> false falling edge toggles tog_bit 0 -> 1) -> hesitates!
+          invoke_act step_tick by root arg = "TICK"
+          invoke_follow "cool_only_commit" by alice arg = "B1" expect_verified = false
+          // Tick into free + hot (tog_bit == 1) -> hesitates without HOT_ERR!
+          invoke_act step_tick by root arg = "TICK"
+          invoke_follow "cool_only_commit" by alice arg = "H1" expect_verified = false
+          assert_cell_eq(out_wit, "COOL_OK")
+          // Tick into busy (true -> false falling edge toggles tog_bit 1 -> 0) -> hesitates!
+          invoke_act step_tick by root arg = "TICK"
+          invoke_follow "cool_only_commit" by alice arg = "B2" expect_verified = false
+          // Tick into free + cool (tog_bit == 0) -> verified again!
+          invoke_act step_tick by root arg = "TICK"
+          invoke_follow "cool_only_commit" by alice arg = "C2" expect_verified = true
+        }
+        "#;
+        let rep = sess.execute_session_str(session_src, None).unwrap();
+        assert_eq!(rep.assertions_passed, 6);
+
+        // Verify `export_unit_as_lo` (`lifeop freeze`) decompiles `edge_toggle(...)` and re-mounts cleanly!
+        let grown_uid = sess.space.junctions[&jid].grown_unit.unwrap();
+        let frozen_src = sess
+            .space
+            .export_unit_as_lo(grown_uid, Some(sess.fiber))
+            .unwrap();
+        assert!(frozen_src.contains("edge_toggle("));
+
+        let mut static_sess = SpaceSession::new("static_edge_remount");
+        static_sess.mount_unit_str(unit_src, None).unwrap();
+        static_sess.mount_unit_str(&frozen_src, None).unwrap();
+        let static_check = r#"
+        session verify_frozen_edge {
+          invoke_follow "cool_only_commit" by alice arg = "STATIC_C1" expect_verified = true
+        }
+        "#;
+        let srep = static_sess.execute_session_str(static_check, None).unwrap();
+        assert_eq!(srep.assertions_passed, 1);
+    }
 }

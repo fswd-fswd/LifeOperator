@@ -9,12 +9,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use lo_constructors::{
-    grow_junction_circuits, grow_parsimony_circuit, grow_tap_exaptation_circuit,
-    ParsimonyConstructor, SynthesisBudget, SynthesisReport, TapExaptationConstructor,
+    grow_developmental_circuit, grow_junction_circuits, grow_parsimony_circuit,
+    grow_tap_exaptation_circuit, DevelopmentalConstructor, ParsimonyConstructor, SynthesisBudget,
+    SynthesisReport, TapExaptationConstructor,
 };
 use lo_core::{
-    values_agree, ActPortId, CallerId, CellId, Charter, FiberId, JunctionId, ObservePortId, Rights,
-    UnitId, Value,
+    values_agree, ActPortId, CallerId, CellId, Charter, FiberId, JunctionId, LoError,
+    ObservePortId, Rights, UnitId, Value,
 };
 use lo_ir::{
     BindingPolicy, ClosedLoopActionIr, EffectContract, OpGraph, ReactiveObserveIr, RuleStmt,
@@ -554,95 +555,13 @@ impl SpaceSession {
                         let kind = p.expect_ident()?;
                         let kv = Self::parse_kv_args(&mut p)?;
                         p.eat_semi_if_present();
-                        match kind.as_str() {
-                            "active_probe" => {
-                                let probe_name = kv
-                                    .get("probe")
-                                    .and_then(|x| x.as_ident())
-                                    .ok_or("missing `probe` in active_probe")?;
-                                let &probe_act = self
-                                    .act_ports
-                                    .get(probe_name)
-                                    .ok_or_else(|| format!("unknown probe act `{probe_name}`"))?;
-                                let probe_payload = kv
-                                    .get("payload")
-                                    .and_then(|x| x.as_val())
-                                    .cloned()
-                                    .unwrap_or_else(|| Value::Text("PING".into()));
-                                let echo_cell = resolve_cell_kv(&kv, "echo", &local_cells)?;
-                                let raw_echo_tap_cell = resolve_cell_kv(&kv, "tap", &local_cells)?;
-                                let allocated_sense_cell =
-                                    resolve_cell_kv(&kv, "out", &local_cells)?;
-                                let positive_echoes = kv
-                                    .get("positive")
-                                    .and_then(|x| x.as_list())
-                                    .cloned()
-                                    .ok_or("missing `positive = [...]` in active_probe")?;
-                                ReactiveObserveIr::ActiveProbeEcho {
-                                    probe_act,
-                                    probe_payload,
-                                    echo_cell,
-                                    raw_echo_tap_cell,
-                                    positive_echoes,
-                                    allocated_sense_cell,
-                                }
-                            }
-                            "tap_exapt" => {
-                                let up_name = kv
-                                    .get("upstream")
-                                    .and_then(|x| x.as_ident())
-                                    .ok_or("missing `upstream` in tap_exapt")?;
-                                let &upstream_obs = self
-                                    .observe_ports
-                                    .get(up_name)
-                                    .ok_or_else(|| format!("unknown upstream obs `{up_name}`"))?;
-                                let raw_echo_tap_cell = resolve_cell_kv(&kv, "tap", &local_cells)?;
-                                let allocated_sense_cell =
-                                    resolve_cell_kv(&kv, "out", &local_cells)?;
-                                let positive_echoes = kv
-                                    .get("positive")
-                                    .and_then(|x| x.as_list())
-                                    .cloned()
-                                    .ok_or("missing `positive = [...]` in tap_exapt")?;
-                                ReactiveObserveIr::TapExaptation {
-                                    upstream_obs,
-                                    raw_echo_tap_cell,
-                                    positive_echoes,
-                                    allocated_sense_cell,
-                                }
-                            }
-                            "temporal_latch" => ReactiveObserveIr::TemporalLatch {
-                                trigger_cell: resolve_cell_kv(&kv, "trigger", &local_cells)?,
-                                set_when_equals: kv
-                                    .get("set")
-                                    .and_then(|x| x.as_val())
-                                    .cloned()
-                                    .ok_or("missing `set` in temporal_latch")?,
-                                clear_cell: resolve_cell_kv(&kv, "clear", &local_cells)?,
-                                clear_when_equals: kv
-                                    .get("reset")
-                                    .and_then(|x| x.as_val())
-                                    .cloned()
-                                    .ok_or("missing `reset` in temporal_latch")?,
-                                allocated_latch_cell: resolve_cell_kv(&kv, "out", &local_cells)?,
-                            },
-                            "event_order" => ReactiveObserveIr::EventOrder {
-                                cell_a: resolve_cell_kv(&kv, "first_cell", &local_cells)?,
-                                val_a: kv
-                                    .get("first_val")
-                                    .and_then(|x| x.as_val())
-                                    .cloned()
-                                    .ok_or("missing `first_val`")?,
-                                cell_b: resolve_cell_kv(&kv, "second_cell", &local_cells)?,
-                                val_b: kv
-                                    .get("second_val")
-                                    .and_then(|x| x.as_val())
-                                    .cloned()
-                                    .ok_or("missing `second_val`")?,
-                                allocated_order_cell: resolve_cell_kv(&kv, "out", &local_cells)?,
-                            },
-                            other => return Err(format!("unknown `observe` form `{other}`")),
-                        }
+                        build_observe_ir_from_kind(
+                            &kind,
+                            &kv,
+                            &local_cells,
+                            &self.observe_ports,
+                            &self.act_ports,
+                        )?
                     };
                     let oid = self
                         .space
@@ -828,105 +747,169 @@ impl SpaceSession {
         kw: &str,
         kv: &BTreeMap<String, KvArg>,
     ) -> Result<ClosedLoopActionIr, String> {
-        let resolve_act = |key: &str| -> Result<ActPortId, String> {
-            let name = kv
-                .get(key)
-                .and_then(|x| x.as_ident())
-                .ok_or_else(|| format!("missing `{key}` in `{kw}`"))?;
-            self.act_ports
-                .get(name)
-                .copied()
-                .ok_or_else(|| format!("unknown act port `{name}` in `{kw}`"))
-        };
-        let resolve_prep = || -> Result<Option<(ActPortId, Value)>, String> {
-            if let Some(pname) = kv.get("prep").and_then(|x| x.as_ident()) {
-                let &paid = self
-                    .act_ports
-                    .get(pname)
-                    .ok_or_else(|| format!("unknown prep act `{pname}`"))?;
-                let parg = kv
-                    .get("prep_arg")
-                    .and_then(|x| x.as_val())
-                    .cloned()
-                    .ok_or("missing `prep_arg`")?;
-                Ok(Some((paid, parg)))
-            } else {
-                Ok(None)
-            }
+        build_action_ir_from_maps(kw, kv, &self.observe_ports, &self.act_ports)
+    }
+
+    fn execute_userland_constructor_block(
+        &mut self,
+        cname: &str,
+        jid: JunctionId,
+        require_trouble: bool,
+        p: &mut Parser,
+        budget: &mut SynthesisBudget,
+    ) -> Result<SynthesisReport, LoError> {
+        let j_caller = self.space.junctions[&jid].constructor_caller;
+        let mut obs_map = self.observe_ports.clone();
+        let mut act_map = self.act_ports.clone();
+        let mut cell_map = self.cells.clone();
+
+        let mut cap = self.space.open_construct_cap(j_caller, self.fiber, jid)?;
+        let view = cap.refresh_view()?;
+        let mut report = SynthesisReport {
+            constructor_name: cname.to_string(),
+            parsimony_level: Some(1),
+            developmental_stage: Some("userland_lo_constructor".into()),
+            ..Default::default()
         };
 
-        match kw {
-            "open_loop_sequence" => Ok(ClosedLoopActionIr::OpenLoopCalibratedSequence {
-                prep_act: resolve_prep()?,
-                commit_act: resolve_act("commit")?,
-            }),
-            "guarded_sequence" => {
-                let obs_name = kv
-                    .get("obs")
-                    .and_then(|x| x.as_ident())
-                    .ok_or("missing `obs` in guarded_sequence")?;
-                let &window_obs = self
-                    .observe_ports
-                    .get(obs_name)
-                    .ok_or_else(|| format!("unknown observe port `{obs_name}`"))?;
-                let pass_value = kv
-                    .get("pass")
-                    .and_then(|x| x.as_val())
-                    .cloned()
-                    .ok_or("missing `pass` in guarded_sequence")?;
-                let known_busy_echoes = kv
-                    .get("busy")
-                    .and_then(|x| x.as_list())
-                    .cloned()
-                    .unwrap_or_default();
-                Ok(ClosedLoopActionIr::GuardedActionSequence {
-                    window_obs,
-                    pass_value,
-                    known_busy_echoes,
-                    prep_act: resolve_prep()?,
-                    commit_act: resolve_act("commit")?,
-                })
+        if require_trouble && view.frustration_count == 0 {
+            // Drain statements inside `{ ... }` without mutating Space when untroubled!
+            let mut depth = 0usize;
+            while let Some(tok) = p.peek() {
+                match tok {
+                    Tok::LBrace => {
+                        depth += 1;
+                        let _ = p.next();
+                    }
+                    Tok::RBrace => {
+                        if depth == 0 {
+                            break;
+                        }
+                        depth -= 1;
+                        let _ = p.next();
+                    }
+                    _ => {
+                        let _ = p.next();
+                    }
+                }
             }
-            "precondition_chain" => {
-                let obs_name = kv
-                    .get("obs")
-                    .and_then(|x| x.as_ident())
-                    .ok_or("missing `obs` in precondition_chain")?;
-                let &readiness_obs = self
-                    .observe_ports
-                    .get(obs_name)
-                    .ok_or_else(|| format!("unknown observe port `{obs_name}`"))?;
-                let ready_value = kv
-                    .get("ready")
-                    .and_then(|x| x.as_val())
-                    .cloned()
-                    .ok_or("missing `ready` in precondition_chain")?;
-                let busy_avoid_obs =
-                    if let Some(bname) = kv.get("busy_obs").and_then(|x| x.as_ident()) {
-                        let &bid = self
-                            .observe_ports
-                            .get(bname)
-                            .ok_or_else(|| format!("unknown busy_obs `{bname}`"))?;
-                        let bval = kv
-                            .get("busy_val")
+            report.developmental_stage = Some("quiet".into());
+            return Ok(report);
+        }
+
+        let probes_before = budget.probes_used;
+        let exp_before = budget.exploratory_trials;
+        let inh_before = budget.inherited_sensor_actuations;
+
+        while !matches!(p.peek(), Some(Tok::RBrace) | None) {
+            p.eat_semi_if_present();
+            if matches!(p.peek(), Some(Tok::RBrace) | None) {
+                break;
+            }
+            let kw = p.expect_ident().map_err(LoError::DeviceError)?;
+            match kw.as_str() {
+                "alloc_cell" => {
+                    let alias = p.expect_ident().map_err(LoError::DeviceError)?;
+                    p.expect(&Tok::Colon).map_err(LoError::DeviceError)?;
+                    let _ty = p.expect_ident().map_err(LoError::DeviceError)?;
+                    p.expect(&Tok::Eq).map_err(LoError::DeviceError)?;
+                    let init_val = p.parse_value_lit().map_err(LoError::DeviceError)?;
+                    let mut expose_tap = false;
+                    if matches!(p.peek(), Some(Tok::LParen)) {
+                        let kv = Self::parse_kv_args(p).map_err(LoError::DeviceError)?;
+                        if let Some(Value::Bool(b)) = kv.get("tap").and_then(|x| x.as_val()) {
+                            expose_tap = *b;
+                        }
+                    }
+                    p.eat_semi_if_present();
+                    budget.consume_state_cell()?;
+                    let cid = cap.alloc_local_state(&alias, init_val, expose_tap)?;
+                    cell_map.insert(alias, cid);
+                    report.allocated_cells.push(cid);
+                }
+                "publish_observe" => {
+                    let oname = p.expect_ident().map_err(LoError::DeviceError)?;
+                    let obs_ir = if matches!(p.peek(), Some(Tok::Eq)) {
+                        p.next().map_err(LoError::DeviceError)?;
+                        let mut g = OpGraph::new(&oname);
+                        let out = p
+                            .parse_cond_or_expr(&mut g, &cell_map)
+                            .map_err(LoError::DeviceError)?;
+                        g.set_outputs(vec![out]);
+                        p.eat_semi_if_present();
+                        ReactiveObserveIr::GraphEval { graph: g }
+                    } else {
+                        let kind = p.expect_ident().map_err(LoError::DeviceError)?;
+                        let kv = Self::parse_kv_args(p).map_err(LoError::DeviceError)?;
+                        p.eat_semi_if_present();
+                        build_observe_ir_from_kind(&kind, &kv, &cell_map, &obs_map, &act_map)
+                            .map_err(LoError::DeviceError)?
+                    };
+                    let anchor = SemanticAnchor::DistinguishableUnanchored {
+                        separation_gain: 1.0,
+                    };
+                    let oid = cap.publish_observe_port(cname, &oname, anchor, obs_ir)?;
+                    obs_map.insert(oname, oid);
+                    report.published_observe_ports.push(oid);
+                }
+                "publish_act" => {
+                    let aname = p.expect_ident().map_err(LoError::DeviceError)?;
+                    let mut contract = None;
+                    if matches!(p.peek(), Some(Tok::LParen)) {
+                        let kv = Self::parse_kv_args(p).map_err(LoError::DeviceError)?;
+                        let intent = kv
+                            .get("effect_intent")
+                            .or_else(|| kv.get("intent"))
+                            .and_then(|x| x.as_val())
+                            .and_then(|v| match v {
+                                Value::Text(s) => Some(s.clone()),
+                                _ => None,
+                            })
+                            .ok_or_else(|| {
+                                LoError::DeviceError(
+                                    "publish_act header requires `effect_intent = \"...\"`".into(),
+                                )
+                            })?;
+                        let wcell = resolve_cell_kv(&kv, "witness", &cell_map)
+                            .map_err(LoError::DeviceError)?;
+                        let expected = kv
+                            .get("expected")
                             .and_then(|x| x.as_val())
                             .cloned()
-                            .unwrap_or(Value::ExactInt(1));
-                        Some((bid, bval))
-                    } else {
-                        None
-                    };
-                Ok(ClosedLoopActionIr::PreconditionFeedbackChain {
-                    busy_avoid_obs,
-                    readiness_obs,
-                    ready_value,
-                    prep_act: resolve_prep()?,
-                    commit_act: resolve_act("commit")?,
-                    timeout_ms: 100.0,
-                })
+                            .ok_or_else(|| {
+                                LoError::DeviceError(
+                                    "publish_act header requires `expected = <val>`".into(),
+                                )
+                            })?;
+                        contract = Some(EffectContract {
+                            public_intent: intent,
+                            witness_cell: wcell,
+                            witness_pointer: None,
+                            expected_witness: expected,
+                        });
+                    }
+                    p.expect(&Tok::LBrace).map_err(LoError::DeviceError)?;
+                    let form_kw = p.expect_ident().map_err(LoError::DeviceError)?;
+                    let kv = Self::parse_kv_args(p).map_err(LoError::DeviceError)?;
+                    p.eat_semi_if_present();
+                    p.expect(&Tok::RBrace).map_err(LoError::DeviceError)?;
+
+                    let act_ir = build_action_ir_from_maps(&form_kw, &kv, &obs_map, &act_map)
+                        .map_err(LoError::DeviceError)?;
+                    let aid = cap.publish_act_port(cname, &aname, contract, act_ir)?;
+                    act_map.insert(aname, aid);
+                    report.published_act_ports.push(aid);
+                }
+                other => {
+                    return Err(LoError::DeviceError(format!(
+                        "unknown userland constructor statement `{other}`"
+                    )))
+                }
             }
-            other => Err(format!("unknown frozen action form `{other}`")),
         }
+
+        report.record_budget_delta(budget, probes_before, exp_before, inh_before);
+        Ok(report)
     }
 
     fn record_constructor_outputs(&mut self, rep: &SynthesisReport) {
@@ -1199,82 +1182,118 @@ impl SpaceSession {
                     }
 
                     p.expect(&Tok::LBrace)?;
-                    let strategy = p.expect_ident()?;
-                    let kv = if matches!(p.peek(), Some(Tok::LParen)) {
-                        Self::parse_kv_args(&mut p)?
-                    } else {
-                        BTreeMap::new()
-                    };
-                    p.eat_semi_if_present();
-                    p.expect(&Tok::RBrace)?;
-
                     let j_caller = self.space.junctions[&jid].constructor_caller;
                     let mut budget = SynthesisBudget::new(max_probes, max_cells);
-                    let intent_opt =
-                        kv.get("intent")
-                            .and_then(|x| x.as_val())
-                            .and_then(|v| match v {
-                                Value::Text(s) => Some(s.clone()),
-                                _ => None,
-                            });
-                    let pub_name_opt =
-                        kv.get("publish_as")
-                            .and_then(|x| x.as_val())
-                            .and_then(|v| match v {
-                                Value::Text(s) => Some(s.clone()),
-                                _ => None,
-                            });
 
-                    let res = match strategy.as_str() {
-                        "parsimony_ladder" => {
-                            let mut ctor = ParsimonyConstructor::new(require_trouble);
-                            if let Some(it) = intent_opt {
-                                ctor = ctor.with_target_intent(it);
+                    let is_userland_script = matches!(
+                        p.peek(),
+                        Some(Tok::Ident(s))
+                            if s == "alloc_cell" || s == "publish_observe" || s == "publish_act"
+                    );
+
+                    let res = if is_userland_script {
+                        let r = self.execute_userland_constructor_block(
+                            &cname,
+                            jid,
+                            require_trouble,
+                            &mut p,
+                            &mut budget,
+                        );
+                        p.expect(&Tok::RBrace)?;
+                        r
+                    } else {
+                        let strategy = p.expect_ident()?;
+                        let kv = if matches!(p.peek(), Some(Tok::LParen)) {
+                            Self::parse_kv_args(&mut p)?
+                        } else {
+                            BTreeMap::new()
+                        };
+                        p.eat_semi_if_present();
+                        p.expect(&Tok::RBrace)?;
+
+                        let intent_opt =
+                            kv.get("intent")
+                                .and_then(|x| x.as_val())
+                                .and_then(|v| match v {
+                                    Value::Text(s) => Some(s.clone()),
+                                    _ => None,
+                                });
+                        let pub_name_opt =
+                            kv.get("publish_as")
+                                .and_then(|x| x.as_val())
+                                .and_then(|v| match v {
+                                    Value::Text(s) => Some(s.clone()),
+                                    _ => None,
+                                });
+
+                        match strategy.as_str() {
+                            "develop" => {
+                                let mut ctor = DevelopmentalConstructor::new(require_trouble);
+                                if let Some(it) = intent_opt {
+                                    ctor = ctor.with_target_intent(it);
+                                }
+                                if let Some(pn) = pub_name_opt {
+                                    ctor = ctor.with_published_name(pn);
+                                }
+                                grow_developmental_circuit(
+                                    &mut self.space,
+                                    j_caller,
+                                    self.fiber,
+                                    jid,
+                                    &ctor,
+                                    &mut budget,
+                                )
                             }
-                            if let Some(pn) = pub_name_opt {
-                                ctor = ctor.with_published_name(pn);
+                            "parsimony_ladder" => {
+                                let mut ctor = ParsimonyConstructor::new(require_trouble);
+                                if let Some(it) = intent_opt {
+                                    ctor = ctor.with_target_intent(it);
+                                }
+                                if let Some(pn) = pub_name_opt {
+                                    ctor = ctor.with_published_name(pn);
+                                }
+                                grow_parsimony_circuit(
+                                    &mut self.space,
+                                    j_caller,
+                                    self.fiber,
+                                    jid,
+                                    &ctor,
+                                    &mut budget,
+                                )
                             }
-                            grow_parsimony_circuit(
-                                &mut self.space,
-                                j_caller,
-                                self.fiber,
-                                jid,
-                                &ctor,
-                                &mut budget,
-                            )
-                        }
-                        "exapt_from_tap" => {
-                            let it = intent_opt.ok_or(
-                                "`exapt_from_tap` requires `intent = \"<public_intent>\"`",
-                            )?;
-                            let mut ctor = TapExaptationConstructor::new(it)
-                                .with_require_frustration(require_trouble);
-                            if let Some(pn) = pub_name_opt {
-                                ctor = ctor.with_published_name(pn);
+                            "exapt_from_tap" => {
+                                let it = intent_opt.ok_or(
+                                    "`exapt_from_tap` requires `intent = \"<public_intent>\"`",
+                                )?;
+                                let mut ctor = TapExaptationConstructor::new(it)
+                                    .with_require_frustration(require_trouble);
+                                if let Some(pn) = pub_name_opt {
+                                    ctor = ctor.with_published_name(pn);
+                                }
+                                grow_tap_exaptation_circuit(
+                                    &mut self.space,
+                                    j_caller,
+                                    self.fiber,
+                                    jid,
+                                    &ctor,
+                                    &mut budget,
+                                )
                             }
-                            grow_tap_exaptation_circuit(
-                                &mut self.space,
-                                j_caller,
-                                self.fiber,
-                                jid,
-                                &ctor,
-                                &mut budget,
-                            )
-                        }
-                        "active_action_chain" => {
-                            let (r1, r2) = grow_junction_circuits(
-                                &mut self.space,
-                                j_caller,
-                                self.fiber,
-                                jid,
-                                &mut budget,
-                            )
-                            .map_err(|e| format!("{e:?}"))?;
-                            self.record_constructor_outputs(&r1);
-                            Ok(r2)
-                        }
-                        other => {
-                            return Err(format!("unknown guest constructor strategy `{other}`"))
+                            "active_action_chain" => {
+                                let (r1, r2) = grow_junction_circuits(
+                                    &mut self.space,
+                                    j_caller,
+                                    self.fiber,
+                                    jid,
+                                    &mut budget,
+                                )
+                                .map_err(|e| format!("{e:?}"))?;
+                                self.record_constructor_outputs(&r1);
+                                Ok(r2)
+                            }
+                            other => {
+                                return Err(format!("unknown guest constructor strategy `{other}`"))
+                            }
                         }
                     };
 
@@ -1357,10 +1376,19 @@ impl SpaceSession {
                     let arg_val = p.parse_value_lit()?;
 
                     let mut expect_verified: Option<bool> = None;
-                    if matches!(p.peek(), Some(Tok::Ident(s)) if s == "expect_verified") {
-                        p.next()?;
-                        p.expect(&Tok::Eq)?;
-                        expect_verified = Some(p.parse_bool()?);
+                    let mut expect_fault: Option<bool> = None;
+                    loop {
+                        if matches!(p.peek(), Some(Tok::Ident(s)) if s == "expect_verified") {
+                            p.next()?;
+                            p.expect(&Tok::Eq)?;
+                            expect_verified = Some(p.parse_bool()?);
+                        } else if matches!(p.peek(), Some(Tok::Ident(s)) if s == "expect_fault") {
+                            p.next()?;
+                            p.expect(&Tok::Eq)?;
+                            expect_fault = Some(p.parse_bool()?);
+                        } else {
+                            break;
+                        }
                     }
 
                     let rec = self
@@ -1380,6 +1408,14 @@ impl SpaceSession {
                         if rec.is_verified() != exp {
                             return Err(format!(
                                 "`{stmt}` `{intent}` expected verified={exp}, got {rec:?}"
+                            ));
+                        }
+                        assertions_passed += 1;
+                    }
+                    if let Some(exp_f) = expect_fault {
+                        if rec.is_promise_fault() != exp_f {
+                            return Err(format!(
+                                "`{stmt}` `{intent}` expected promise_fault={exp_f}, got {rec:?}"
                             ));
                         }
                         assertions_passed += 1;
@@ -1686,6 +1722,245 @@ fn resolve_cell_kv(
         .get(name)
         .copied()
         .ok_or_else(|| format!("unknown cell `{name}` for `{key}`"))
+}
+
+fn build_observe_ir_from_kind(
+    kind: &str,
+    kv: &BTreeMap<String, KvArg>,
+    cells: &BTreeMap<String, CellId>,
+    obs_ports: &BTreeMap<String, ObservePortId>,
+    act_ports: &BTreeMap<String, ActPortId>,
+) -> Result<ReactiveObserveIr, String> {
+    match kind {
+        "active_probe" => {
+            let probe_name = kv
+                .get("probe")
+                .and_then(|x| x.as_ident())
+                .ok_or("missing `probe` in active_probe")?;
+            let &probe_act = act_ports
+                .get(probe_name)
+                .ok_or_else(|| format!("unknown probe act `{probe_name}`"))?;
+            let probe_payload = kv
+                .get("payload")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .unwrap_or_else(|| Value::Text("PING".into()));
+            let echo_cell = resolve_cell_kv(kv, "echo", cells)?;
+            let raw_echo_tap_cell = resolve_cell_kv(kv, "tap", cells)?;
+            let allocated_sense_cell = resolve_cell_kv(kv, "out", cells)?;
+            let positive_echoes = kv
+                .get("positive")
+                .and_then(|x| x.as_list())
+                .cloned()
+                .ok_or("missing `positive = [...]` in active_probe")?;
+            Ok(ReactiveObserveIr::ActiveProbeEcho {
+                probe_act,
+                probe_payload,
+                echo_cell,
+                raw_echo_tap_cell,
+                positive_echoes,
+                allocated_sense_cell,
+            })
+        }
+        "tap_exapt" => {
+            let up_name = kv
+                .get("upstream")
+                .and_then(|x| x.as_ident())
+                .ok_or("missing `upstream` in tap_exapt")?;
+            let &upstream_obs = obs_ports
+                .get(up_name)
+                .ok_or_else(|| format!("unknown upstream obs `{up_name}`"))?;
+            let raw_echo_tap_cell = resolve_cell_kv(kv, "tap", cells)?;
+            let allocated_sense_cell = resolve_cell_kv(kv, "out", cells)?;
+            let positive_echoes = kv
+                .get("positive")
+                .and_then(|x| x.as_list())
+                .cloned()
+                .ok_or("missing `positive = [...]` in tap_exapt")?;
+            Ok(ReactiveObserveIr::TapExaptation {
+                upstream_obs,
+                raw_echo_tap_cell,
+                positive_echoes,
+                allocated_sense_cell,
+            })
+        }
+        "edge_toggle" => {
+            let up_name = kv
+                .get("upstream")
+                .and_then(|x| x.as_ident())
+                .ok_or("missing `upstream` in edge_toggle")?;
+            let &upstream_obs = obs_ports
+                .get(up_name)
+                .ok_or_else(|| format!("unknown upstream obs `{up_name}`"))?;
+            let pass_upstream = kv
+                .get("pass")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .unwrap_or(Value::ExactInt(1));
+            let edge_from = kv
+                .get("from")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .ok_or("missing `from` in edge_toggle")?;
+            let edge_to = kv
+                .get("to")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .ok_or("missing `to` in edge_toggle")?;
+            let active_phase = kv
+                .get("phase")
+                .and_then(|x| x.as_val())
+                .and_then(|v| v.as_exact_int())
+                .unwrap_or(0);
+            let allocated_prev_cell = resolve_cell_kv(kv, "prev", cells)?;
+            let allocated_toggle_cell = resolve_cell_kv(kv, "toggle", cells)?;
+            let allocated_sense_cell = resolve_cell_kv(kv, "out", cells)?;
+            Ok(ReactiveObserveIr::EdgeToggle {
+                upstream_obs,
+                pass_upstream,
+                edge_from,
+                edge_to,
+                active_phase,
+                allocated_prev_cell,
+                allocated_toggle_cell,
+                allocated_sense_cell,
+            })
+        }
+        "temporal_latch" => Ok(ReactiveObserveIr::TemporalLatch {
+            trigger_cell: resolve_cell_kv(kv, "trigger", cells)?,
+            set_when_equals: kv
+                .get("set")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .ok_or("missing `set` in temporal_latch")?,
+            clear_cell: resolve_cell_kv(kv, "clear", cells)?,
+            clear_when_equals: kv
+                .get("reset")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .ok_or("missing `reset` in temporal_latch")?,
+            allocated_latch_cell: resolve_cell_kv(kv, "out", cells)?,
+        }),
+        "event_order" => Ok(ReactiveObserveIr::EventOrder {
+            cell_a: resolve_cell_kv(kv, "first_cell", cells)?,
+            val_a: kv
+                .get("first_val")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .ok_or("missing `first_val`")?,
+            cell_b: resolve_cell_kv(kv, "second_cell", cells)?,
+            val_b: kv
+                .get("second_val")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .ok_or("missing `second_val`")?,
+            allocated_order_cell: resolve_cell_kv(kv, "out", cells)?,
+        }),
+        other => Err(format!("unknown `observe` form `{other}`")),
+    }
+}
+
+fn build_action_ir_from_maps(
+    kw: &str,
+    kv: &BTreeMap<String, KvArg>,
+    obs_ports: &BTreeMap<String, ObservePortId>,
+    act_ports: &BTreeMap<String, ActPortId>,
+) -> Result<ClosedLoopActionIr, String> {
+    let resolve_act = |key: &str| -> Result<ActPortId, String> {
+        let name = kv
+            .get(key)
+            .and_then(|x| x.as_ident())
+            .ok_or_else(|| format!("missing `{key}` in `{kw}`"))?;
+        act_ports
+            .get(name)
+            .copied()
+            .ok_or_else(|| format!("unknown act port `{name}` in `{kw}`"))
+    };
+    let resolve_prep = || -> Result<Option<(ActPortId, Value)>, String> {
+        if let Some(pname) = kv.get("prep").and_then(|x| x.as_ident()) {
+            let &paid = act_ports
+                .get(pname)
+                .ok_or_else(|| format!("unknown prep act `{pname}`"))?;
+            let parg = kv
+                .get("prep_arg")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .ok_or("missing `prep_arg`")?;
+            Ok(Some((paid, parg)))
+        } else {
+            Ok(None)
+        }
+    };
+
+    match kw {
+        "open_loop_sequence" => Ok(ClosedLoopActionIr::OpenLoopCalibratedSequence {
+            prep_act: resolve_prep()?,
+            commit_act: resolve_act("commit")?,
+        }),
+        "guarded_sequence" => {
+            let obs_name = kv
+                .get("obs")
+                .and_then(|x| x.as_ident())
+                .ok_or("missing `obs` in guarded_sequence")?;
+            let &window_obs = obs_ports
+                .get(obs_name)
+                .ok_or_else(|| format!("unknown observe port `{obs_name}`"))?;
+            let pass_value = kv
+                .get("pass")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .ok_or("missing `pass` in guarded_sequence")?;
+            let known_busy_echoes = kv
+                .get("busy")
+                .and_then(|x| x.as_list())
+                .cloned()
+                .unwrap_or_default();
+            Ok(ClosedLoopActionIr::GuardedActionSequence {
+                window_obs,
+                pass_value,
+                known_busy_echoes,
+                prep_act: resolve_prep()?,
+                commit_act: resolve_act("commit")?,
+            })
+        }
+        "precondition_chain" => {
+            let obs_name = kv
+                .get("obs")
+                .and_then(|x| x.as_ident())
+                .ok_or("missing `obs` in precondition_chain")?;
+            let &readiness_obs = obs_ports
+                .get(obs_name)
+                .ok_or_else(|| format!("unknown observe port `{obs_name}`"))?;
+            let ready_value = kv
+                .get("ready")
+                .and_then(|x| x.as_val())
+                .cloned()
+                .ok_or("missing `ready` in precondition_chain")?;
+            let busy_avoid_obs = if let Some(bname) = kv.get("busy_obs").and_then(|x| x.as_ident())
+            {
+                let &bid = obs_ports
+                    .get(bname)
+                    .ok_or_else(|| format!("unknown busy_obs `{bname}`"))?;
+                let bval = kv
+                    .get("busy_val")
+                    .and_then(|x| x.as_val())
+                    .cloned()
+                    .unwrap_or(Value::ExactInt(1));
+                Some((bid, bval))
+            } else {
+                None
+            };
+            Ok(ClosedLoopActionIr::PreconditionFeedbackChain {
+                busy_avoid_obs,
+                readiness_obs,
+                ready_value,
+                prep_act: resolve_prep()?,
+                commit_act: resolve_act("commit")?,
+                timeout_ms: 100.0,
+            })
+        }
+        other => Err(format!("unknown frozen action form `{other}`")),
+    }
 }
 
 pub fn execute_session_with_space(path: &Path) -> Result<(SpaceSession, SessionRunReport), String> {

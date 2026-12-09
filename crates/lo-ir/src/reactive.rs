@@ -61,6 +61,21 @@ pub enum ReactiveObserveIr {
         positive_echoes: Vec<Value>,
         allocated_sense_cell: CellId,
     },
+    /// Hierarchical Stateful Composition (`EdgeToggle` / 1-bit edge-triggered T-flip-flop):
+    /// Evaluates `upstream_obs`; whenever `upstream_obs` transitions from `edge_from` to `edge_to`
+    /// (compared against `allocated_prev_cell`), toggles the 1-bit internal state cell
+    /// `allocated_toggle_cell` (`0 <-> 1`). Outputs `1` iff `upstream == pass_upstream` AND
+    /// `allocated_toggle_cell == active_phase` (else `0`), written into `allocated_sense_cell`.
+    EdgeToggle {
+        upstream_obs: ObservePortId,
+        pass_upstream: Value,
+        edge_from: Value,
+        edge_to: Value,
+        active_phase: i64,
+        allocated_prev_cell: CellId,
+        allocated_toggle_cell: CellId,
+        allocated_sense_cell: CellId,
+    },
 }
 
 /// Externally verifiable effect specification used by third-party callers to verify, pin, or

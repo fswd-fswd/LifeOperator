@@ -240,6 +240,10 @@ impl Space {
             ReactiveObserveIr::TapExaptation {
                 raw_echo_tap_cell, ..
             } => Some(*raw_echo_tap_cell),
+            ReactiveObserveIr::EdgeToggle { upstream_obs, .. } => self
+                .observe_ports
+                .get(upstream_obs)
+                .and_then(|o| o.raw_tap_cell),
             _ => None,
         };
         let id = ObservePortId(self.next_obs_port_id);
@@ -1066,6 +1070,7 @@ impl Space {
                         rec,
                         ActReceipt::Hesitated { .. }
                             | ActReceipt::AssumptionInvalidated { .. }
+                            | ActReceipt::PromiseFault { .. }
                             | ActReceipt::Failed { .. }
                     ) {
                         return Ok(StmtFlow::EarlyExit(rec));
@@ -1272,6 +1277,42 @@ impl Space {
                 self.meter.steady_eval_ops += 2;
                 Ok(sensed)
             }
+            ReactiveObserveIr::EdgeToggle {
+                upstream_obs,
+                pass_upstream,
+                edge_from,
+                edge_to,
+                active_phase,
+                allocated_prev_cell,
+                allocated_toggle_cell,
+                allocated_sense_cell,
+            } => {
+                let cur_up = self.eval_observe_port(caller, fiber, *upstream_obs)?;
+                let prev_up = self.read_cell_raw(fiber, *allocated_prev_cell);
+                let mut tog = match self.read_cell_raw(fiber, *allocated_toggle_cell) {
+                    Value::ExactInt(b) => b & 1,
+                    Value::Bool(b) => i64::from(b),
+                    _ => 0,
+                };
+                if !matches!(prev_up, Value::Unbound)
+                    && values_agree(&prev_up, edge_from, 1e-9)
+                    && values_agree(&cur_up, edge_to, 1e-9)
+                {
+                    tog = 1 - tog;
+                }
+                let now = self.fibers[&fiber].clock_ms;
+                self.write_cell_internal(fiber, *allocated_prev_cell, cur_up.clone(), now)?;
+                self.write_cell_internal(fiber, *allocated_toggle_cell, Value::ExactInt(tog), now)?;
+                let sensed =
+                    if values_agree(&cur_up, pass_upstream, 1e-9) && tog == (*active_phase & 1) {
+                        Value::ExactInt(1)
+                    } else {
+                        Value::ExactInt(0)
+                    };
+                self.write_cell_internal(fiber, *allocated_sense_cell, sensed.clone(), now)?;
+                self.meter.steady_eval_ops += 4;
+                Ok(sensed)
+            }
         }
     }
 
@@ -1428,22 +1469,168 @@ impl Space {
             };
 
         let ops_before = self.meter.steady_eval_ops;
+        let completed_before = self.meter.completed_requests;
         let t_start = self
             .fibers
             .get(&fiber)
             .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?
             .clock_ms;
 
+        if matches!(unit_origin, UnitOrigin::MountedPackage { .. }) {
+            self.meter.physical_actuations += 1;
+        }
         if let Some(ap_mut) = self.act_ports.get_mut(&act_id) {
             ap_mut.invocations += 1;
         }
+
+        let is_outermost_live_tx =
+            !self.is_shadow && self.shadow_trial_depth == 0 && self.live_tx_depth == 0;
+        let promises_ok_before = if is_outermost_live_tx {
+            self.check_pinned_promises_ok(fiber).is_ok()
+        } else {
+            false
+        };
+        let pre_tx_fiber = if is_outermost_live_tx && promises_ok_before {
+            self.fibers.get(&fiber).cloned()
+        } else {
+            None
+        };
+
         if let Some(f_mut) = self.fibers.get_mut(&fiber) {
             f_mut.last_act_invoked = Some((act_id, arg.clone()));
         }
 
-        let receipt = match &selected_body {
+        self.live_tx_depth += 1;
+        let body_res = self.exec_selected_act_body(
+            caller,
+            fiber,
+            &ap,
+            &selected_body,
+            selected_rev,
+            is_pinned_witness_checked,
+            &arg,
+            t_start,
+            ops_before,
+        );
+        self.live_tx_depth = self.live_tx_depth.saturating_sub(1);
+
+        let mut receipt = body_res?;
+
+        // Transactional OS-style Promise Commit Gate (TxOS / Speculator model):
+        // If a live action transaction tripped any co-resident owner's pinned Promise, atomically
+        // roll back FiberState traces & pending messages before commit (0 damage to co-resident
+        // owners!) while charging a live_promise_faults penalty.
+        if is_outermost_live_tx && promises_ok_before {
+            if let Err(LoError::PromiseViolation { promise, residual }) =
+                self.check_pinned_promises_ok(fiber)
+            {
+                let (observed_before_rollback, expected_wit) = if let Some(ec) = &ap.effect_contract
+                {
+                    let (_, obs) = self.verify_effect_contract(fiber, ec);
+                    (obs, ec.expected_witness.clone())
+                } else {
+                    (
+                        Value::Text(format!("PROMISE_FAULT:{promise}")),
+                        Value::ExactInt(0),
+                    )
+                };
+
+                if let Some(mut saved_f) = pre_tx_fiber {
+                    if let Some(cur_f) = self.fibers.get(&fiber) {
+                        saved_f.clock_ms = saved_f.clock_ms.max(cur_f.clock_ms);
+                        saved_f.epoch = saved_f.epoch.max(cur_f.epoch);
+                    }
+                    self.fibers.insert(fiber, saved_f);
+                }
+                self.meter.completed_requests = completed_before;
+                self.meter.live_promise_faults += 1;
+
+                receipt = if is_pinned_witness_checked {
+                    ActReceipt::AssumptionInvalidated {
+                        pinned_port: ap.id,
+                        pinned_revision: selected_rev,
+                        observed_witness: observed_before_rollback,
+                        expected_witness: expected_wit,
+                    }
+                } else {
+                    let ticket = self.governance.mint_ticket();
+                    ActReceipt::PromiseFault {
+                        ticket,
+                        violated_promise: promise,
+                        reason: residual,
+                    }
+                };
+            }
+        }
+
+        if matches!(
+            receipt,
+            ActReceipt::Failed { .. }
+                | ActReceipt::AssumptionInvalidated { .. }
+                | ActReceipt::PromiseFault { .. }
+        ) {
+            self.record_junction_frustration_for_port(act_id);
+        }
+
+        if let UnitOrigin::GrownAtJunction { junction, .. } = unit_origin {
+            let ok = receipt.is_verified();
+            if !ok {
+                if let Some(ap_mut) = self.act_ports.get_mut(&act_id) {
+                    ap_mut.downward_misses += 1;
+                }
+                // Even a precondition miss on `Follow` due to partner drift counts as junction frustration
+                // unless it was an intentional busy/overload hesitation!
+                if let ActReceipt::Hesitated { reason, .. } = &receipt {
+                    if reason.contains("still not ready") {
+                        if let Some(j_mut) = self.junctions.get_mut(&junction) {
+                            j_mut.frustration_count += 1;
+                        }
+                    }
+                }
+            }
+            let now = self.fibers[&fiber].clock_ms;
+            if let Some(j_mut) = self.junctions.get_mut(&junction) {
+                j_mut.downward_feedback_log.push(DownwardFeedbackSample {
+                    timestamp_ms: now,
+                    caller,
+                    act_port: act_id,
+                    verified: ok,
+                    note: if ok {
+                        format!("verified@rev{selected_rev}")
+                    } else {
+                        format!("{receipt:?}")
+                    },
+                });
+            }
+        }
+
+        self.event_log.push(TraceEvent::ActPortInvoked {
+            fiber,
+            caller,
+            port: act_id,
+            port_name: ap.name,
+            arg,
+            receipt: receipt.clone(),
+        });
+        Ok(receipt)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn exec_selected_act_body(
+        &mut self,
+        caller: CallerId,
+        fiber: FiberId,
+        ap: &ActPort,
+        selected_body: &ClosedLoopActionIr,
+        selected_rev: u64,
+        is_pinned_witness_checked: bool,
+        arg: &Value,
+        t_start: f64,
+        ops_before: u64,
+    ) -> Result<ActReceipt, LoError> {
+        let receipt = match selected_body {
             ClosedLoopActionIr::RuleProgram { stmts } => {
-                match self.exec_rule_stmts(caller, fiber, ap.unit_id, &arg, stmts)? {
+                match self.exec_rule_stmts(caller, fiber, ap.unit_id, arg, stmts)? {
                     StmtFlow::EarlyExit(early) => early,
                     StmtFlow::Continue => {
                         if ap.delivery_delay_ms > 0.0 {
@@ -1453,7 +1640,7 @@ impl Space {
                         self.drain_pending_messages(fiber)?;
                         self.finalize_action_witness(
                             fiber,
-                            &ap,
+                            ap,
                             selected_rev,
                             is_pinned_witness_checked,
                             t_start,
@@ -1471,7 +1658,9 @@ impl Space {
                     let prec = self.invoke_act_port(caller, fiber, *paid, parg.clone())?;
                     if matches!(
                         prec,
-                        ActReceipt::Hesitated { .. } | ActReceipt::Failed { .. }
+                        ActReceipt::Hesitated { .. }
+                            | ActReceipt::PromiseFault { .. }
+                            | ActReceipt::Failed { .. }
                     ) {
                         early = Some(prec);
                     }
@@ -1483,7 +1672,7 @@ impl Space {
                     self.drain_pending_messages(fiber)?;
                     self.finalize_action_witness(
                         fiber,
-                        &ap,
+                        ap,
                         selected_rev,
                         is_pinned_witness_checked,
                         t_start,
@@ -1548,7 +1737,9 @@ impl Space {
                             let prec = self.invoke_act_port(caller, fiber, *paid, parg.clone())?;
                             if matches!(
                                 prec,
-                                ActReceipt::Hesitated { .. } | ActReceipt::Failed { .. }
+                                ActReceipt::Hesitated { .. }
+                                    | ActReceipt::PromiseFault { .. }
+                                    | ActReceipt::Failed { .. }
                             ) {
                                 early = Some(prec);
                             }
@@ -1561,7 +1752,7 @@ impl Space {
                             self.drain_pending_messages(fiber)?;
                             self.finalize_action_witness(
                                 fiber,
-                                &ap,
+                                ap,
                                 selected_rev,
                                 is_pinned_witness_checked,
                                 t_start,
@@ -1579,7 +1770,6 @@ impl Space {
                 commit_act,
                 timeout_ms,
             } => {
-                // Step 1: Non-clobbering co-resident protection check (if present)
                 let mut blocked_receipt: Option<ActReceipt> = None;
                 if let Some((b_obs, b_val)) = busy_avoid_obs {
                     match self.eval_observe_port(caller, fiber, *b_obs) {
@@ -1622,7 +1812,9 @@ impl Space {
                                         self.invoke_act_port(caller, fiber, *paid, parg.clone())?;
                                     if matches!(
                                         prec,
-                                        ActReceipt::Hesitated { .. } | ActReceipt::Failed { .. }
+                                        ActReceipt::Hesitated { .. }
+                                            | ActReceipt::PromiseFault { .. }
+                                            | ActReceipt::Failed { .. }
                                     ) {
                                         prep_blocked = Some(prec);
                                     } else {
@@ -1648,14 +1840,12 @@ impl Space {
                             if let Some(h) = prep_blocked {
                                 h
                             } else if !ready_ok {
-                                // Note: under `Pin` mode when external echo polarity flipped,
-                                // failing closed-loop precondition means the pinned world assumption failed!
                                 if is_pinned_witness_checked {
                                     let exp = ap
                                         .effect_contract
                                         .as_ref()
                                         .map(|e| e.expected_witness.clone())
-                                        .unwrap_or(ready_value.clone());
+                                        .unwrap_or_else(|| ready_value.clone());
                                     ActReceipt::AssumptionInvalidated {
                                         pinned_port: ap.id,
                                         pinned_revision: selected_rev,
@@ -1685,7 +1875,7 @@ impl Space {
                                 self.drain_pending_messages(fiber)?;
                                 self.finalize_action_witness(
                                     fiber,
-                                    &ap,
+                                    ap,
                                     selected_rev,
                                     is_pinned_witness_checked,
                                     t_start,
@@ -1747,54 +1937,6 @@ impl Space {
                 }
             }
         };
-
-        if matches!(
-            receipt,
-            ActReceipt::Failed { .. } | ActReceipt::AssumptionInvalidated { .. }
-        ) {
-            self.record_junction_frustration_for_port(act_id);
-        }
-
-        if let UnitOrigin::GrownAtJunction { junction, .. } = unit_origin {
-            let ok = receipt.is_verified();
-            if !ok {
-                if let Some(ap_mut) = self.act_ports.get_mut(&act_id) {
-                    ap_mut.downward_misses += 1;
-                }
-                // Even a precondition miss on `Follow` due to partner drift counts as junction frustration
-                // unless it was an intentional busy/overload hesitation!
-                if let ActReceipt::Hesitated { reason, .. } = &receipt {
-                    if reason.contains("still not ready") {
-                        if let Some(j_mut) = self.junctions.get_mut(&junction) {
-                            j_mut.frustration_count += 1;
-                        }
-                    }
-                }
-            }
-            let now = self.fibers[&fiber].clock_ms;
-            if let Some(j_mut) = self.junctions.get_mut(&junction) {
-                j_mut.downward_feedback_log.push(DownwardFeedbackSample {
-                    timestamp_ms: now,
-                    caller,
-                    act_port: act_id,
-                    verified: ok,
-                    note: if ok {
-                        format!("verified@rev{selected_rev}")
-                    } else {
-                        format!("{receipt:?}")
-                    },
-                });
-            }
-        }
-
-        self.event_log.push(TraceEvent::ActPortInvoked {
-            fiber,
-            caller,
-            port: act_id,
-            port_name: ap.name,
-            arg,
-            receipt: receipt.clone(),
-        });
         Ok(receipt)
     }
 
@@ -2100,7 +2242,17 @@ impl Space {
         }
 
         let j_name = self.junctions[&junction_id].name.clone();
-        let full_name = format!("{j_name}::{label}");
+        let base_name = format!("{j_name}::{label}");
+        let existing_same = self
+            .cells
+            .values()
+            .filter(|c| c.name == base_name || c.name.starts_with(&format!("{base_name}_rev")))
+            .count();
+        let full_name = if existing_same == 0 {
+            base_name
+        } else {
+            format!("{base_name}_rev{}", existing_same + 1)
+        };
         let cell_id = self.register_cell(full_name.clone(), false, 16)?;
         let now = self
             .fibers
@@ -2335,6 +2487,24 @@ impl Space {
                     });
                 }
                 check_cell(*raw_echo_tap_cell)?;
+                check_cell(*allocated_sense_cell)?;
+            }
+            ReactiveObserveIr::EdgeToggle {
+                upstream_obs,
+                allocated_prev_cell,
+                allocated_toggle_cell,
+                allocated_sense_cell,
+                ..
+            } => {
+                if !j.observable_ports.contains(upstream_obs) {
+                    return Err(LoError::PermissionDenied {
+                        caller,
+                        required: Rights::CONSTRUCT,
+                        held: Rights::OBSERVE,
+                    });
+                }
+                check_cell(*allocated_prev_cell)?;
+                check_cell(*allocated_toggle_cell)?;
                 check_cell(*allocated_sense_cell)?;
             }
         }

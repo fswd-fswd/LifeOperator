@@ -113,6 +113,7 @@ impl LocalConstructorUnit for TapExaptationConstructor {
         };
 
         if self.require_frustration && view.frustration_count == 0 {
+            report.developmental_stage = Some("quiet".into());
             report
                 .notes
                 .push("frustration_count == 0; TapExaptationConstructor remained quiet".into());
@@ -120,6 +121,8 @@ impl LocalConstructorUnit for TapExaptationConstructor {
         }
 
         let probes_before = budget.probes_used;
+        let exp_before = budget.exploratory_trials;
+        let inh_before = budget.inherited_sensor_actuations;
         let (commit_act, ec) = self.find_target_commit_act(view)?;
         let (upstream_obs, tap_cell) = self.find_upstream_tap_observer(view)?;
         let out_name = self
@@ -148,7 +151,10 @@ impl LocalConstructorUnit for TapExaptationConstructor {
                 .cloned()
                 .unwrap_or_else(|| Value::Text("TICK".into()));
             let snap = cap.begin_shadow_trial();
-            budget.consume_probe()?;
+            if let Err(e) = budget.consume_probe() {
+                cap.rollback_shadow_trial(snap);
+                return Err(e);
+            }
             let obs = cap.issue_probe(cand.id, arg)?;
             cap.rollback_shadow_trial(snap);
             let touched_stim = obs
@@ -182,8 +188,9 @@ impl LocalConstructorUnit for TapExaptationConstructor {
                 let _ = cap.issue_probe(st.id, s_arg)?;
             }
 
-            // Use Day-1's already-verified safe observer (`0` probe-discovery overhead!)
-            let upstream_val = match cap.eval_observe_port(upstream_obs.id) {
+            // Use Day-1's already-verified safe observer while transparently charging its
+            // underlying physical probe actuation to the unified SynthesisBudget!
+            let upstream_val = match budget.eval_observer_counted(cap, upstream_obs.id) {
                 Ok(v) => v,
                 Err(e) => {
                     cap.rollback_shadow_trial(outer_snap);
@@ -322,13 +329,21 @@ impl LocalConstructorUnit for TapExaptationConstructor {
         };
         let act_id = cap.publish_act_port(self.name(), &out_name, Some(ec.clone()), act_ir)?;
 
+        report.parsimony_level = Some(1);
+        report.developmental_stage = Some("L1b_spatial_tap".into());
         report.published_observe_ports.push(obs_id);
         report.published_act_ports.push(act_id);
-        report.probes_issued = budget.probes_used - probes_before;
+        report.record_budget_delta(budget, probes_before, exp_before, inh_before);
         report.causal_anchor = Some(anchor);
         report.notes.push(format!(
-            "Exapted '{}' from '{}' intermediate tap {:?} in {} probes (positive={:?})",
-            out_name, upstream_obs.name, tap_cell, report.probes_issued, pos_echoes
+            "Exapted '{}' from '{}' intermediate tap {:?} in {} physical actuations ({} exploratory + {} inherited, positive={:?})",
+            out_name,
+            upstream_obs.name,
+            tap_cell,
+            report.total_physical_actuations,
+            report.exploratory_trials,
+            report.inherited_sensor_actuations,
+            pos_echoes
         ));
         Ok(report)
     }

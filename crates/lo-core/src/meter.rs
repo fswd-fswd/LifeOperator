@@ -12,6 +12,11 @@ pub struct MeterLedger {
     pub adaptation_ops: u64,
     /// Number of counterfactual shadow trials executed inside `ShadowSpace`.
     pub shadow_probes: u64,
+    /// Total base physical `ActPort` actuations executed across mounted `Unit`s (including
+    /// active probes triggered inside inherited `ObservePort` evaluations).
+    pub physical_actuations: u64,
+    /// Live action transactions aborted and rolled back by the kernel `Promise` gate.
+    pub live_promise_faults: u64,
     /// Invocations of heavy Tier-2 `Tutor` / deliberative explorers.
     pub tutor_calls: u64,
     /// Total completed steady-state requests (`n`).

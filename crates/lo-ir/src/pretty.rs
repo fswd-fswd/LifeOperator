@@ -262,6 +262,25 @@ pub fn render_observe_ir_comment(name: &str, ir: &ReactiveObserveIr, syms: &Symb
                 syms.cell(*allocated_sense_cell),
             )
         }
+        ReactiveObserveIr::EdgeToggle {
+            upstream_obs,
+            pass_upstream,
+            edge_from,
+            edge_to,
+            active_phase,
+            allocated_prev_cell,
+            allocated_toggle_cell,
+            allocated_sense_cell,
+        } => format!(
+            "  observe {name} edge_toggle(upstream = {}, pass = {}, from = {}, to = {}, phase = {active_phase}, prev = {}, toggle = {}, out = {})",
+            syms.obs(*upstream_obs),
+            format_value_lo(pass_upstream),
+            format_value_lo(edge_from),
+            format_value_lo(edge_to),
+            syms.cell(*allocated_prev_cell),
+            syms.cell(*allocated_toggle_cell),
+            syms.cell(*allocated_sense_cell),
+        ),
     }
 }
 

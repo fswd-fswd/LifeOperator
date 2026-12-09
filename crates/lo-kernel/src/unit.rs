@@ -109,6 +109,14 @@ pub enum ActReceipt {
         observed_witness: Value,
         expected_witness: Value,
     },
+    /// Raised when a live action trips the kernel's transactional `Promise` gate:
+    /// `FiberState` mutations are atomically rolled back before commit (`0` damage to co-resident
+    /// owners), while charging `meter.live_promise_faults += 1`.
+    PromiseFault {
+        ticket: u64,
+        violated_promise: PromiseId,
+        reason: String,
+    },
     Failed {
         reason: String,
     },
@@ -121,6 +129,10 @@ impl ActReceipt {
 
     pub fn is_assumption_invalidated(&self) -> bool {
         matches!(self, ActReceipt::AssumptionInvalidated { .. })
+    }
+
+    pub fn is_promise_fault(&self) -> bool {
+        matches!(self, ActReceipt::PromiseFault { .. })
     }
 }
 

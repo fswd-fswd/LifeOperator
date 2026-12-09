@@ -1,0 +1,19 @@
+// Day-2 Package 06: Uncorrelated Private Entropy Consumer (`Day2EntropyProbe`)
+// Honest Negative Control (Regime D): asks about `b_entropy_bit`, driven by a period-2 private
+// sequence coprime to the 3-slot bus cycle. Both spatial `raw_echo_tap` (`L1b`) and 1-bit
+// temporal `EdgeToggle` (`L1c`) fail held-out cycle verification -> honest `CalibrationFailed`!
+
+unit Day2EntropyProbe (owner = owner_f) {
+  cell f_entropy_jobs : Int = 0
+
+  act try_entropy_job (
+    args = ["DAY2_ENTROPY"],
+    effect_intent = "day2_entropy_routed",
+    witness = f_entropy_jobs,
+    expected = 1
+  ) {
+    set f_entropy_jobs = 0
+    invoke follow("uncorrelated_entropy_commit", arg)
+    set f_entropy_jobs = f_entropy_jobs + 1
+  }
+}

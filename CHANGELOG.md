@@ -2,6 +2,20 @@
 
 All notable changes to **LifeOperator** are documented in this file.
 
+## [0.3.1-alpha.1] - 2026-12-09
+
+### Added & Hardened
+- **Transactional Kernel `Promise` Commit Gate & Exact `GovernanceGate` Snapshots (`lo-core`, `lo-kernel`)**:
+  - Live `ActPort` transactions that trip any co-resident owner's pinned `Promise` (including under adversarial **in-vocabulary semantic swaps** such as `"ECHO_BUSY" <-> "ECHO_COLD"`) now atomically abort and roll back `FiberState` traces and pending messages **before commit** (`0` damage to `Owner B`), increment `MeterLedger::live_promise_faults`, and return `ActReceipt::AssumptionInvalidated` (under `Pin`) or `ActReceipt::PromiseFault` (under `Follow` / direct calls).
+  - Serialized `GovernanceGate` (including `next_ticket`) inside `SpaceSnapshot` and enforced exact ticket matching in `ReplayTape`, guaranteeing literal JSON and receipt continuity (`[1, 2, 3] -> 4`) across cold snapshot restores.
+  - Added pre-output `Promise` validity gating on `SideEffectClass::Irreversible` `BoundaryDevice`s (*TxOS* / *Speculator* output-commit boundary).
+- **Hierarchical Stateful Composition (`ReactiveObserveIr::EdgeToggle`) & Four Day-2 Epistemic Regimes (`lo-ir`, `lo-kernel`, `lo-constructors`, `packages/facilitated_two_day/`)**:
+  - Added domain-agnostic 1-bit edge-triggered T-flip-flop observer IR (`ReactiveObserveIr::EdgeToggle`) with `.lo` decompilation (`pretty.rs`) and `lifeop freeze` static parser round-trip (`lo-lang`).
+  - Expanded Day 2 into **Four Honest Epistemic Regimes**: **Regime A** (`0`-order direct reuse), **Regime B** (`L1b` spatial `TapExaptation`), **Regime C** (`L1c` temporal `EdgeToggle` behind Day 1's `safe_window_sense`, achieving `100%` cool-slot precision where 0-memory spatial tap fails), and **Regime D** (private sequence coprime to the 3-slot bus -> honest `Err(LoError::CalibrationFailed)`, `0%` fake shortcut).
+- **Unified `DevelopmentalConstructor` (`develop(intent = "...")`), Userland `.lo` Constructors & Two-Column Physical Actuation Accounting (`lo-constructors`, `lo-lang`)**:
+  - Charged **every** base `MountedPackage` `ActPort` execution (including `micro_ping` pulses inside inherited `ObservePort` evaluations!) to `MeterLedger::physical_actuations` and `SynthesisBudget` (`exploratory_trials + inherited_sensor_actuations = total_physical_actuations <= 16` for Day-2 `L1b`, beating Cold-Start's `24–30` actuations on an identical unified ruler).
+  - Replaced separate per-phase strategy hints in `session.lo` with a single unified `develop(intent = "...")` (`DevelopmentalConstructor`), and exposed userland `.lo` constructor primitives (`alloc_cell`, `publish_observe`, `publish_act`) for authoring custom constructors without recompiling Rust.
+
 ## [0.3.0-alpha.1] - 2026-12-09
 
 ### Changed (Breaking Clean-Sheet Target-Machine Generalization)

@@ -266,6 +266,8 @@ pub struct Space {
     /// `meter.tutor_calls` until ownership of the Tutor is dropped.
     pub tethered_tutor_ops: BTreeSet<OpId>,
     pub is_shadow: bool,
+    pub(crate) shadow_trial_depth: usize,
+    pub(crate) live_tx_depth: usize,
     pub(crate) next_cell_id: u32,
     pub(crate) next_op_id: u32,
     pub(crate) next_promise_id: u32,
@@ -303,6 +305,8 @@ impl Space {
             event_log: Vec::new(),
             tethered_tutor_ops: BTreeSet::new(),
             is_shadow: false,
+            shadow_trial_depth: 0,
+            live_tx_depth: 0,
             next_cell_id: 0,
             next_op_id: 0,
             next_promise_id: 0,
@@ -1254,6 +1258,7 @@ impl Space {
         child.act_ports = self.act_ports.clone();
         child.responsiveness_promises = self.responsiveness_promises.clone();
         child.junctions = self.junctions.clone();
+        child.governance = self.governance.clone();
         child.next_cell_id = self.next_cell_id;
         child.next_op_id = self.next_op_id;
         child.next_promise_id = self.next_promise_id;
@@ -1322,6 +1327,7 @@ impl Space {
         shadow.act_ports = self.act_ports.clone();
         shadow.responsiveness_promises = self.responsiveness_promises.clone();
         shadow.junctions = self.junctions.clone();
+        shadow.governance = self.governance.clone();
         shadow.next_cell_id = self.next_cell_id;
         shadow.next_op_id = self.next_op_id;
         shadow.next_promise_id = self.next_promise_id;
@@ -1405,6 +1411,32 @@ impl Space {
                 Ok(decision)
             }
             Ok((chosen_action_index, consequence_id, clash_energy)) => {
+                if side_effect == SideEffectClass::Irreversible && !self.is_shadow {
+                    if let Err(LoError::PromiseViolation { promise, residual }) =
+                        self.check_pinned_promises_ok(fiber)
+                    {
+                        let ticket_id = self.governance.mint_ticket();
+                        let decision = ActionDecision::Hesitate(HesitationReport {
+                            ticket_id,
+                            device_name: device_name.to_string(),
+                            reason: HesitationReason::GuardSideExit {
+                                detail: format!(
+                                    "pinned promise {promise} violated before irreversible device output: {residual}"
+                                ),
+                            },
+                            proposed_payload: candidates
+                                .first()
+                                .map(|c| c.payload.clone())
+                                .unwrap_or(Value::Unbound),
+                        });
+                        self.event_log.push(TraceEvent::ActionEvaluated {
+                            fiber,
+                            device: device_name.to_string(),
+                            decision: decision.clone(),
+                        });
+                        return Ok(decision);
+                    }
+                }
                 let chosen = candidates
                     .iter()
                     .find(|c| c.action_index == chosen_action_index)

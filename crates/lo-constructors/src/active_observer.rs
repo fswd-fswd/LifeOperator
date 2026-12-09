@@ -113,6 +113,8 @@ impl LocalConstructorUnit for ActiveObserverConstructor {
         }
 
         let probes_before = budget.probes_used;
+        let exp_before = budget.exploratory_trials;
+        let inh_before = budget.inherited_sensor_actuations;
 
         for probe_act in &probe_candidates {
             let probe_arg = probe_act
@@ -283,12 +285,30 @@ impl LocalConstructorUnit for ActiveObserverConstructor {
 
                 // Post-synthesis held-out separation check inside ShadowSpace
                 let verify_snap = cap.begin_shadow_trial();
-                budget.consume_probe()?;
+                if let Err(e) = budget.consume_probe() {
+                    cap.rollback_shadow_trial(verify_snap);
+                    return Err(e);
+                }
                 let _ = cap.issue_probe(mod_act.id, arg_a.clone())?;
-                let read_a = cap.eval_observe_port(obs_id)?;
-                budget.consume_probe()?;
+                let read_a = match budget.eval_observer_counted(cap, obs_id) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(verify_snap);
+                        return Err(e);
+                    }
+                };
+                if let Err(e) = budget.consume_probe() {
+                    cap.rollback_shadow_trial(verify_snap);
+                    return Err(e);
+                }
                 let _ = cap.issue_probe(mod_act.id, arg_b.clone())?;
-                let read_b = cap.eval_observe_port(obs_id)?;
+                let read_b = match budget.eval_observer_counted(cap, obs_id) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(verify_snap);
+                        return Err(e);
+                    }
+                };
                 cap.rollback_shadow_trial(verify_snap);
 
                 if values_agree(&read_a, &read_b, 1e-9) {
@@ -298,8 +318,9 @@ impl LocalConstructorUnit for ActiveObserverConstructor {
                 }
 
                 report.parsimony_level = Some(2);
+                report.developmental_stage = Some("L2_active_probe".into());
                 report.published_observe_ports.push(obs_id);
-                report.probes_issued = budget.probes_used - probes_before;
+                report.record_budget_delta(budget, probes_before, exp_before, inh_before);
                 report.causal_anchor = Some(anchor);
                 report.notes.push(format!(
                     "grew ActiveProbeEcho sense organ 'ready_sense' + 'raw_echo_tap' via {} -> echo cell {:?} (positive_echo={})",

@@ -85,17 +85,28 @@ impl LocalConstructorUnit for ActionChainConstructor {
             .collect();
 
         let probes_before = budget.probes_used;
+        let exp_before = budget.exploratory_trials;
+        let inh_before = budget.inherited_sensor_actuations;
 
         for prep in &prep_candidates {
             for cand_arg in &prep.accepted_args_hint {
                 let snap = cap.begin_shadow_trial();
-                budget.consume_probe()?;
+                if let Err(e) = budget.consume_probe() {
+                    cap.rollback_shadow_trial(snap);
+                    return Err(e);
+                }
                 let p_obs = cap.issue_probe(prep.id, cand_arg.clone())?;
                 if p_obs.violated_promise {
                     cap.rollback_shadow_trial(snap);
                     continue;
                 }
-                let sensed = cap.eval_observe_port(obs_port.id)?;
+                let sensed = match budget.eval_observer_counted(cap, obs_port.id) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                };
                 cap.rollback_shadow_trial(snap);
 
                 if values_agree(&sensed, &Value::ExactInt(1), 1e-9) {
@@ -118,10 +129,16 @@ impl LocalConstructorUnit for ActionChainConstructor {
                         .iter()
                         .find(|a| !values_agree(a, cand_arg, 1e-9))
                     {
-                        budget.consume_probe()?;
+                        if let Err(e) = budget.consume_probe() {
+                            cap.rollback_shadow_trial(verify_snap);
+                            return Err(e);
+                        }
                         let _ = cap.issue_probe(prep.id, other_arg.clone())?;
                     }
-                    budget.consume_probe()?;
+                    if let Err(e) = budget.consume_probe() {
+                        cap.rollback_shadow_trial(verify_snap);
+                        return Err(e);
+                    }
                     let verify_obs =
                         cap.issue_probe(act_id, Value::Text("VERIFY_CLOSED_LOOP".into()))?;
                     cap.rollback_shadow_trial(verify_snap);
@@ -141,8 +158,9 @@ impl LocalConstructorUnit for ActionChainConstructor {
                     }
 
                     report.parsimony_level = Some(2);
+                    report.developmental_stage = Some("L2_action_chain".into());
                     report.published_act_ports.push(act_id);
-                    report.probes_issued = budget.probes_used - probes_before;
+                    report.record_budget_delta(budget, probes_before, exp_before, inh_before);
                     report.causal_anchor = Some(obs_port.anchor.clone());
                     report.notes.push(format!(
                         "grew PreconditionFeedbackChain 'reliable_commit' (prep={}({}), commit={})",

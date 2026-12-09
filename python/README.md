@@ -1,6 +1,6 @@
-# LifeOperator Python SDK (`lifeoperator` `v0.3.0a1`)
+# LifeOperator Python SDK (`lifeoperator` `v0.3.1a1`)
 
-Zero-dependency Python `ctypes` bindings (`lo-ffi`), live `.lo` modular `Unit` / Two-Day Facilitated-Variation `session` execution (`execute_lo_path`), runtime-grown `.lo` organ decompilation (`inspect_lo_path`), and counterfactual `PythonRuleTutor` helpers for the **LifeOperator** living target machine (`v0.3.0-alpha.1`).
+Zero-dependency Python `ctypes` bindings (`lo-ffi`), live `.lo` modular `Unit` / Two-Day Hierarchical Developmental `session` execution (`execute_lo_path`), runtime-grown `.lo` organ decompilation (`inspect_lo_path`), and counterfactual `PythonRuleTutor` helpers for the **LifeOperator** living target machine (`v0.3.1-alpha.1`).
 
 ## Quickstart
 

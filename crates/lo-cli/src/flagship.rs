@@ -6,9 +6,9 @@
 //! (zero demo-specific opcodes, zero constructor omniscience).
 
 use lo_constructors::{
-    grow_junction_circuits, grow_parsimony_circuit, grow_tap_exaptation_circuit,
-    ActionChainConstructor, ActiveObserverConstructor, LocalConstructorUnit, ParsimonyConstructor,
-    SynthesisBudget, TapExaptationConstructor,
+    grow_developmental_circuit, grow_junction_circuits, grow_tap_exaptation_circuit,
+    ActionChainConstructor, ActiveObserverConstructor, DevelopmentalConstructor,
+    LocalConstructorUnit, SynthesisBudget, TapExaptationConstructor,
 };
 use lo_core::{values_agree, LoError, Rights, Value};
 use lo_ir::{BindingPolicy, SemanticAnchor};
@@ -31,6 +31,8 @@ const TD_03_DAY1: &str = include_str!("../../../packages/facilitated_two_day/03_
 const TD_04_DAY2: &str = include_str!("../../../packages/facilitated_two_day/04_day2_router.lo");
 const TD_05_ORTH: &str =
     include_str!("../../../packages/facilitated_two_day/05_day2_orthogonal.lo");
+const TD_06_ENTROPY: &str =
+    include_str!("../../../packages/facilitated_two_day/06_day2_uncorrelated.lo");
 
 #[derive(Clone, Copy)]
 struct SplitMix64(u64);
@@ -70,28 +72,36 @@ pub struct TwoDayFacilitatedVariationSummary {
     pub seed: u64,
     /// Trouble-driven silence: deleting trouble leaves `0` probes & `0` grown organs.
     pub untroubled_zero_probes_verified: bool,
-    /// Unshared Parsimony L0: selects `OpenLoopCalibratedSequence` (`0` cells, `<= 5` probes),
-    /// matching Astra's 5-op open-loop public-receipt calibrator when no neighbor is shared!
+    /// Unshared Parsimony L0: selects `OpenLoopCalibratedSequence` (`0` cells, `<= 5` actuations).
     pub unshared_selected_parsimony_l0: bool,
     pub unshared_l0_probes_used: usize,
-    /// Shared Day-1 non-clobbering comparison against Astra's open-loop public-receipt calibrator:
+    /// Shared Day-1 non-clobbering & transactional kernel `Promise` gate comparison:
     pub astra_open_loop_clobbers_on_shared: i64,
+    pub open_loop_live_promise_faults_with_gate: u64,
     pub lifeop_l2_clobbers_on_shared: i64,
+    pub lifeop_l2_steady_promise_faults: u64,
     pub day1_free_window_yield: f64,
-    /// Mid-flight Chandy-Lamport cold JSON snapshot (with delayed message in flight) & restore:
+    /// Mid-flight Chandy-Lamport cold JSON snapshot (with delayed message in flight + exact tickets):
     pub mid_flight_snapshot_in_flight_msgs: usize,
     pub mid_flight_cold_restore_bit_exact: bool,
-    /// Day-2 Three Honest Inheritance Regimes under tight probe budget (`max_probes = 9`):
+    /// Day-2 Four Honest Epistemic Regimes under unified physical actuation accounting (`<= 16` for L1b):
     pub day2_tight_probe_budget: usize,
     pub regime_a_direct_reuse_probes: usize,
     pub regime_a_direct_reuse_yield: f64,
     pub regime_b_cold_start_succeeded_within_budget: bool,
     pub regime_b_one_bit_cache_false_commit_rate: f64,
+    pub regime_b_exploratory_trials: usize,
+    pub regime_b_inherited_sensor_actuations: usize,
     pub regime_b_tap_exaptation_probes_used: usize,
     pub regime_b_tap_exaptation_primed_precision: f64,
     pub regime_b_day1_worker_unbroken_yield: f64,
-    pub regime_c_orthogonal_honest_zero_shortcut: bool,
-    /// Same-Space Live Partner Polarity Flip + `replay / pin / follow` + static `.lo` freeze:
+    pub regime_c_spatial_only_rejected: bool,
+    pub regime_c_temporal_edge_toggle_actuations: usize,
+    pub regime_c_temporal_edge_toggle_cool_precision: f64,
+    pub regime_d_uncorrelated_honest_zero_shortcut: bool,
+    /// Same-Space Live Drift Governance: In-Vocabulary `"ECHO_BUSY" <-> "ECHO_COLD"` Swap + Out-of-Vocab Flip:
+    pub in_vocab_swap_pin_invalidated_zero_clobber: bool,
+    pub in_vocab_swap_follow_healed_yield: f64,
     pub live_flip_pin_raised_assumption_invalidated: bool,
     pub live_flip_pin_silent_wrong_commits: usize,
     pub live_flip_follow_recalibrated_rev2_yield: f64,
@@ -243,6 +253,7 @@ fn mount_two_day_shared_env(
     let b_d1 = sess.cells["b_day1_witness"];
     let b_d2 = sess.cells["b_day2_witness"];
     let b_th = sess.cells["b_thermal_witness"];
+    let b_en = sess.cells["b_entropy_witness"];
 
     let vis = vec![
         sess.cells["a_actual_rate"],
@@ -256,6 +267,7 @@ fn mount_two_day_shared_env(
         b_d1,
         b_d2,
         b_th,
+        b_en,
     ];
     let mut callable = vec![
         sess.act_ports["micro_ping"],
@@ -263,6 +275,7 @@ fn mount_two_day_shared_env(
         sess.act_ports["commit_work"],
         sess.act_ports["direct_fast_commit"],
         sess.act_ports["thermal_commit"],
+        sess.act_ports["entropy_commit"],
     ];
     if include_slot_stepper {
         callable.push(sess.act_ports["await_next_slot"]);
@@ -275,7 +288,7 @@ fn mount_two_day_shared_env(
         vis,
         vec![b_status],
         vec![a_probe],
-        vec![b_d1, b_d2, b_th],
+        vec![b_d1, b_d2, b_th, b_en],
         vec![
             ContactCoupling {
                 trigger_cell: a_probe,
@@ -326,9 +339,9 @@ pub fn run_two_day_facilitated_variation_suite(
     let (mut unshared_sess, unshared_jid) =
         mount_ab_and_form_junction(init_polarity == 0, true, 25.0, 6.0)?;
     let unshared_j_caller = unshared_sess.space.junctions[&unshared_jid].constructor_caller;
-    let l0_ctor = ParsimonyConstructor::new(true).with_target_intent("verified_gated_commit");
+    let l0_ctor = DevelopmentalConstructor::new(true).with_target_intent("verified_gated_commit");
     let mut quiet_budget = SynthesisBudget::new(16, 4);
-    let quiet_rep = grow_parsimony_circuit(
+    let quiet_rep = grow_developmental_circuit(
         &mut unshared_sess.space,
         unshared_j_caller,
         unshared_sess.fiber,
@@ -337,9 +350,9 @@ pub fn run_two_day_facilitated_variation_suite(
         &mut quiet_budget,
     )?;
     let untroubled_zero_probes_verified =
-        quiet_rep.probes_issued == 0 && quiet_rep.published_act_ports.is_empty();
+        quiet_rep.total_physical_actuations == 0 && quiet_rep.published_act_ports.is_empty();
 
-    // Cause 1 natural frustration episode -> unshared organ selects L0 (`0` cells, `<= 5` probes)
+    // Cause 1 natural frustration episode -> unshared organ selects L0 (`0` cells, `<= 5` physical actuations)
     let _ = unshared_sess.space.invoke_by_effect_intent(
         unshared_sess.root_caller,
         unshared_sess.fiber,
@@ -347,7 +360,7 @@ pub fn run_two_day_facilitated_variation_suite(
         Value::Text("UNSHARED_TRY_0".into()),
     )?;
     let mut l0_budget = SynthesisBudget::new(16, 4);
-    let l0_rep = grow_parsimony_circuit(
+    let l0_rep = grow_developmental_circuit(
         &mut unshared_sess.space,
         unshared_j_caller,
         unshared_sess.fiber,
@@ -357,13 +370,71 @@ pub fn run_two_day_facilitated_variation_suite(
     )?;
     let unshared_selected_parsimony_l0 =
         l0_rep.parsimony_level == Some(0) && l0_rep.allocated_cells.is_empty();
-    let unshared_l0_probes_used = l0_rep.probes_issued;
+    let unshared_l0_probes_used = l0_rep.total_physical_actuations;
 
     // =========================================================================
-    // B. Astra's Open-Loop Public-Receipt Self-Calibrating Adapter Baseline on SharedOrgan
+    // B. Open-Loop Public-Receipt Adapter Baseline (Unprotected vs Kernel Transactional Promise Gate)
     // =========================================================================
+    // (B1) With Kernel Transactional Promise Gate active: Owner B suffers 0 clobbers, while the
+    //      blind open-loop caller trips live PromiseFaults on every BUSY window!
+    let open_loop_live_promise_faults_with_gate = {
+        let (mut gated_sess, _) = mount_two_day_shared_env(true, init_ticks, init_polarity)?;
+        let stage_act = gated_sess.act_ports["stage_mode"];
+        let commit_act = gated_sess.act_ports["commit_work"];
+        let slot_act = gated_sess.act_ports["await_next_slot"];
+        let clobber_cid = gated_sess.cells["b_clobber_count"];
+        let mut guessed_arg: i64 = 1;
+
+        for req in 0..9 {
+            let _ = gated_sess.space.invoke_act_port(
+                gated_sess.root_caller,
+                gated_sess.fiber,
+                stage_act,
+                Value::ExactInt(guessed_arg),
+            )?;
+            let r = gated_sess.space.invoke_act_port(
+                gated_sess.root_caller,
+                gated_sess.fiber,
+                commit_act,
+                Value::Text(format!("OPEN_GATED_{req}")),
+            )?;
+            if !r.is_verified() {
+                guessed_arg = 1 - guessed_arg;
+                let _ = gated_sess.space.invoke_act_port(
+                    gated_sess.root_caller,
+                    gated_sess.fiber,
+                    stage_act,
+                    Value::ExactInt(guessed_arg),
+                )?;
+                let _ = gated_sess.space.invoke_act_port(
+                    gated_sess.root_caller,
+                    gated_sess.fiber,
+                    commit_act,
+                    Value::Text(format!("OPEN_GATED_RETRY_{req}")),
+                )?;
+            }
+            let _ = gated_sess.space.invoke_act_port(
+                gated_sess.root_caller,
+                gated_sess.fiber,
+                slot_act,
+                Value::Text("TICK".into()),
+            )?;
+        }
+        debug_assert_eq!(
+            gated_sess
+                .space
+                .read_cell(gated_sess.root_caller, gated_sess.fiber, clobber_cid)?,
+            Value::ExactInt(0)
+        );
+        gated_sess.space.meter.live_promise_faults
+    };
+
+    // (B2) Without a pinned Promise gate (raw unprotected shared bus): blind open-loop clobbers Owner B!
     let astra_open_loop_clobbers_on_shared = {
         let (mut astra_sess, _) = mount_two_day_shared_env(true, init_ticks, init_polarity)?;
+        for p in astra_sess.space.promises.values_mut() {
+            p.pinned = false;
+        }
         let stage_act = astra_sess.act_ports["stage_mode"];
         let commit_act = astra_sess.act_ports["commit_work"];
         let slot_act = astra_sess.act_ports["await_next_slot"];
@@ -472,9 +543,9 @@ pub fn run_two_day_facilitated_variation_suite(
     debug_assert!(!first_miss.is_verified());
 
     let j_caller = day1_sess.space.junctions[&jid].constructor_caller;
-    let day1_ctor = ParsimonyConstructor::new(true).with_target_intent("safe_shared_commit");
+    let day1_ctor = DevelopmentalConstructor::new(true).with_target_intent("safe_shared_commit");
     let mut d1_budget = SynthesisBudget::new(32, 4);
-    let d1_rep = grow_parsimony_circuit(
+    let d1_rep = grow_developmental_circuit(
         &mut day1_sess.space,
         j_caller,
         day1_sess.fiber,
@@ -485,6 +556,7 @@ pub fn run_two_day_facilitated_variation_suite(
     debug_assert_eq!(d1_rep.parsimony_level, Some(2));
     let grown_day1_act = d1_rep.published_act_ports[0];
 
+    let faults_before_steady = day1_sess.space.meter.live_promise_faults;
     // Randomized 18-window Day-1 workload driven by `seed`
     let mut d1_free_total = 0usize;
     let mut d1_free_ok = 0usize;
@@ -519,8 +591,11 @@ pub fn run_two_day_facilitated_variation_suite(
         }
     }
     let day1_free_window_yield = (d1_free_ok as f64) / (d1_free_total.max(1) as f64);
+    let lifeop_l2_steady_promise_faults =
+        day1_sess.space.meter.live_promise_faults - faults_before_steady;
 
     // Mid-Flight Chandy-Lamport Consistent-Cut Cold Snapshot (`pending_messages.len() >= 1`!)
+    // Verify LITERAL JSON snapshot equality + exact minted GovernanceGate ticket continuity!
     let a_slot_cid = day1_sess.cells["a_slot_bus"];
     let pulse_uid = day1_sess.units["PulseSource"];
     let t_emit = day1_sess.space.fibers[&day1_sess.fiber].clock_ms;
@@ -541,11 +616,18 @@ pub fn run_two_day_facilitated_variation_suite(
         .len();
     let cold_json = day1_sess.space.save_snapshot_json()?;
 
-    // Advance reference uninterrupted Space to settle
+    // Advance reference uninterrupted Space AND perform 1 post-settle action to mint a ticket
     day1_sess
         .space
         .advance_until(day1_sess.fiber, t_emit + 20.0)?;
     day1_sess.space.drain_pending_messages(day1_sess.fiber)?;
+    let ref_post_rec = day1_sess.space.invoke_by_effect_intent(
+        owner_c,
+        day1_sess.fiber,
+        "day1_worker_completed",
+        Value::Text("POST_SNAP_CONTINUITY".into()),
+    )?;
+    let ref_settled_json = day1_sess.space.save_snapshot_json()?;
 
     // Reconstruct Day-2 Space from cold JSON string (simulating overnight process shutdown & reboot)
     let restored_space = Space::load_snapshot_json(&cold_json)?;
@@ -555,19 +637,25 @@ pub fn run_two_day_facilitated_variation_suite(
         .space
         .advance_until(day1_sess.fiber, t_emit + 20.0)?;
     day1_sess.space.drain_pending_messages(day1_sess.fiber)?;
+    let restored_post_rec = day1_sess.space.invoke_by_effect_intent(
+        owner_c,
+        day1_sess.fiber,
+        "day1_worker_completed",
+        Value::Text("POST_SNAP_CONTINUITY".into()),
+    )?;
+    let restored_settled_json = day1_sess.space.save_snapshot_json()?;
 
-    // Verify cold restore settled to the exact same slot state & zero clobbers
+    // Verify literal JSON + GovernanceGate ticket identity between uninterrupted and cold-restored runs!
     let mid_flight_cold_restore_bit_exact = mid_flight_snapshot_in_flight_msgs >= 1
-        && day1_sess.space.fibers[&day1_sess.fiber]
-            .pending_messages
-            .is_empty()
+        && ref_post_rec == restored_post_rec
+        && ref_settled_json == restored_settled_json
         && day1_sess
             .space
             .check_pinned_promises_ok(day1_sess.fiber)
             .is_ok();
 
     // =========================================================================
-    // D. Day 2: Three Honest Regimes (Direct Reuse, Tap Exaptation, Orthogonal 0-Gain)
+    // D. Day 2: Four Honest Epistemic Regimes — All via Unified `DevelopmentalConstructor`
     // =========================================================================
     day1_sess
         .mount_unit_str(TD_04_DAY2, Some("04_day2_router.lo".into()))
@@ -575,10 +663,15 @@ pub fn run_two_day_facilitated_variation_suite(
     day1_sess
         .mount_unit_str(TD_05_ORTH, Some("05_day2_orthogonal.lo".into()))
         .map_err(LoError::DeviceError)?;
+    day1_sess
+        .mount_unit_str(TD_06_ENTROPY, Some("06_day2_uncorrelated.lo".into()))
+        .map_err(LoError::DeviceError)?;
     let owner_d = day1_sess.callers["owner_d"];
-    let day2_tight_probe_budget = 10usize;
+    let owner_e = day1_sess.callers["owner_e"];
+    // Unified physical actuation ceiling (charges EVERY exploratory trial AND every inherited `micro_ping`!)
+    let day2_tight_probe_budget = 16usize;
 
-    // 1. Regime A (Direct Reuse of Day-1 safe-window organ, `0` new probes)
+    // 1. Regime A (0-Order Direct Reuse of Day-1 safe-window organ, `0` new exploratory trials)
     let probes_before_a = day1_sess.space.meter.shadow_probes;
     let mut reg_a_free = 0usize;
     let mut reg_a_ok = 0usize;
@@ -611,15 +704,15 @@ pub fn run_two_day_facilitated_variation_suite(
         (day1_sess.space.meter.shadow_probes - probes_before_a) as usize;
     let regime_a_direct_reuse_yield = (reg_a_ok as f64) / (reg_a_free.max(1) as f64);
 
-    // 2. Regime B Baselines under identical tight budget (`max_probes = 9`):
-    //    (2a) Cold-Start from scratch (`0` Day-1 organs):
+    // 2. Regime B Baselines under identical unified physical actuation budget (`max_probes = 16`):
+    //    (2a) Cold-Start from scratch (`0` Day-1 organs, identical `DevelopmentalConstructor`):
     let regime_b_cold_start_succeeded_within_budget = {
         let (mut cold_s, cold_jid) = mount_two_day_shared_env(true, init_ticks, init_polarity)?;
         let cold_jc = cold_s.space.junctions[&cold_jid].constructor_caller;
         let cold_ctor =
-            ParsimonyConstructor::new(false).with_target_intent("opportunistic_direct_commit");
+            DevelopmentalConstructor::new(false).with_target_intent("opportunistic_direct_commit");
         let mut b_cold = SynthesisBudget::new(day2_tight_probe_budget, 4);
-        grow_parsimony_circuit(
+        grow_developmental_circuit(
             &mut cold_s.space,
             cold_jc,
             cold_s.fiber,
@@ -631,8 +724,6 @@ pub fn run_two_day_facilitated_variation_suite(
     };
 
     //    (2b) Fair 1-Bit Boolean / Flat Day-1 I/O Cache Baseline:
-    //         Uses Day 1's 1-bit `safe_window_sense` (`1` = free, `0` = busy) to decide when to call
-    //         `direct_fast_commit` without `raw_echo_tap` (commits on all free windows -> misses on COLD!):
     let regime_b_one_bit_cache_false_commit_rate = {
         let snap_b = day1_sess.space.checkpoint();
         let obs_d1 = d1_rep.published_observe_ports[0];
@@ -666,18 +757,25 @@ pub fn run_two_day_facilitated_variation_suite(
         (false_cold_misses as f64) / (attempts_when_1bit_true.max(1) as f64)
     };
 
-    //    (2c) LifeOperator `TapExaptation` via Day-1's intermediate `raw_echo_tap` (`<= 9` probes):
-    let exapt_ctor_b = TapExaptationConstructor::new("opportunistic_direct_commit");
+    //    (2c) Unified `DevelopmentalConstructor` selects `L1b_spatial_tap` within `<= 16` total physical actuations!
+    let dev_ctor_b =
+        DevelopmentalConstructor::new(false).with_target_intent("opportunistic_direct_commit");
     let mut budget_exapt_b = SynthesisBudget::new(day2_tight_probe_budget, 4);
-    let rep_exapt_b = grow_tap_exaptation_circuit(
+    let rep_exapt_b = grow_developmental_circuit(
         &mut day1_sess.space,
         j_caller,
         day1_sess.fiber,
         jid,
-        &exapt_ctor_b,
+        &dev_ctor_b,
         &mut budget_exapt_b,
     )?;
-    let regime_b_tap_exaptation_probes_used = rep_exapt_b.probes_issued;
+    debug_assert_eq!(
+        rep_exapt_b.developmental_stage.as_deref(),
+        Some("L1b_spatial_tap")
+    );
+    let regime_b_exploratory_trials = rep_exapt_b.exploratory_trials;
+    let regime_b_inherited_sensor_actuations = rep_exapt_b.inherited_sensor_actuations;
+    let regime_b_tap_exaptation_probes_used = rep_exapt_b.total_physical_actuations;
 
     let mut primed_windows = 0usize;
     let mut primed_hits = 0usize;
@@ -740,22 +838,107 @@ pub fn run_two_day_facilitated_variation_suite(
     };
     let regime_b_day1_worker_unbroken_yield = (d1_still_ok as f64) / (d1_still_free.max(1) as f64);
 
-    // 3. Regime C (Orthogonal `thermal_grade_commit` -> honest `CalibrationFailed`, 0% fake shortcut!)
-    let exapt_ctor_c = TapExaptationConstructor::new("thermal_grade_commit");
-    let mut budget_exapt_c = SynthesisBudget::new(16, 4);
-    let res_c = grow_tap_exaptation_circuit(
+    // 3. Regime C (Hierarchical Temporal Composition: 0-memory spatial tap rejects `thermal_grade_commit`,
+    //    while unified `DevelopmentalConstructor` climbs to `L1c_temporal_edge_toggle` behind `safe_window_sense`!)
+    let spatial_only_c = TapExaptationConstructor::new("thermal_grade_commit");
+    let mut budget_spatial_c = SynthesisBudget::new(24, 4);
+    let regime_c_spatial_only_rejected = matches!(
+        grow_tap_exaptation_circuit(
+            &mut day1_sess.space,
+            j_caller,
+            day1_sess.fiber,
+            jid,
+            &spatial_only_c,
+            &mut budget_spatial_c,
+        ),
+        Err(LoError::CalibrationFailed(_))
+    );
+
+    let dev_ctor_c =
+        DevelopmentalConstructor::new(false).with_target_intent("thermal_grade_commit");
+    let mut budget_temporal_c = SynthesisBudget::new(36, 4);
+    let rep_temporal_c = grow_developmental_circuit(
         &mut day1_sess.space,
         j_caller,
         day1_sess.fiber,
         jid,
-        &exapt_ctor_c,
-        &mut budget_exapt_c,
+        &dev_ctor_c,
+        &mut budget_temporal_c,
+    )?;
+    debug_assert_eq!(
+        rep_temporal_c.developmental_stage.as_deref(),
+        Some("L1c_temporal_edge_toggle")
     );
-    let regime_c_orthogonal_honest_zero_shortcut =
-        matches!(res_c, Err(LoError::CalibrationFailed(_)));
+    let regime_c_temporal_edge_toggle_actuations = rep_temporal_c.total_physical_actuations;
+
+    let therm_priv_cid = day1_sess.space.units[&unit_b]
+        .owned_cells
+        .iter()
+        .copied()
+        .find(|c| day1_sess.space.cells[c].name == "b_thermal_grade")
+        .unwrap();
+    let mut cool_windows = 0usize;
+    let mut cool_hits = 0usize;
+    let mut hot_or_busy_false_commits = 0usize;
+    for i in 0..18 {
+        let is_busy = day1_sess.space.fibers[&day1_sess.fiber].traces[&res_priv_cid]
+            .current()
+            .unwrap()
+            .value
+            == Value::ExactInt(1);
+        let is_cool = !is_busy
+            && day1_sess.space.fibers[&day1_sess.fiber].traces[&therm_priv_cid]
+                .current()
+                .unwrap()
+                .value
+                == Value::ExactInt(0);
+        let rc = day1_sess.space.invoke_by_effect_intent(
+            owner_e,
+            day1_sess.fiber,
+            "day2_thermal_routed",
+            Value::Text(format!("D2_THERM_{i}")),
+        )?;
+        if is_cool {
+            cool_windows += 1;
+            if rc.is_verified() {
+                cool_hits += 1;
+            }
+        } else if !matches!(rc, ActReceipt::Hesitated { .. }) {
+            hot_or_busy_false_commits += 1;
+        }
+        let _ = day1_sess.space.invoke_act_port(
+            day1_sess.root_caller,
+            day1_sess.fiber,
+            slot_act,
+            Value::Text("TICK".into()),
+        )?;
+    }
+    let regime_c_temporal_edge_toggle_cool_precision =
+        if hot_or_busy_false_commits == 0 && cool_windows > 0 {
+            (cool_hits as f64) / (cool_windows as f64)
+        } else {
+            0.0
+        };
+
+    // 4. Regime D (True Causal Unobservability: period-2 private sequence coprime to 3-slot bus
+    //    honestly fails both spatial tap and 1-bit EdgeToggle -> `Err(CalibrationFailed)`)
+    let dev_ctor_d =
+        DevelopmentalConstructor::new(false).with_target_intent("uncorrelated_entropy_commit");
+    let mut budget_d = SynthesisBudget::new(36, 4);
+    let res_d = grow_developmental_circuit(
+        &mut day1_sess.space,
+        j_caller,
+        day1_sess.fiber,
+        jid,
+        &dev_ctor_d,
+        &mut budget_d,
+    );
+    let regime_d_uncorrelated_honest_zero_shortcut =
+        matches!(res_d, Err(LoError::CalibrationFailed(_)));
 
     // =========================================================================
-    // E. Static `.lo` Freeze Round-Trip + Hermetic `ReplayTape` + Live Polarity Flip
+    // E. Static `.lo` Freeze Round-Trip (Including `active_probe` + `tap_exapt` + `edge_toggle`!)
+    //    + Hermetic `ReplayTape` + Live In-Vocabulary & Out-of-Vocabulary Drift Governance
     // =========================================================================
     let grown_uid = day1_sess.space.junctions[&jid].grown_unit.unwrap();
     let frozen_day2_lo = day1_sess
@@ -796,7 +979,10 @@ pub fn run_two_day_facilitated_variation_suite(
                 Value::Text("TICK".into()),
             )?;
         }
-        static_free > 0 && static_ok == static_free
+        static_free > 0
+            && static_ok == static_free
+            && frozen_day2_lo.contains("tap_exapt(")
+            && frozen_day2_lo.contains("edge_toggle(")
     };
 
     // Record a hermetic `ReplayTape` before live polarity flip and verify deterministic replay!
@@ -846,7 +1032,113 @@ pub fn run_two_day_facilitated_variation_suite(
     };
     let replay_tape_verified = Space::verify_replay_tape(&tape).is_ok();
 
-    // Live In-Place Partner Polarity Flip inside `day1_sess.space` (`init_polarity` -> `1 - init_polarity`)!
+    // (E1) Adversarial In-Vocabulary Semantic Swap (`BUSY_ECHO <-> COLD_ECHO` inside existing rev=1 vocabulary!)
+    //      Run on an isolated checkpoint fork of `day1_sess.space` so we also test out-of-vocab polarity flip cleanly!
+    let (in_vocab_swap_pin_invalidated_zero_clobber, in_vocab_swap_follow_healed_yield) = {
+        let mut swap_space = day1_sess.space.clone_via_snapshot();
+        let owner_b = day1_sess.callers["owner_b"];
+        let vocab_swap_cid = swap_space.units[&unit_b]
+            .owned_cells
+            .iter()
+            .copied()
+            .find(|c| swap_space.cells[c].name == "b_vocab_swap")
+            .unwrap();
+        swap_space.owner_write_unit_cell(
+            owner_b,
+            day1_sess.fiber,
+            unit_b,
+            vocab_swap_cid,
+            Value::ExactInt(1),
+        )?;
+
+        // Align onto a BUSY slot (`b_owner_reserved == 1`) where `b_vocab_swap = 1` emits rev=1's safe COLD echo!
+        while swap_space.fibers[&day1_sess.fiber].traces[&res_priv_cid]
+            .current()
+            .unwrap()
+            .value
+            != Value::ExactInt(1)
+        {
+            let _ = swap_space.invoke_act_port(
+                day1_sess.root_caller,
+                day1_sess.fiber,
+                slot_act,
+                Value::Text("ALIGN_BUSY".into()),
+            )?;
+        }
+
+        let faults_before = swap_space.meter.live_promise_faults;
+        let pin_swap_rec = swap_space.invoke_with_binding(
+            owner_c,
+            day1_sess.fiber,
+            &pin_bind,
+            Value::Text("PIN_IN_VOCAB_BUSY".into()),
+        )?;
+        let follow_swap_rec = swap_space.invoke_with_binding(
+            owner_c,
+            day1_sess.fiber,
+            &follow_bind,
+            Value::Text("FOLLOW_IN_VOCAB_BUSY".into()),
+        )?;
+        let clobbers_after_trap = swap_space
+            .read_cell(day1_sess.root_caller, day1_sess.fiber, clobber_cid)?
+            .as_exact_int()
+            .unwrap_or(-1);
+        let pin_trapped_zero_clobber = pin_swap_rec.is_assumption_invalidated()
+            && follow_swap_rec.is_promise_fault()
+            && clobbers_after_trap == 0
+            && swap_space.meter.live_promise_faults == faults_before + 2;
+
+        // Now unified `DevelopmentalConstructor` heals to rev=2 under the swapped vocabulary!
+        let mut swap_heal_budget = SynthesisBudget::new(32, 4);
+        let _ = grow_developmental_circuit(
+            &mut swap_space,
+            j_caller,
+            day1_sess.fiber,
+            jid,
+            &day1_ctor,
+            &mut swap_heal_budget,
+        )?;
+
+        let mut swap_free = 0usize;
+        let mut swap_ok = 0usize;
+        for i in 0..9 {
+            let busy = swap_space.fibers[&day1_sess.fiber].traces[&res_priv_cid]
+                .current()
+                .unwrap()
+                .value
+                == Value::ExactInt(1);
+            let f_rec = swap_space.invoke_with_binding(
+                owner_c,
+                day1_sess.fiber,
+                &follow_bind,
+                Value::Text(format!("FOLLOW_SWAPPED_{i}")),
+            )?;
+            if !busy {
+                swap_free += 1;
+                if f_rec.is_verified() {
+                    swap_ok += 1;
+                }
+            }
+            let _ = swap_space.invoke_act_port(
+                day1_sess.root_caller,
+                day1_sess.fiber,
+                slot_act,
+                Value::Text("TICK".into()),
+            )?;
+        }
+        let final_clobbers = swap_space
+            .read_cell(day1_sess.root_caller, day1_sess.fiber, clobber_cid)?
+            .as_exact_int()
+            .unwrap_or(-1);
+        let healed_yield = if final_clobbers == 0 {
+            (swap_ok as f64) / (swap_free.max(1) as f64)
+        } else {
+            0.0
+        };
+        (pin_trapped_zero_clobber, healed_yield)
+    };
+
+    // (E2) Live Out-of-Vocabulary Partner Polarity Flip inside `day1_sess.space` (`init_polarity` -> `1 - init_polarity`)!
     let owner_b = day1_sess.callers["owner_b"];
     let flipped_pol = 1 - init_polarity;
     day1_sess.space.owner_write_unit_cell(
@@ -900,7 +1192,7 @@ pub fn run_two_day_facilitated_variation_suite(
     }
 
     let mut rev2_budget = SynthesisBudget::new(32, 4);
-    let _ = grow_parsimony_circuit(
+    let _ = grow_developmental_circuit(
         &mut day1_sess.space,
         j_caller,
         day1_sess.fiber,
@@ -966,7 +1258,9 @@ pub fn run_two_day_facilitated_variation_suite(
         unshared_selected_parsimony_l0,
         unshared_l0_probes_used,
         astra_open_loop_clobbers_on_shared,
+        open_loop_live_promise_faults_with_gate,
         lifeop_l2_clobbers_on_shared,
+        lifeop_l2_steady_promise_faults,
         day1_free_window_yield,
         mid_flight_snapshot_in_flight_msgs,
         mid_flight_cold_restore_bit_exact,
@@ -975,10 +1269,17 @@ pub fn run_two_day_facilitated_variation_suite(
         regime_a_direct_reuse_yield,
         regime_b_cold_start_succeeded_within_budget,
         regime_b_one_bit_cache_false_commit_rate,
+        regime_b_exploratory_trials,
+        regime_b_inherited_sensor_actuations,
         regime_b_tap_exaptation_probes_used,
         regime_b_tap_exaptation_primed_precision,
         regime_b_day1_worker_unbroken_yield,
-        regime_c_orthogonal_honest_zero_shortcut,
+        regime_c_spatial_only_rejected,
+        regime_c_temporal_edge_toggle_actuations,
+        regime_c_temporal_edge_toggle_cool_precision,
+        regime_d_uncorrelated_honest_zero_shortcut,
+        in_vocab_swap_pin_invalidated_zero_clobber,
+        in_vocab_swap_follow_healed_yield,
         live_flip_pin_raised_assumption_invalidated,
         live_flip_pin_silent_wrong_commits,
         live_flip_follow_recalibrated_rev2_yield,

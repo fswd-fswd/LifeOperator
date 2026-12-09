@@ -2,6 +2,7 @@ pub mod action_chain;
 pub mod active_observer;
 pub mod algebraic_null;
 pub mod contract;
+pub mod developmental;
 pub mod parsimony;
 pub mod shadow_crystal;
 pub mod tap_exaptation;
@@ -10,12 +11,28 @@ pub use action_chain::ActionChainConstructor;
 pub use active_observer::ActiveObserverConstructor;
 pub use algebraic_null::grow_algebraic_nullspace_unit;
 pub use contract::{LocalConstructorUnit, SynthesisBudget, SynthesisReport};
+pub use developmental::DevelopmentalConstructor;
 pub use parsimony::ParsimonyConstructor;
 pub use shadow_crystal::publish_crystallized_fast_act;
 pub use tap_exaptation::TapExaptationConstructor;
 
 use lo_core::{CallerId, FiberId, JunctionId, LoError};
 use lo_kernel::Space;
+
+/// Executes the unified non-omniscient `DevelopmentalConstructor` (`Silence -> L0 -> L1a -> L1b -> L1c -> L2`)
+/// strictly through `JunctionView` + `ConstructCap`.
+pub fn grow_developmental_circuit(
+    space: &mut Space,
+    constructor_caller: CallerId,
+    fiber: FiberId,
+    junction_id: JunctionId,
+    ctor: &DevelopmentalConstructor,
+    budget: &mut SynthesisBudget,
+) -> Result<SynthesisReport, LoError> {
+    let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
+    let view = cap.refresh_view()?;
+    ctor.attempt_local_growth(&view, &mut cap, budget)
+}
 
 /// Executes the Trouble-Driven Parsimony Ladder (`L0 -> L1 -> L2`) strictly through a
 /// non-omniscient `JunctionView` + `ConstructCap`.
@@ -812,13 +829,14 @@ mod tests {
         let snap_json = env.space.save_snapshot_json().unwrap();
         let mut day2_space = Space::load_snapshot_json(&snap_json).unwrap();
 
-        // Day 2 Regime B: Tight probe budget (`max_probes = 9`) for `opportunistic_direct_commit`
-        // (1) Cold-start baseline without Day-1 organ exhausts 9 probes and fails!
+        // Day 2 Regime B: Unified physical actuation budget (`max_probes = 16`, charging EVERY
+        // direct exploratory trial AND every inherited `safe_window_sense` active `micro_ping`!)
+        // (1) Cold-start baseline without Day-1 organ exhausts 16 physical actuations and fails!
         {
             let mut cold_env = setup_general_shared_or_unshared_env(true, true, 25.0, 6.0);
             let cold_ctor =
                 ParsimonyConstructor::new(false).with_target_intent("opportunistic_direct_commit");
-            let mut tight_budget = SynthesisBudget::new(9, 4);
+            let mut tight_budget = SynthesisBudget::new(16, 4);
             let cold_res = grow_parsimony_circuit(
                 &mut cold_env.space,
                 cold_env.j_caller,
@@ -830,9 +848,9 @@ mod tests {
             assert!(matches!(cold_res, Err(LoError::QuotaExceeded { .. })));
         }
 
-        // (2) LifeOperator Exaptation taps Day-1's `raw_echo_tap` within <= 9 probes!
+        // (2) LifeOperator Exaptation taps Day-1's `raw_echo_tap` within <= 16 total physical actuations!
         let exapt_b = TapExaptationConstructor::new("opportunistic_direct_commit");
-        let mut tight_budget_b = SynthesisBudget::new(9, 4);
+        let mut tight_budget_b = SynthesisBudget::new(16, 4);
         let rep_b = grow_tap_exaptation_circuit(
             &mut day2_space,
             env.j_caller,
@@ -842,7 +860,12 @@ mod tests {
             &mut tight_budget_b,
         )
         .unwrap();
-        assert!(rep_b.probes_issued <= 9);
+        assert!(rep_b.total_physical_actuations <= 16);
+        assert!(rep_b.inherited_sensor_actuations > 0);
+        assert_eq!(
+            rep_b.exploratory_trials + rep_b.inherited_sensor_actuations,
+            rep_b.total_physical_actuations
+        );
         assert_eq!(rep_b.published_act_ports.len(), 1);
 
         // Verify Day-2 Regime B hits 100% on PRIMED windows, hesitates on BUSY & COLD, and Day 1 STILL works!
@@ -873,18 +896,68 @@ mod tests {
         assert_eq!(fast_hits, 2);
         assert!(day2_space.check_pinned_promises_ok(env.fiber).is_ok());
 
-        // Day 2 Regime C: Orthogonal `thermal_grade_commit` honestly fails calibration (0 fake shortcut!)
+        // Day 2 Spatial-Only Check: TapExaptationConstructor (0-memory spatial tap) honestly
+        // rejects `thermal_grade_commit`, whereas Unified `DevelopmentalConstructor` climbs to
+        // `L1c_temporal_edge_toggle` (1-bit falling-edge toggle behind `safe_window_sense`)!
         let exapt_c = TapExaptationConstructor::new("thermal_grade_commit");
-        let mut budget_c = SynthesisBudget::new(16, 4);
-        let res_c = grow_tap_exaptation_circuit(
+        let mut budget_c_spatial = SynthesisBudget::new(24, 4);
+        let res_c_spatial = grow_tap_exaptation_circuit(
             &mut day2_space,
             env.j_caller,
             env.fiber,
             env.jid,
             &exapt_c,
-            &mut budget_c,
+            &mut budget_c_spatial,
         );
-        assert!(matches!(res_c, Err(LoError::CalibrationFailed(_))));
+        assert!(matches!(res_c_spatial, Err(LoError::CalibrationFailed(_))));
+
+        let dev_c = DevelopmentalConstructor::new(false).with_target_intent("thermal_grade_commit");
+        let mut budget_c_temporal = SynthesisBudget::new(36, 4);
+        let rep_c_temporal = grow_developmental_circuit(
+            &mut day2_space,
+            env.j_caller,
+            env.fiber,
+            env.jid,
+            &dev_c,
+            &mut budget_c_temporal,
+        )
+        .unwrap();
+        assert_eq!(
+            rep_c_temporal.developmental_stage.as_deref(),
+            Some("L1c_temporal_edge_toggle")
+        );
+
+        // Verify Regime C (`EdgeToggle`) predicts 100% of cool windows (4/4 across 12 slots = 2 full 6-slot thermal periods)
+        // with 0 hot rejections and 0 Promise violations!
+        let mut cool_hits = 0;
+        let mut safe_hesitations = 0;
+        for _ in 0..12 {
+            let rc = day2_space
+                .invoke_by_effect_intent(
+                    caller_c,
+                    env.fiber,
+                    "thermal_grade_commit",
+                    Value::Text("THERM".into()),
+                )
+                .unwrap();
+            if rc.is_verified() {
+                cool_hits += 1;
+            } else {
+                assert!(matches!(rc, ActReceipt::Hesitated { .. }));
+                safe_hesitations += 1;
+            }
+            let _ = day2_space
+                .invoke_act_port(
+                    CallerId(1),
+                    env.fiber,
+                    env.slot_act,
+                    Value::Text("TICK".into()),
+                )
+                .unwrap();
+        }
+        assert_eq!(cool_hits, 4);
+        assert_eq!(safe_hesitations, 8);
+        assert!(day2_space.check_pinned_promises_ok(env.fiber).is_ok());
 
         // Live In-Place Partner Polarity Flip inside `day2_space`:
         // Owner B flips `b_polarity` from 1 -> 0 live without restarting `Space`!

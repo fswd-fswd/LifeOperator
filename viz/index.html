@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LifeOperator Visual Inspector — v0.3.0-alpha.1</title>
+  <title>LifeOperator Visual Inspector — v0.3.1-alpha.1</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -244,10 +244,10 @@
     <div class="brand">
       <h1>
         LifeOperator Visual Inspector
-        <span class="badge" id="ver-badge">v0.3.0-alpha.1</span>
-        <span class="badge ok" id="inv-badge">Two-Day Exaptation + 6 Rulers + 3 Classic Suites: PASS</span>
+        <span class="badge" id="ver-badge">v0.3.1-alpha.1</span>
+        <span class="badge ok" id="inv-badge">Four-Regime Development + Transactional Promise Gate + 6 Rulers: PASS</span>
       </h1>
-      <p>Living Target Machine &amp; Governance Runtime — Parsimony Ladder · Mid-Flight Cold Snapshot · Tap Exaptation · replay / pin / follow · .lo Freeze</p>
+      <p>Living Target Machine &amp; Governance Runtime — Unified develop() · Exact Cold Snapshot · Spatial Tap &amp; Temporal EdgeToggle · In-Vocab 0-Clobber Trap · .lo Freeze</p>
     </div>
     <div>
       <label class="btn" style="display:inline-block;">
@@ -258,7 +258,7 @@
   </header>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="tab-twoday">00 · Flagship v0.3 Two-Day Exaptation &amp; Governance</button>
+    <button class="tab-btn active" data-tab="tab-twoday">00 · Flagship v0.3.1 Four-Regime Development &amp; Governance</button>
     <button class="tab-btn" data-tab="tab-flagship">01 · Encounter, Delay d &gt; W &amp; Surgical Lesion</button>
     <button class="tab-btn" data-tab="tab-tools">02 · Living Tools (Shadow → Detach)</button>
     <button class="tab-btn" data-tab="tab-promise">03 · Promise Nullspace &amp; Speciation</button>
@@ -270,31 +270,32 @@
     <section id="tab-twoday" class="tab-pane active">
       <div class="grid-2">
         <div class="card">
-          <h2>Two-Day Facilitated Variation &amp; Live `replay / pin / follow`</h2>
+          <h2>Unified `develop(...)`, Four Day-2 Regimes &amp; Transactional `Promise` Trap</h2>
           <p class="sub">
             Zero demo-specific opcodes: <code>SharedOrgan</code> is written in pure <code>.lo</code> <code>on_signal / if / set / promise</code>.
-            Toggle neighbor sharing, Day-2 tight-budget regimes, and live in-place partner polarity flip.
+            Every constructor block uses the same unified <code>develop(intent = "...")</code> with two-column physical actuation accounting.
           </p>
 
           <div class="control-row">
             <label><span>Day-1 Neighbor Co-Residency (`SharedOrgan`)</span></label>
             <select id="td-sharing">
               <option value="shared">Shared with Owner_B (Promise: b_clobber_count == 0 · BUSY / COLD / PRIMED)</option>
-              <option value="unshared">Unshared Control (No Owner_B reservation → Parsimony drops to L0 Open-Loop!)</option>
+              <option value="unshared">Unshared Control (No Owner_B reservation → drops to L0 Open-Loop!)</option>
             </select>
           </div>
 
           <div class="control-row">
-            <label><span>Day-2 Late-Arriving Program Regime (After Mid-Flight Cold JSON Snapshot Restore)</span></label>
+            <label><span>Day-2 Epistemic Regime (After Mid-Flight Cold JSON Snapshot Restore)</span></label>
             <select id="td-regime">
-              <option value="regime_b">Regime B — Exaptation via Day-1 `raw_echo_tap` (PRIMED vs COLD · Budget ≤ 10 probes)</option>
-              <option value="regime_a">Regime A — Direct Reuse of Day-1 Safe Window (`0` new probes)</option>
-              <option value="regime_c">Regime C — Orthogonal `b_thermal_grade` (Honest `CalibrationFailed` · 0% fake shortcut)</option>
+              <option value="regime_b">Regime B — L1b Spatial `TapExaptation` (PRIMED vs COLD · Unified ≤ 16 Physical Acts)</option>
+              <option value="regime_c">Regime C — L1c Temporal `EdgeToggle` Behind Day-1 Sensor (100% Cool Precision)</option>
+              <option value="regime_a">Regime A — L1a 0-Order Direct Reuse of Day-1 Safe Window (`0` New Trials)</option>
+              <option value="regime_d">Regime D — Coprime Private Entropy (Honest `CalibrationFailed` · 0% Fake Gain)</option>
             </select>
           </div>
 
           <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
-            <button class="btn warn" id="btn-live-flip">Live Polarity Flip: Toggle Owner_B `b_polarity` (1 ↔ 0)</button>
+            <button class="btn warn" id="btn-live-flip">Toggle Live Drift (Normal / In-Vocab `"ECHO_BUSY"↔"ECHO_COLD"` / Out-of-Vocab)</button>
           </div>
 
           <div class="kv-box" id="td-live-metrics"></div>
@@ -532,7 +533,7 @@
 
   <script>
     const DEFAULT_REPORT = {
-      runtime_version: "0.3.0-alpha.1",
+      runtime_version: "0.3.1-alpha.1",
       kernel_solver_backend: "Rust-Dense-Jacobi-f64+Exact-i128",
       batch_accelerator_backend: "NVIDIA-CUDA-sm_80",
       seed: 20261209,
@@ -570,26 +571,35 @@
           untroubled_zero_probes_verified: true,
           unshared_selected_parsimony_l0: true,
           unshared_l0_probes_used: 5,
-          astra_open_loop_clobbers_on_shared: 3,
+          astra_open_loop_clobbers_on_shared: 6,
+          open_loop_live_promise_faults_with_gate: 6,
           lifeop_l2_clobbers_on_shared: 0,
+          lifeop_l2_steady_promise_faults: 0,
           day1_free_window_yield: 1.0,
           mid_flight_snapshot_in_flight_msgs: 1,
           mid_flight_cold_restore_bit_exact: true,
-          day2_tight_probe_budget: 10,
+          day2_tight_probe_budget: 16,
           regime_a_direct_reuse_probes: 0,
           regime_a_direct_reuse_yield: 1.0,
           regime_b_cold_start_succeeded_within_budget: false,
           regime_b_one_bit_cache_false_commit_rate: 0.5,
-          regime_b_tap_exaptation_probes_used: 9,
+          regime_b_exploratory_trials: 9,
+          regime_b_inherited_sensor_actuations: 5,
+          regime_b_tap_exaptation_probes_used: 14,
           regime_b_tap_exaptation_primed_precision: 1.0,
           regime_b_day1_worker_unbroken_yield: 1.0,
-          regime_c_orthogonal_honest_zero_shortcut: true,
+          regime_c_spatial_only_rejected: true,
+          regime_c_temporal_edge_toggle_actuations: 31,
+          regime_c_temporal_edge_toggle_cool_precision: 1.0,
+          regime_d_uncorrelated_honest_zero_shortcut: true,
+          in_vocab_swap_pin_invalidated_zero_clobber: true,
+          in_vocab_swap_follow_healed_yield: 1.0,
           live_flip_pin_raised_assumption_invalidated: true,
           live_flip_pin_silent_wrong_commits: 0,
           live_flip_follow_recalibrated_rev2_yield: 1.0,
           replay_tape_verified: true,
           frozen_lo_static_remount_verified: true,
-          decompiled_grown_unit_lo: "// Runtime-Grown Organ Unit `J_SHARED_grown_unit`\nunit J_SHARED_grown_unit (owner = caller_13) {\n  cell J_SHARED__raw_echo_tap : Text = \"ECHO_PRIMED\"\n  cell J_SHARED__safe_window_sense_cell : Int = 1\n  cell J_SHARED__exapt_opportunistic_direct_commit_cell : Int = 1\n  observe safe_window_sense active_probe(probe = micro_ping, payload = \"PING\", echo = b_echo_bus, tap = J_SHARED__raw_echo_tap, positive = [\"ECHO_COLD\", \"ECHO_PRIMED\"], out = J_SHARED__safe_window_sense_cell)\n  observe exapt_opportunistic_direct_commit_sense tap_exapt(upstream = safe_window_sense, tap = J_SHARED__raw_echo_tap, positive = [\"ECHO_PRIMED\"], out = J_SHARED__exapt_opportunistic_direct_commit_cell)\n  act safe_shared_commit (/* rev=1 */ effect_intent = \"safe_shared_commit\", witness = b_day1_witness, expected = \"COMMITTED\") {\n    guarded_sequence(obs = safe_window_sense, pass = 1, busy = [\"ECHO_BUSY\"], prep = stage_mode, prep_arg = 1, commit = commit_work)\n  }\n  act opportunistic_direct_commit (/* rev=1 */ effect_intent = \"opportunistic_direct_commit\", witness = b_day2_witness, expected = \"DIRECT_HIT\") {\n    guarded_sequence(obs = exapt_opportunistic_direct_commit_sense, pass = 1, busy = [], commit = direct_fast_commit)\n  }\n}"
+          decompiled_grown_unit_lo: "// Runtime-Grown Hierarchical Organ Unit `J_SHARED_grown_unit`\nunit J_SHARED_grown_unit (owner = caller_13) {\n  cell J_SHARED__raw_echo_tap : Text = \"ECHO_PRIMED\"\n  cell J_SHARED__safe_window_sense_cell : Int = 1\n  cell J_SHARED__exapt_opportunistic_direct_commit_cell : Int = 1\n  cell J_SHARED__edge_thermal_grade_commit_prev_cell : Int = 1\n  cell J_SHARED__edge_thermal_grade_commit_toggle_cell : Int = 0\n  cell J_SHARED__edge_thermal_grade_commit_sense_cell : Int = 1\n  observe safe_window_sense active_probe(probe = micro_ping, payload = \"PING\", echo = b_echo_bus, tap = J_SHARED__raw_echo_tap, positive = [\"ECHO_COLD\", \"ECHO_PRIMED\"], out = J_SHARED__safe_window_sense_cell)\n  observe exapt_opportunistic_direct_commit_sense tap_exapt(upstream = safe_window_sense, tap = J_SHARED__raw_echo_tap, positive = [\"ECHO_PRIMED\"], out = J_SHARED__exapt_opportunistic_direct_commit_cell)\n  observe edge_thermal_grade_commit_sense edge_toggle(upstream = safe_window_sense, pass = 1, from = 1, to = 0, phase = 0, prev = J_SHARED__edge_thermal_grade_commit_prev_cell, toggle = J_SHARED__edge_thermal_grade_commit_toggle_cell, out = J_SHARED__edge_thermal_grade_commit_sense_cell)\n  act safe_shared_commit (/* rev=1 */ effect_intent = \"safe_shared_commit\", witness = b_day1_witness, expected = \"COMMITTED\") {\n    guarded_sequence(obs = safe_window_sense, pass = 1, busy = [\"ECHO_BUSY\"], prep = stage_mode, prep_arg = 1, commit = commit_work)\n  }\n  act opportunistic_direct_commit (/* rev=1 */ effect_intent = \"opportunistic_direct_commit\", witness = b_day2_witness, expected = \"DIRECT_HIT\") {\n    guarded_sequence(obs = exapt_opportunistic_direct_commit_sense, pass = 1, busy = [], commit = direct_fast_commit)\n  }\n  act thermal_grade_commit (/* rev=1 */ effect_intent = \"thermal_grade_commit\", witness = b_thermal_witness, expected = \"COOL_COMMITTED\") {\n    guarded_sequence(obs = edge_thermal_grade_commit_sense, pass = 1, busy = [], commit = thermal_commit)\n  }\n}"
         }
       },
       organism_01_living_tools: {
@@ -646,7 +656,7 @@
     let activeReport = DEFAULT_REPORT;
     let tokyoLinked = false;
     let jAbLesioned = false;
-    let livePolarityFlipped = false;
+    let liveDriftMode = 0; // 0 = normal, 1 = in-vocab swap, 2 = out-of-vocab polarity flip
 
     function updateTwoDaySim() {
       const sharing = document.getElementById("td-sharing").value;
@@ -657,46 +667,64 @@
       let day1Html = "";
       if (sharing === "unshared") {
         day1Html = `
-          <div class="kv-line"><span>Untroubled Guard (<code>frustration == 0</code>)</span><span class="status-consent">0 probes · 0 cells grown</span></div>
-          <div class="kv-line"><span>Parsimony Ladder Selection</span><span class="status-consent">Level 0: <code>OpenLoopCalibratedSequence</code> (${td.unshared_l0_probes_used} probes · 0 sensors · matches Astra 5-op baseline!)</span></div>
+          <div class="kv-line"><span>Untroubled Guard (<code>frustration == 0</code>)</span><span class="status-consent">0 physical actuations · 0 cells grown</span></div>
+          <div class="kv-line"><span>Unified <code>develop(...)</code> Selection</span><span class="status-consent">Level 0: <code>OpenLoopCalibratedSequence</code> (${td.unshared_l0_probes_used} physical acts · 0 sensors)</span></div>
           <div class="kv-line"><span>Why No Sense Organ Grew</span><span>No co-resident Promise violated in <code>ShadowSpace</code></span></div>
         `;
       } else {
+        const gatedFaults = td.open_loop_live_promise_faults_with_gate !== undefined ? td.open_loop_live_promise_faults_with_gate : 6;
         day1Html = `
-          <div class="kv-line"><span>Astra Open-Loop Public-Receipt Baseline</span><span class="status-fail">VIOLATED Owner_B Promise (${td.astra_open_loop_clobbers_on_shared} clobbers on reserved batches!)</span></div>
-          <div class="kv-line"><span>LifeOperator Parsimony Selection</span><span class="status-consent">Level 2: 1-bit <code>safe_window_sense</code> + intermediate <code>raw_echo_tap</code> (0 clobbers · ${(td.day1_free_window_yield*100).toFixed(1)}% free yield)</span></div>
-          <div class="kv-line"><span>Mid-Flight Cold JSON Snapshot</span><span class="status-consent">${td.mid_flight_snapshot_in_flight_msgs} delayed msg in flight → Cold Restore Bit-Exact=${td.mid_flight_cold_restore_bit_exact}</span></div>
+          <div class="kv-line"><span>Open-Loop Baseline (Unprotected vs Tx Promise Gate)</span><span class="status-fail">${td.astra_open_loop_clobbers_on_shared} clobbers unprotected · ${gatedFaults} live PromiseFaults gated</span></div>
+          <div class="kv-line"><span>LifeOperator <code>develop(...)</code> Selection</span><span class="status-consent">Level 2: <code>safe_window_sense</code> + <code>raw_echo_tap</code> (0 clobbers · 0 steady faults · ${(td.day1_free_window_yield*100).toFixed(1)}%)</span></div>
+          <div class="kv-line"><span>Mid-Flight Cold JSON Snapshot</span><span class="status-consent">${td.mid_flight_snapshot_in_flight_msgs} delayed msg in flight → Literal JSON + Ticket Continuity=${td.mid_flight_cold_restore_bit_exact}</span></div>
         `;
       }
 
       let day2Html = "";
       if (regime === "regime_a") {
         day2Html = `
-          <div class="kv-line"><span>Day-2 Regime A (Direct Reuse)</span><span class="status-consent">${td.regime_a_direct_reuse_probes} new probes · ${(td.regime_a_direct_reuse_yield*100).toFixed(1)}% immediate yield</span></div>
+          <div class="kv-line"><span>Day-2 Regime A (L1a 0-Order Reuse)</span><span class="status-consent">${td.regime_a_direct_reuse_probes} new exploratory trials · ${(td.regime_a_direct_reuse_yield*100).toFixed(1)}% immediate yield</span></div>
         `;
       } else if (regime === "regime_b") {
+        const expT = td.regime_b_exploratory_trials !== undefined ? td.regime_b_exploratory_trials : 9;
+        const inhT = td.regime_b_inherited_sensor_actuations !== undefined ? td.regime_b_inherited_sensor_actuations : 5;
         day2Html = `
-          <div class="kv-line"><span>Day-2 Cold-Start (Budget ≤ ${td.day2_tight_probe_budget} probes)</span><span class="status-fail">QuotaExceeded (Needs 15+ probes from scratch)</span></div>
+          <div class="kv-line"><span>Day-2 Cold-Start (Unified ≤ ${td.day2_tight_probe_budget} Physical Acts)</span><span class="status-fail">QuotaExceeded (Needs 24-30 physical actuations from scratch)</span></div>
           <div class="kv-line"><span>Day-2 1-Bit / Flat Log Cache Baseline</span><span class="status-fail">${(td.regime_b_one_bit_cache_false_commit_rate*100).toFixed(1)}% False Cold-Miss Rate (1-bit merged COLD &amp; PRIMED!)</span></div>
-          <div class="kv-line"><span>Day-2 LifeOperator <code>TapExaptation</code></span><span class="status-consent">${td.regime_b_tap_exaptation_probes_used} probes (≤ ${td.day2_tight_probe_budget}) · ${(td.regime_b_tap_exaptation_primed_precision*100).toFixed(1)}% PRIMED precision · Day-1 Worker ${(td.regime_b_day1_worker_unbroken_yield*100).toFixed(1)}%</span></div>
+          <div class="kv-line"><span>Day-2 L1b Spatial <code>TapExaptation</code></span><span class="status-consent">${td.regime_b_tap_exaptation_probes_used} acts (${expT} exp + ${inhT} inherited ≤ ${td.day2_tight_probe_budget}) · ${(td.regime_b_tap_exaptation_primed_precision*100).toFixed(1)}% PRIMED precision</span></div>
+        `;
+      } else if (regime === "regime_c") {
+        const cActs = td.regime_c_temporal_edge_toggle_actuations !== undefined ? td.regime_c_temporal_edge_toggle_actuations : 31;
+        const cPrec = td.regime_c_temporal_edge_toggle_cool_precision !== undefined ? td.regime_c_temporal_edge_toggle_cool_precision : 1.0;
+        day2Html = `
+          <div class="kv-line"><span>0-Memory Spatial Tap Only</span><span class="status-fail">Rejected (Instantaneous echo carries 0 bits about <code>b_thermal_grade</code>)</span></div>
+          <div class="kv-line"><span>Day-2 L1c Temporal <code>EdgeToggle</code></span><span class="status-consent">1-bit falling-edge flip-flop behind <code>safe_window_sense</code> (${cActs} acts) → ${(cPrec*100).toFixed(1)}% Cool Precision (0 hot misses!)</span></div>
         `;
       } else {
         day2Html = `
-          <div class="kv-line"><span>Day-2 Regime C (Orthogonal <code>b_thermal_grade</code>)</span><span class="status-hesitate">Honest <code>LoError::CalibrationFailed</code> (0% fake shortcut gain — echo carries 0 thermal bits)</span></div>
+          <div class="kv-line"><span>Day-2 Regime D (Coprime Private Entropy)</span><span class="status-hesitate">Honest <code>LoError::CalibrationFailed</code> (0% fake shortcut — both spatial tap &amp; 1-bit EdgeToggle refuted)</span></div>
         `;
       }
 
       let govHtml = "";
-      if (!livePolarityFlipped) {
+      if (liveDriftMode === 0) {
         govHtml = `
           <div class="kv-line"><span><code>pin(safe_shared_commit, rev=1)</code> Caller</span><span class="status-consent">VerifiedEffect@rev1 (Immutable audited circuit)</span></div>
-          <div class="kv-line"><span><code>follow("safe_shared_commit")</code> Caller</span><span class="status-consent">VerifiedEffect@rev1 · ReplayTape=${td.replay_tape_verified} · FreezeRemount=${td.frozen_lo_static_remount_verified}</span></div>
+          <div class="kv-line"><span><code>follow("safe_shared_commit")</code> Caller</span><span class="status-consent">VerifiedEffect@rev1 · Exact-Ticket ReplayTape=${td.replay_tape_verified} · FreezeRemount=${td.frozen_lo_static_remount_verified}</span></div>
+        `;
+      } else if (liveDriftMode === 1) {
+        const swapOk = td.in_vocab_swap_pin_invalidated_zero_clobber !== false;
+        const swapYield = td.in_vocab_swap_follow_healed_yield !== undefined ? td.in_vocab_swap_follow_healed_yield : 1.0;
+        govHtml = `
+          <div class="kv-line"><span>Adversarial In-Vocabulary Swap</span><span class="status-hesitate">Owner_B swapped <code>"ECHO_BUSY" ↔ "ECHO_COLD"</code> on LIVE BUSY slot!</span></div>
+          <div class="kv-line"><span>Kernel Transactional <code>Promise</code> Gate</span><span class="status-consent">Aborted &amp; rolled back FiberState BEFORE commit (<code>b_clobber_count == 0</code> · PinInvalidated=${swapOk})</span></div>
+          <div class="kv-line"><span><code>follow("safe_shared_commit")</code> Healing</span><span class="status-consent"><code>PromiseFault</code> (0 clobbers) → <code>develop(...)</code> healed rev=2 → ${(swapYield*100).toFixed(1)}% Verified!</span></div>
         `;
       } else {
         govHtml = `
-          <div class="kv-line"><span>Live In-Place Drift</span><span class="status-warn">Owner_B flipped private <code>b_polarity</code> inside running Space!</span></div>
+          <div class="kv-line"><span>Out-of-Vocabulary Polarity Flip</span><span class="status-hesitate">Owner_B flipped private <code>b_polarity</code> (1 → 0) inside running Space!</span></div>
           <div class="kv-line"><span><code>pin(safe_shared_commit, rev=1)</code> Caller</span><span class="status-hesitate">ActReceipt::AssumptionInvalidated (${td.live_flip_pin_silent_wrong_commits} silent wrong commits · rev=1 code untouched!)</span></div>
-          <div class="kv-line"><span><code>follow("safe_shared_commit")</code> Caller</span><span class="status-consent">Safe Hesitate (0 clobbers) → ShadowSpace recalibrated rev=2 → ${(td.live_flip_follow_recalibrated_rev2_yield*100).toFixed(1)}% Verified!</span></div>
+          <div class="kv-line"><span><code>follow("safe_shared_commit")</code> Caller</span><span class="status-consent">Safe Hesitate (0 clobbers) → <code>develop(...)</code> healed rev=2 → ${(td.live_flip_follow_recalibrated_rev2_yield*100).toFixed(1)}% Verified!</span></div>
         `;
       }
 
@@ -838,15 +866,7 @@ unit ConsumerC (owner = owner_c) {
         btn.textContent = "Surgical Lesion: Cut Grown Unit at J_AB";
         btn.className = "btn danger";
       }
-      document.getElementById("td-sharing").addEventListener("change", updateTwoDaySim);
-    document.getElementById("td-regime").addEventListener("change", updateTwoDaySim);
-    document.getElementById("btn-live-flip").addEventListener("click", () => {
-      livePolarityFlipped = !livePolarityFlipped;
-      updateTwoDaySim();
-    });
-
-    updateTwoDaySim();
-    updateFlagshipSim();
+      updateFlagshipSim();
     });
 
     // Tab 1: Living Tools simulator
@@ -984,7 +1004,7 @@ unit ConsumerC (owner = owner_c) {
       document.getElementById("ver-badge").textContent = `v${ver}${backend} (seed ${rep.seed})`;
       const invBadge = document.getElementById("inv-badge");
       invBadge.textContent = rep.all_invariants_passed
-        ? "Two-Day Exaptation + 6 Rulers + 3 Classic Suites: PASS"
+        ? "Four-Regime Development + Transactional Promise Gate + 6 Rulers: PASS"
         : "Falsification Check: FAILED";
       updateTwoDaySim();
 
@@ -1051,7 +1071,7 @@ unit ConsumerC (owner = owner_c) {
     document.getElementById("td-sharing").addEventListener("change", updateTwoDaySim);
     document.getElementById("td-regime").addEventListener("change", updateTwoDaySim);
     document.getElementById("btn-live-flip").addEventListener("click", () => {
-      livePolarityFlipped = !livePolarityFlipped;
+      liveDriftMode = (liveDriftMode + 1) % 3;
       updateTwoDaySim();
     });
 

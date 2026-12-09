@@ -1,6 +1,8 @@
-// Day-2 Package 05: Orthogonal Unobservable Property Consumer (`Day2ThermalProbe`)
-// Honest Negative Control (Regime C): asks about `b_thermal_grade`, an independent private
-// property never echoed on `b_echo_bus`. LifeOperator must honestly refuse bogus calibration!
+// Day-2 Package 05: Temporal Stateful Composition Consumer (`Day2ThermalProbe`)
+// Regime C (Hierarchical Temporal Composition): instantaneous `raw_echo_tap` carries 0 bits
+// about `b_thermal_grade` (`I(tap_t; Y_t) = 0`), but yesterday's `safe_window_sense` falling-edge
+// stream (`1 -> 0` into `BUSY`) carries 1 bit (`I(sense_{0..t}; Y_t) = 1`).
+// Unified `DevelopmentalConstructor` climbs to `L1c` (`EdgeToggle`) and predicts 100% of cool slots!
 
 unit Day2ThermalProbe (owner = owner_e) {
   cell e_thermal_jobs : Int = 0

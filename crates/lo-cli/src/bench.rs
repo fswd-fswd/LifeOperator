@@ -35,7 +35,9 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         && td.unshared_selected_parsimony_l0
         && td.unshared_l0_probes_used <= 5
         && td.astra_open_loop_clobbers_on_shared > 0
+        && td.open_loop_live_promise_faults_with_gate > 0
         && td.lifeop_l2_clobbers_on_shared == 0
+        && td.lifeop_l2_steady_promise_faults == 0
         && td.day1_free_window_yield == 1.0
         && td.mid_flight_snapshot_in_flight_msgs >= 1
         && td.mid_flight_cold_restore_bit_exact
@@ -43,10 +45,17 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         && td.regime_a_direct_reuse_yield == 1.0
         && !td.regime_b_cold_start_succeeded_within_budget
         && td.regime_b_one_bit_cache_false_commit_rate > 0.30
+        && td.regime_b_inherited_sensor_actuations > 0
+        && td.regime_b_exploratory_trials + td.regime_b_inherited_sensor_actuations
+            == td.regime_b_tap_exaptation_probes_used
         && td.regime_b_tap_exaptation_probes_used <= td.day2_tight_probe_budget
         && td.regime_b_tap_exaptation_primed_precision == 1.0
         && td.regime_b_day1_worker_unbroken_yield == 1.0
-        && td.regime_c_orthogonal_honest_zero_shortcut
+        && td.regime_c_spatial_only_rejected
+        && td.regime_c_temporal_edge_toggle_cool_precision == 1.0
+        && td.regime_d_uncorrelated_honest_zero_shortcut
+        && td.in_vocab_swap_pin_invalidated_zero_clobber
+        && td.in_vocab_swap_follow_healed_yield == 1.0
         && td.live_flip_pin_raised_assumption_invalidated
         && td.live_flip_pin_silent_wrong_commits == 0
         && td.live_flip_follow_recalibrated_rev2_yield == 1.0

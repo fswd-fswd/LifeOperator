@@ -108,6 +108,8 @@ impl ParsimonyConstructor {
         non_stimulus_steppers: &[PublicActPortSummary],
         out_name: &str,
         probes_before: usize,
+        exp_before: usize,
+        inh_before: usize,
     ) -> Result<Option<SynthesisReport>, LoError> {
         // Candidate open-loop sequences: `(Some((mod_id, arg)), commit)` or `(None, commit)`
         let mut candidates: Vec<Option<(ActPortId, Value)>> = Vec::new();
@@ -212,7 +214,10 @@ impl ParsimonyConstructor {
 
                 // 1-probe held-out shadow verification
                 let v_snap = cap.begin_shadow_trial();
-                budget.consume_probe()?;
+                if let Err(e) = budget.consume_probe() {
+                    cap.rollback_shadow_trial(v_snap);
+                    return Err(e);
+                }
                 let v_obs = cap.issue_probe(act_id, Value::Text("L0_VERIFY".into()))?;
                 cap.rollback_shadow_trial(v_snap);
 
@@ -227,16 +232,15 @@ impl ParsimonyConstructor {
                     let mut report = SynthesisReport {
                         constructor_name: self.name().to_string(),
                         parsimony_level: Some(0),
-                        allocated_cells: Vec::new(),
-                        published_observe_ports: Vec::new(),
+                        developmental_stage: Some("L0_open_loop".into()),
                         published_act_ports: vec![act_id],
-                        probes_issued: budget.probes_used - probes_before,
-                        causal_anchor: None,
                         notes: vec![format!(
                             "Parsimony Level 0 selected on {}: zero-sensor OpenLoopCalibratedSequence '{}' (0 state cells)",
                             view.junction_name, out_name
                         )],
+                        ..Default::default()
                     };
+                    report.record_budget_delta(budget, probes_before, exp_before, inh_before);
                     if let Some((paid, parg)) = cand_prep {
                         report
                             .notes
@@ -264,6 +268,8 @@ impl ParsimonyConstructor {
         modulators: &[PublicActPortSummary],
         out_name: &str,
         probes_before: usize,
+        exp_before: usize,
+        inh_before: usize,
     ) -> Result<Option<SynthesisReport>, LoError> {
         if !ActiveObserverConstructor::passive_status_separates_outcomes(view) {
             return Ok(None);
@@ -327,19 +333,21 @@ impl ParsimonyConstructor {
             },
         )?;
 
-        Ok(Some(SynthesisReport {
+        let mut rep = SynthesisReport {
             constructor_name: self.name().to_string(),
             parsimony_level: Some(1),
-            allocated_cells: Vec::new(),
+            developmental_stage: Some("L1_passive_status".into()),
             published_observe_ports: vec![obs_id],
             published_act_ports: vec![act_id],
-            probes_issued: budget.probes_used - probes_before,
             causal_anchor: Some(anchor),
             notes: vec![format!(
                 "Parsimony Level 1 selected: passive cell {:?} == {} guards '{}' (0 runtime probes)",
                 p_cell, pv, out_name
             )],
-        }))
+            ..Default::default()
+        };
+        rep.record_budget_delta(budget, probes_before, exp_before, inh_before);
+        Ok(Some(rep))
     }
 }
 
@@ -370,6 +378,7 @@ impl LocalConstructorUnit for ParsimonyConstructor {
 
         // 1. Trouble-Driven Guard: 0 probes and 0 mutations when untroubled!
         if self.require_frustration && view.frustration_count == 0 {
+            report.developmental_stage = Some("quiet".into());
             report.notes.push(
                 "frustration_count == 0; trouble-driven constructor remained completely silent"
                     .into(),
@@ -378,6 +387,8 @@ impl LocalConstructorUnit for ParsimonyConstructor {
         }
 
         let probes_before = budget.probes_used;
+        let exp_before = budget.exploratory_trials;
+        let inh_before = budget.inherited_sensor_actuations;
         let (commit_act, ec) = self.find_target_commit_act(view)?;
         let out_name = self
             .published_act_name
@@ -454,6 +465,8 @@ impl LocalConstructorUnit for ParsimonyConstructor {
             &stepper_candidates,
             &out_name,
             probes_before,
+            exp_before,
+            inh_before,
         )? {
             return Ok(l0_rep);
         }
@@ -468,6 +481,8 @@ impl LocalConstructorUnit for ParsimonyConstructor {
             &modulators,
             &out_name,
             probes_before,
+            exp_before,
+            inh_before,
         )? {
             return Ok(l1_rep);
         }
@@ -856,9 +871,10 @@ impl LocalConstructorUnit for ParsimonyConstructor {
             let act_id = cap.publish_act_port(self.name(), &out_name, Some(ec.clone()), act_ir)?;
 
             report.parsimony_level = Some(2);
+            report.developmental_stage = Some("L2_active_probe".into());
             report.published_observe_ports.push(obs_id);
             report.published_act_ports.push(act_id);
-            report.probes_issued = budget.probes_used - probes_before;
+            report.record_budget_delta(budget, probes_before, exp_before, inh_before);
             report.causal_anchor = Some(anchor);
             report.notes.push(format!(
                 "Parsimony Level 2 selected: grew 1-bit 'safe_window_sense' (merging {} safe echo states) + intermediate 'raw_echo_tap' + '{}'",
