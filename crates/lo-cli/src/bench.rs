@@ -10,7 +10,10 @@ use crate::organisms::{
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FalsificationBenchmarkReport {
     pub runtime_version: String,
-    pub accelerator_backend: String,
+    /// Matrix solver used for small-dimension kernel SVD and exact `i128` lattice steps.
+    pub kernel_solver_backend: String,
+    /// Hardware batch accelerator available via `lo-cuda` (`CPU-Reference` or `NVIDIA-CUDA-sm_80`).
+    pub batch_accelerator_backend: String,
     pub seed: u64,
     pub organism_01_living_tools: LivingToolsSummary,
     pub organism_02_promise_growth: PromiseGrowthSummary,
@@ -29,6 +32,7 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         && !org1.sealed_secret_leaked
         && org1.unseen_office_hesitated_safely
         && org1.corrupt_live_writes == 0
+        && org1.naive_corrupt_live_writes > 0
         && org1.post_side_branch_link_acc == 1.0
         && org1.detached_third_party_acc > org1.naive_no_counterfactual_acc;
 
@@ -53,7 +57,8 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
 
     Ok(FalsificationBenchmarkReport {
         runtime_version: env!("CARGO_PKG_VERSION").to_string(),
-        accelerator_backend: backend.label().to_string(),
+        kernel_solver_backend: "Rust-Dense-Jacobi-f64+Exact-i128".to_string(),
+        batch_accelerator_backend: backend.label().to_string(),
         seed,
         organism_01_living_tools: org1,
         organism_02_promise_growth: org2,

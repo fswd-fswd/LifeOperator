@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use lo_core::{
     CallerId, CellId, Charter, FiberId, LoError, MeterLedger, OpId, PortId, PromiseId,
@@ -56,6 +56,8 @@ pub struct PromiseEntry {
     /// Graph evaluating residual vector `r(X)` which must equal `target_values` within `tolerance`.
     pub residual_graph: OpGraph,
     pub target_values: Vec<f64>,
+    /// Optional bit-exact `i128` targets preserving integer commitments above `2^53`.
+    pub exact_int_targets: Option<Vec<i128>>,
     pub tolerance: f64,
     pub pinned: bool,
 }
@@ -200,6 +202,7 @@ impl<'a> IrEnv for FiberIrView<'a> {
 pub struct Space {
     pub name: String,
     pub charter: Charter,
+    pub caller_charters: BTreeMap<CallerId, Charter>,
     pub cells: BTreeMap<CellId, CellSpec>,
     pub operators: BTreeMap<OpId, OperatorEntry>,
     pub promises: BTreeMap<PromiseId, PromiseEntry>,
@@ -209,6 +212,10 @@ pub struct Space {
     pub governance: GovernanceGate,
     pub meter: MeterLedger,
     pub event_log: Vec<TraceEvent>,
+    /// Operators crystallized by an active `TutorSession` that has NOT yet been physically
+    /// detached (`TutorSession::detach`). Invoking a tethered operator continues charging
+    /// `meter.tutor_calls` until ownership of the Tutor is dropped.
+    pub tethered_tutor_ops: BTreeSet<OpId>,
     pub is_shadow: bool,
     next_cell_id: u32,
     next_op_id: u32,
@@ -220,9 +227,12 @@ pub struct Space {
 impl Space {
     pub fn new(name: impl Into<String>, charter: Charter) -> Self {
         let thresh = charter.hesitation_tension_threshold;
+        let mut caller_charters = BTreeMap::new();
+        caller_charters.insert(charter.owner, charter.clone());
         Self {
             name: name.into(),
             charter,
+            caller_charters,
             cells: BTreeMap::new(),
             operators: BTreeMap::new(),
             promises: BTreeMap::new(),
@@ -232,6 +242,7 @@ impl Space {
             governance: GovernanceGate::new(0.15, thresh.max(0.55)),
             meter: MeterLedger::default(),
             event_log: Vec::new(),
+            tethered_tutor_ops: BTreeSet::new(),
             is_shadow: false,
             next_cell_id: 0,
             next_op_id: 0,
@@ -281,7 +292,47 @@ impl Space {
         self.devices.insert(device.name().to_string(), device);
     }
 
+    /// Delegates a monotonically attenuated capability `Charter` from `granter` to `delegate`,
+    /// automatically sealing all `Sealed` cells in this `Space`.
+    pub fn grant_caller_charter(
+        &mut self,
+        granter: CallerId,
+        delegate: CallerId,
+        granted_rights: Rights,
+        extra_sealed: &[CellId],
+    ) -> Result<Charter, LoError> {
+        let base = self
+            .caller_charters
+            .get(&granter)
+            .ok_or(LoError::PermissionDenied {
+                caller: granter,
+                required: granted_rights,
+                held: Rights::NONE,
+            })?
+            .clone();
+        if !base.rights.contains(granted_rights) {
+            return Err(LoError::PermissionDenied {
+                caller: granter,
+                required: granted_rights,
+                held: base.rights,
+            });
+        }
+        let mut all_sealed: Vec<CellId> = self
+            .cells
+            .values()
+            .filter(|c| c.sealed)
+            .map(|c| c.id)
+            .collect();
+        all_sealed.extend_from_slice(extra_sealed);
+        let attenuated = base.attenuate(delegate, granted_rights, &all_sealed);
+        self.caller_charters.insert(delegate, attenuated.clone());
+        Ok(attenuated)
+    }
+
     pub fn open_fiber(&mut self, caller: CallerId, charter: Charter) -> FiberId {
+        self.caller_charters
+            .entry(caller)
+            .or_insert_with(|| charter.clone());
         let id = FiberId(self.next_fiber_id);
         self.next_fiber_id += 1;
         let mut traces = BTreeMap::new();
@@ -329,6 +380,7 @@ impl Space {
             .collect();
         f.owner = to_caller;
         f.charter = f.charter.attenuate(to_caller, granted_rights, &sealed);
+        self.caller_charters.insert(to_caller, f.charter.clone());
         self.meter.bytes_hops += (f.traces.len() as u64) * 16;
         Ok(fiber)
     }
@@ -481,6 +533,36 @@ impl Space {
                 name: name.into(),
                 residual_graph,
                 target_values,
+                exact_int_targets: None,
+                tolerance,
+                pinned: true,
+            },
+        );
+        Ok(id)
+    }
+
+    /// Commits a bit-exact integer `Promise` whose target invariants are checked in `i128`
+    /// without IEEE-754 `f64` rounding (preserving exact integers arbitrarily above `2^53`).
+    pub fn commit_exact_int_promise(
+        &mut self,
+        owner: CallerId,
+        name: impl Into<String>,
+        residual_graph: OpGraph,
+        exact_targets: Vec<i128>,
+        tolerance: f64,
+    ) -> Result<PromiseId, LoError> {
+        let id = PromiseId(self.next_promise_id);
+        self.next_promise_id += 1;
+        let target_values = exact_targets.iter().map(|&v| v as f64).collect();
+        self.promises.insert(
+            id,
+            PromiseEntry {
+                id,
+                owner,
+                name: name.into(),
+                residual_graph,
+                target_values,
+                exact_int_targets: Some(exact_targets),
                 tolerance,
                 pinned: true,
             },
@@ -556,6 +638,9 @@ impl Space {
         }
 
         let (outs, prov, ops_count) = eval_outcome.0.unwrap();
+        if self.tethered_tutor_ops.contains(&op_id) {
+            self.meter.tutor_calls += 1;
+        }
         self.meter.steady_eval_ops += ops_count;
         self.meter.completed_requests += 1;
         if let Some(entry_mut) = self.operators.get_mut(&op_id) {
@@ -638,6 +723,44 @@ impl Space {
         Ok(out)
     }
 
+    /// Evaluates an arbitrary `OpGraph` value and exact dual-number Jacobian `J(x)` inside
+    /// `fiber`'s capability-attenuated live environment (`FiberIrView`), ensuring non-steered
+    /// context cells (such as calibration multipliers or flags) take their true live values.
+    pub fn evaluate_graph_jacobian(
+        &self,
+        fiber: FiberId,
+        graph: &OpGraph,
+        coords: &[CoordRef],
+        x: &[f64],
+    ) -> Result<(Vec<f64>, DenseMat), LoError> {
+        let f = self
+            .fibers
+            .get(&fiber)
+            .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+        let view = FiberIrView {
+            fiber: f,
+            cells: &self.cells,
+        };
+        Ok(graph.eval_jacobian(coords, x, &view))
+    }
+
+    fn extract_exact_int_vector(&self, fiber: FiberId, coords: &[CoordRef]) -> Option<Vec<i64>> {
+        let f = self.fibers.get(&fiber)?;
+        let mut out = Vec::with_capacity(coords.len());
+        for c in coords {
+            let val = f
+                .traces
+                .get(&c.cell)
+                .and_then(|t| t.lag(c.lag))
+                .map(|s| &s.value)?;
+            match val {
+                Value::ExactInt(v) => out.push(*v),
+                _ => return None,
+            }
+        }
+        Some(out)
+    }
+
     /// Evaluates stacked promise residuals `P(x) - p*` and combined Jacobian `J_P(x)`
     /// across all pinned promises in this `Space`.
     #[allow(clippy::type_complexity)]
@@ -706,13 +829,12 @@ impl Space {
         Ok(proj)
     }
 
-    /// Steers an `EmergentPort` by `delta`, projecting onto the joint commitment nullspace
-    /// `bigcap_k ker(J_{P_k})` and applying Gauss-Newton retraction so ALL pinned promises
-    /// remain satisfied. If a newly added promise by another caller blocks movement along
-    /// this port, cleanly reports `SteerOutcome::ConflictWithPromise` instead of corrupting promises!
+    /// Steers an `EmergentPort` by `delta`, enforcing caller capability `Charter` rights,
+    /// preserving bit-exact `i64/i128` arithmetic above `2^53` on integer-lattice ports, and
+    /// applying Gauss-Newton retraction on continuous manifolds so ALL pinned promises hold.
     pub fn steer_emergent_port(
         &mut self,
-        _caller: CallerId,
+        caller: CallerId,
         fiber: FiberId,
         port_id: PortId,
         delta: f64,
@@ -722,25 +844,184 @@ impl Space {
             .get(&port_id)
             .ok_or_else(|| LoError::NotFound(format!("{port_id}")))?
             .clone();
-        let x_orig = self.extract_coord_vector(fiber, &port.coords)?;
-        let mut x_cand = x_orig.clone();
 
-        // Integer-lattice exact step if applicable AND delta is an exact integer
-        let used_exact_int_lattice =
-            if let (Some(int_step), true) = (&port.integer_lattice_step, delta.fract() == 0.0) {
-                for (xi, step_i) in x_cand.iter_mut().zip(int_step.iter()) {
-                    *xi += delta * (*step_i as f64);
-                }
-                true
+        // 1. Capability & Charter authorization check
+        {
+            let f = self
+                .fibers
+                .get(&fiber)
+                .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+            let caller_charter = if caller == f.owner {
+                &f.charter
+            } else if let Some(cc) = self.caller_charters.get(&caller) {
+                cc
             } else {
-                for (xi, vi) in x_cand.iter_mut().zip(port.unit_direction.iter()) {
-                    *xi += delta * *vi;
-                }
-                false
+                return Err(LoError::PermissionDenied {
+                    caller,
+                    required: Rights::WISH,
+                    held: Rights::NONE,
+                });
             };
 
-        // Nonlinear Gauss-Newton retraction onto all active pinned promises
-        if !used_exact_int_lattice {
+            let caller_can_steer = caller_charter.rights.contains(Rights::WISH)
+                || caller_charter.rights.contains(Rights::INJECT);
+            let fiber_can_steer = f.charter.rights.contains(Rights::WISH)
+                || f.charter.rights.contains(Rights::INJECT);
+            if !caller_can_steer || !fiber_can_steer {
+                return Err(LoError::PermissionDenied {
+                    caller,
+                    required: Rights::WISH,
+                    held: caller_charter.rights,
+                });
+            }
+            for c in &port.coords {
+                let spec = self
+                    .cells
+                    .get(&c.cell)
+                    .ok_or_else(|| LoError::NotFound(format!("{}", c.cell)))?;
+                if (spec.sealed && caller != self.charter.owner)
+                    || !caller_charter.facet.can_observe_cell(c.cell)
+                    || !f.charter.facet.can_observe_cell(c.cell)
+                {
+                    return Err(LoError::SealedCellAccess {
+                        caller,
+                        cell: c.cell,
+                    });
+                }
+            }
+        }
+
+        // 2. Bit-exact `i64 / i128` lattice path (zero `f64` conversion even above `2^53`)
+        if delta.is_finite() && delta.fract() == 0.0 && delta.abs() <= 9_007_199_254_740_992.0 {
+            if let (Some(orig_ints), Some(int_step)) = (
+                self.extract_exact_int_vector(fiber, &port.coords),
+                &port.integer_lattice_step,
+            ) {
+                let step_k = delta as i128;
+                let mut cand_i128 = Vec::with_capacity(orig_ints.len());
+                let mut cand_i64 = Vec::with_capacity(orig_ints.len());
+                let mut overflow = false;
+                for (&orig_v, &si) in orig_ints.iter().zip(int_step.iter()) {
+                    if let Some(nv) =
+                        (orig_v as i128).checked_add(step_k.saturating_mul(si as i128))
+                    {
+                        if let Ok(nv64) = i64::try_from(nv) {
+                            cand_i128.push(nv);
+                            cand_i64.push(nv64);
+                            continue;
+                        }
+                    }
+                    overflow = true;
+                    break;
+                }
+
+                if !overflow {
+                    let x_cand_f64: Vec<f64> = cand_i64.iter().map(|&v| v as f64).collect();
+                    let mut max_residual = 0.0_f64;
+                    {
+                        let f = self.fibers.get(&fiber).unwrap();
+                        let view = FiberIrView {
+                            fiber: f,
+                            cells: &self.cells,
+                        };
+                        for p in self.promises.values().filter(|p| p.pinned) {
+                            let err = if let Some(vals_128) =
+                                p.residual_graph
+                                    .eval_exact_i128(&port.coords, &cand_i128, &view)
+                            {
+                                let mut p_max = 0.0_f64;
+                                for (r, &v128) in vals_128.iter().enumerate() {
+                                    let t_opt = if let Some(exact_ts) = &p.exact_int_targets {
+                                        exact_ts.get(r).copied()
+                                    } else {
+                                        p.target_values.get(r).and_then(|&tf| {
+                                            if tf.is_finite()
+                                                && tf.fract() == 0.0
+                                                && tf.abs() <= 9_007_199_254_740_992.0
+                                            {
+                                                Some(tf as i128)
+                                            } else {
+                                                None
+                                            }
+                                        })
+                                    };
+                                    if let Some(t128) = t_opt {
+                                        p_max = p_max.max((v128 - t128).unsigned_abs() as f64);
+                                    } else {
+                                        let (vf, _) = p.residual_graph.eval_jacobian(
+                                            &port.coords,
+                                            &x_cand_f64,
+                                            &view,
+                                        );
+                                        let tf = p.target_values.get(r).copied().unwrap_or(0.0);
+                                        p_max = p_max.max((vf[r] - tf).abs());
+                                    }
+                                }
+                                p_max
+                            } else {
+                                let (vf, _) = p.residual_graph.eval_jacobian(
+                                    &port.coords,
+                                    &x_cand_f64,
+                                    &view,
+                                );
+                                vf.iter()
+                                    .enumerate()
+                                    .map(|(r, &v)| {
+                                        (v - p.target_values.get(r).copied().unwrap_or(0.0)).abs()
+                                    })
+                                    .fold(0.0_f64, f64::max)
+                            };
+
+                            max_residual = max_residual.max(err);
+                            if err > p.tolerance {
+                                return Ok(SteerOutcome::ConflictWithPromise {
+                                    violated_promise: p.id,
+                                    owner: p.owner,
+                                    residual: err,
+                                });
+                            }
+                        }
+                    }
+
+                    if step_k != 0 && cand_i64 == orig_ints {
+                        if let Some(blocking) = self
+                            .promises
+                            .values()
+                            .rev()
+                            .find(|p| p.pinned && !port.promises_preserved.contains(&p.id))
+                        {
+                            return Ok(SteerOutcome::ConflictWithPromise {
+                                violated_promise: blocking.id,
+                                owner: blocking.owner,
+                                residual: delta.abs(),
+                            });
+                        }
+                    }
+
+                    self.write_back_exact_ints(fiber, &port.coords, &cand_i64)?;
+                    self.meter.adaptation_ops += (port.coords.len() as u64) * 4;
+                    self.event_log.push(TraceEvent::EmergentPortSteered {
+                        fiber,
+                        port: port_id,
+                        delta,
+                        max_promise_residual: max_residual,
+                    });
+                    return Ok(SteerOutcome::Applied {
+                        new_coords: x_cand_f64,
+                        max_promise_residual: max_residual,
+                    });
+                }
+            }
+        }
+
+        // 3. Continuous manifold path with Gauss-Newton retraction
+        let x_orig = self.extract_coord_vector(fiber, &port.coords)?;
+        let mut x_cand = x_orig.clone();
+        for (xi, vi) in x_cand.iter_mut().zip(port.unit_direction.iter()) {
+            *xi += delta * *vi;
+        }
+
+        if delta != 0.0 {
             for _iter in 0..8 {
                 let (_, res, jp) =
                     self.evaluate_promises_and_jacobian(fiber, &port.coords, &x_cand)?;
@@ -771,8 +1052,6 @@ impl Space {
             }
         }
 
-        // Also check if retraction collapsed our requested move back to zero because another
-        // caller subsequently pinned the last free degree of freedom!
         let moved_norm: f64 = x_cand
             .iter()
             .zip(x_orig.iter())
@@ -794,8 +1073,9 @@ impl Space {
             }
         }
 
-        // Commit updated coordinates back into `fiber` traces (preserving ExactInt where exact!)
-        self.write_back_coords(fiber, &port.coords, &x_cand, used_exact_int_lattice)?;
+        if delta != 0.0 {
+            self.write_back_coords(fiber, &port.coords, &x_cand, false)?;
+        }
         self.meter.adaptation_ops += (port.coords.len() as u64) * 4;
         self.event_log.push(TraceEvent::EmergentPortSteered {
             fiber,
@@ -808,6 +1088,26 @@ impl Space {
             new_coords: x_cand,
             max_promise_residual: max_residual,
         })
+    }
+
+    fn write_back_exact_ints(
+        &mut self,
+        fiber: FiberId,
+        coords: &[CoordRef],
+        values: &[i64],
+    ) -> Result<(), LoError> {
+        let f = self
+            .fibers
+            .get_mut(&fiber)
+            .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+        for (c, &new_i) in coords.iter().zip(values.iter()) {
+            if let Some(trace) = f.traces.get_mut(&c.cell) {
+                if let Some(sample) = trace.samples.get_mut(c.lag) {
+                    sample.value = Value::ExactInt(new_i);
+                }
+            }
+        }
+        Ok(())
     }
 
     fn write_back_coords(
@@ -873,6 +1173,8 @@ impl Space {
             format!("{}_fork_{}", self.name, caller.0),
             f.charter.clone(),
         );
+        child.caller_charters = self.caller_charters.clone();
+        child.caller_charters.insert(caller, f.charter.clone());
         child.cells = self.cells.clone();
         child.operators = self.operators.clone();
         child.promises = self.promises.clone();

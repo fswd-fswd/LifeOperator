@@ -41,6 +41,7 @@ name = "lo-evolve"
 version = "0.1.0-alpha.1"
 dependencies = [
  "lo-core",
+ "lo-cuda",
  "lo-ir",
  "lo-kernel",
  "serde",

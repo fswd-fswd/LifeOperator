@@ -1,4 +1,5 @@
 pub mod bench;
+pub mod blueprint;
 pub mod organisms;
 
 use std::env;
@@ -118,8 +119,9 @@ fn main() {
                     "\n[Organism 01: Living Tools — Shadow Crystallization & Tutor Detachment]"
                 );
                 println!(
-                    "  Naive No-Counterfactual Acc : {:>6.1}% (trapped by spurious ink_color)",
-                    s1.naive_no_counterfactual_acc * 100.0
+                    "  Naive No-Counterfactual Acc : {:>6.1}% (Naive corrupt live writes = {})",
+                    s1.naive_no_counterfactual_acc * 100.0,
+                    s1.naive_corrupt_live_writes
                 );
                 println!(
                     "  Detached 3rd-Party Acc      : {:>6.1}% (Tutor calls after detach = {})",
@@ -127,14 +129,14 @@ fn main() {
                     s1.tutor_calls_after_detachment
                 );
                 println!(
-                    "  Sealed Key Leaked           : {} | Unseen 'Tokyo' Hesitated Safely: {} (Corrupt writes = {})",
+                    "  Sealed Key Leaked           : {} | Unseen 'Tokyo' Hesitated Safely: {} (Measured corrupt writes = {})",
                     s1.sealed_secret_leaked, s1.unseen_office_hesitated_safely, s1.corrupt_live_writes
                 );
                 println!(
-                    "  Post Side-Branch Link Acc   : {:>6.1}% | Steady Cost: {:.1} ops/req (Break-even n* = {:.1} reqs)",
+                    "  Post Side-Branch Link Acc   : {:>6.1}% | Steady Cost: {:.1} ops/req (Model Est. n* = {:.1} reqs)",
                     s1.post_side_branch_link_acc * 100.0,
                     s1.steady_ops_per_request,
-                    s1.break_even_requests_vs_llm_tutor
+                    s1.break_even_requests_model_estimate
                 );
             }
 
@@ -249,6 +251,33 @@ fn main() {
                 std::process::exit(1);
             }
         }
+        "run" => {
+            let Some(path_str) = args.get(2) else {
+                eprintln!("Usage: lifeop run <path/to/blueprint.lo>");
+                std::process::exit(2);
+            };
+            print_banner();
+            let path = PathBuf::from(path_str);
+            match blueprint::execute_blueprint_file(&path) {
+                Ok(rep) => {
+                    println!(
+                        "[Blueprint Executed] space=`{}` | cells={} | promises={} | operators={} | ports={:?} | steers={} | assertions_passed={}",
+                        rep.space_name,
+                        rep.cells_registered,
+                        rep.promises_committed,
+                        rep.operators_mounted,
+                        rep.emergent_ports_born,
+                        rep.steer_actions_applied,
+                        rep.assertions_passed
+                    );
+                    println!("{}", serde_json::to_string_pretty(&rep).unwrap());
+                }
+                Err(err) => {
+                    eprintln!("Blueprint error in `{}`: {err}", path.display());
+                    std::process::exit(1);
+                }
+            }
+        }
         "serve" => {
             let port: u16 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(8765);
             let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -259,7 +288,7 @@ fn main() {
             run_http_visualizer_server(port, &cwd).expect("HTTP visualizer server error");
         }
         other => {
-            eprintln!("Unknown command `{other}`. Available: `demo`, `bench`, `serve`.");
+            eprintln!("Unknown command `{other}`. Available: `run`, `demo`, `bench`, `serve`.");
             std::process::exit(2);
         }
     }

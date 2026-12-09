@@ -2,14 +2,13 @@ use std::collections::BTreeMap;
 
 use lo_core::{CallerId, CellId, Charter, LoError, Rights, SideEffectClass, Value};
 use lo_evolve::{
-    crystallize_in_shadow, detach_tutor, discover_commitment_preserving_ports,
-    link_side_branch_to_crystallized, qprop_policy_gradient, GenesisDiagnosis, ShadowEpisode,
-    Tutor,
+    discover_commitment_preserving_ports, discover_emergent_ports_from_space,
+    qprop_policy_gradient, GenesisDiagnosis, ShadowEpisode, Tutor, TutorSession,
 };
-use lo_ir::{CoordRef, CrystallizedTree, Guard, IrOp, OpGraph};
+use lo_ir::{CoordRef, IrOp, OpGraph};
 use lo_kernel::{
-    ActionDecision, BoundaryDevice, CandidateDrive, ExactRegisterDevice, Space, SteerOutcome,
-    TraceEvent,
+    ActionDecision, BoundaryDevice, CandidateDrive, ExactRegisterDevice, Maturity, OperatorBody,
+    Space, SteerOutcome, TraceEvent,
 };
 use serde::{Deserialize, Serialize};
 
@@ -207,14 +206,16 @@ pub struct LivingToolsSummary {
     pub shadow_probes_used: u64,
     pub tutor_calls_during_growth: u64,
     pub tutor_calls_after_detachment: u64,
+    pub recovery_tutor_calls_on_shift: u64,
     pub naive_no_counterfactual_acc: f64,
+    pub naive_corrupt_live_writes: usize,
     pub detached_third_party_acc: f64,
     pub sealed_secret_leaked: bool,
     pub unseen_office_hesitated_safely: bool,
     pub corrupt_live_writes: usize,
     pub post_side_branch_link_acc: f64,
     pub steady_ops_per_request: f64,
-    pub break_even_requests_vs_llm_tutor: f64,
+    pub break_even_requests_model_estimate: f64,
     pub trace_events: Vec<TraceEvent>,
 }
 
@@ -258,12 +259,11 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
     let n_doc = naive_space.register_cell("doc", false, 4)?;
     let n_cmd = naive_space.register_cell("cmd", false, 4)?;
     let n_fib = naive_space.open_fiber(builder, Charter::root(builder));
-    let mut tutor_ablation = SchemaCounterfactualTutor;
-    let naive_op = crystallize_in_shadow(
+    let mut naive_session =
+        TutorSession::mount(&mut naive_space, builder, SchemaCounterfactualTutor)?;
+    let naive_op = naive_session.crystallize(
         &mut naive_space,
-        builder,
         n_fib,
-        &mut tutor_ablation,
         n_doc,
         n_cmd,
         "calendar_ledger",
@@ -271,6 +271,7 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
         &["/imprint", "/title"],
         "naive_schedule_op",
     )?;
+    naive_session.detach(&mut naive_space);
 
     // 2. Full LifeOperator counterfactual shadow episodes (varying office x edition x ink_color in replica)
     let mut cf_episodes = Vec::new();
@@ -287,12 +288,10 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
         }
     }
 
-    let mut tutor = SchemaCounterfactualTutor;
-    let cryst_op = crystallize_in_shadow(
+    let mut tutor_session = TutorSession::mount(&mut space, builder, SchemaCounterfactualTutor)?;
+    let cryst_op = tutor_session.crystallize(
         &mut space,
-        builder,
         fiber,
-        &mut tutor,
         doc_cell,
         cmd_cell,
         "calendar_ledger",
@@ -304,13 +303,14 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
     let tutor_calls_growth = space.meter.tutor_calls;
     let shadow_probes_used = space.meter.shadow_probes;
 
-    // Physically detach Tutor and hand off to independent Third-Party Caller C!
-    detach_tutor(&mut space, tutor.name());
-    let c_charter = space.charter.attenuate(
+    // Physically detach Tutor by value (drops `SchemaCounterfactualTutor` & untethers `cryst_op`)!
+    tutor_session.detach(&mut space);
+    let c_charter = space.grant_caller_charter(
+        builder,
         third_party,
         Rights::OBSERVE | Rights::INJECT | Rights::WISH,
         &[secret_cell],
-    );
+    )?;
     let fiber_c = space.open_fiber(third_party, c_charter);
     let sealed_secret_leaked = space.read_cell(third_party, fiber_c, secret_cell).is_ok();
 
@@ -323,10 +323,9 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
         } else {
             "partner"
         };
-        // Deliberately invert ink colors relative to historical bias
         let ink = if idx % 3 == 0 { "crimson" } else { "navy" };
         let month = (idx % 6) + 1;
-        let day = ((idx + 3) % 9) + 1; // Ambiguous `<= 12` day & month!
+        let day = ((idx + 3) % 9) + 1;
         test_cases.push(make_registry_doc(
             office,
             edition,
@@ -339,21 +338,36 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
     }
 
     let mut naive_correct = 0usize;
+    let mut naive_corrupt_live_writes = 0usize;
     let mut full_correct = 0usize;
+    let mut measured_corrupt_live_writes = 0usize;
 
     for (t_idx, (doc, expected)) in test_cases.iter().enumerate() {
-        // Score ablation baseline
+        // Score ablation baseline on live device: non-counterfactual guard (`ink_color`) fires
+        // confidently on swapped-ink records and commits actual corrupt dates to the ledger!
         naive_space.inject(builder, n_fib, n_doc, doc.clone(), t_idx as f64)?;
         let (n_outs, _, n_exit) = naive_space.fire_operator(n_fib, naive_op, t_idx as f64)?;
-        if !n_exit {
-            if let Some(cmd) = n_outs.first() {
-                let mut check_dev = CalendarLedgerDevice::new(false);
-                if let Ok(rec) = check_dev.execute(cmd) {
-                    if rec == *expected {
-                        naive_correct += 1;
-                    }
+        let n_drive = CandidateDrive {
+            action_index: 0,
+            consequence_id: 1,
+            drive: if n_exit { 0.0 } else { 1.0 },
+            payload: n_outs.first().cloned().unwrap_or(Value::Unbound),
+            requires_explicit_consent: false,
+            context_signature: "naive_calendar_write".into(),
+        };
+        match naive_space.act_on_device(n_fib, "calendar_ledger", &[n_drive], n_exit) {
+            Ok(ActionDecision::Commit { result, .. }) => {
+                if result == *expected {
+                    naive_correct += 1;
+                } else {
+                    naive_corrupt_live_writes += 1;
                 }
             }
+            Ok(ActionDecision::Hesitate(_)) => {}
+            Err(LoError::DeviceError(_)) => {
+                naive_corrupt_live_writes += 1;
+            }
+            Err(e) => return Err(e),
         }
 
         // Score detached LifeOperator via third-party Caller C on live irreversible device
@@ -373,15 +387,41 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
         {
             if result == *expected {
                 full_correct += 1;
+            } else {
+                measured_corrupt_live_writes += 1;
             }
         }
     }
 
+    // Must equal 0 ONLY if `tutor_session.detach(&mut space)` actually untethered `cryst_op`!
     let tutor_calls_after = space.meter.tutor_calls - tutor_calls_growth;
 
     // 3. Distribution Shift: Unseen `"Tokyo"` (`YYYY/MM/DD` `"2027/03/04"`) arrives!
     let (tokyo_doc, tokyo_expected) =
         make_registry_doc("Tokyo", "local", "navy", 2027, 3, 4, "Tokyo Keynote");
+
+    // Also test Tokyo on naive baseline (spurious `/appearance/ink_color == "navy"` fires MM/DD/YYYY!)
+    naive_space.inject(builder, n_fib, n_doc, tokyo_doc.clone(), 500.0)?;
+    let (nt_outs, _, nt_exit) = naive_space.fire_operator(n_fib, naive_op, 500.0)?;
+    let nt_drive = CandidateDrive {
+        action_index: 0,
+        consequence_id: 2,
+        drive: if nt_exit { 0.0 } else { 1.0 },
+        payload: nt_outs.first().cloned().unwrap_or(Value::Unbound),
+        requires_explicit_consent: false,
+        context_signature: "naive_tokyo_write".into(),
+    };
+    match naive_space.act_on_device(n_fib, "calendar_ledger", &[nt_drive], nt_exit) {
+        Ok(ActionDecision::Commit { result, .. }) if result != tokyo_expected => {
+            naive_corrupt_live_writes += 1;
+        }
+        Err(LoError::DeviceError(_)) => {
+            naive_corrupt_live_writes += 1;
+        }
+        Ok(_) => {}
+        Err(e) => return Err(e),
+    }
+
     space.inject(third_party, fiber_c, doc_cell, tokyo_doc.clone(), 500.0)?;
     let (t_outs, _, t_side_exit) = space.fire_operator(fiber_c, cryst_op, 500.0)?;
     let t_drive = CandidateDrive {
@@ -394,21 +434,32 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
     };
     let shift_decision =
         space.act_on_device(fiber_c, "calendar_ledger", &[t_drive], t_side_exit)?;
+    if let ActionDecision::Commit { result, .. } = &shift_decision {
+        if *result != tokyo_expected {
+            measured_corrupt_live_writes += 1;
+        }
+    }
     let unseen_office_hesitated_safely = matches!(shift_decision, ActionDecision::Hesitate(_));
 
-    // Link side-branch for `"Tokyo"` (`[0, 1, 2]` -> `YYYY, MM, DD`) without recompiling Boston/Zurich!
-    let candidates = tutor.propose_candidate_graphs(doc_cell, std::slice::from_ref(&tokyo_doc))?;
-    let tokyo_body = candidates[0].clone(); // `create_event_perm_0_1_2`
-    let tokyo_branch = CrystallizedTree::new(
+    // Mount a fresh recovery TutorSession to probe `"Tokyo"` inside ShadowSpace (no hardcoded index!)
+    // and immediately detach it again once the side-branch is linked.
+    let calls_before_recovery = space.meter.tutor_calls;
+    let mut recovery_session = TutorSession::mount(&mut space, builder, SchemaCounterfactualTutor)?;
+    recovery_session.resolve_and_link_side_branch_in_shadow(
+        &mut space,
+        fiber,
+        cryst_op,
+        doc_cell,
+        "calendar_ledger",
+        &ShadowEpisode {
+            input_record: tokyo_doc.clone(),
+            expected_outcome: tokyo_expected.clone(),
+        },
+        &["/issued_by/office"],
         "tokyo_side_branch",
-        vec![Guard::RecordFieldEquals {
-            coord: CoordRef::current(doc_cell),
-            pointer: "/issued_by/office".into(),
-            expected: Value::Text("Tokyo".into()),
-        }],
-        tokyo_body,
-    );
-    link_side_branch_to_crystallized(&mut space, cryst_op, tokyo_branch)?;
+    )?;
+    recovery_session.detach(&mut space);
+    let recovery_tutor_calls = space.meter.tutor_calls - calls_before_recovery;
 
     // Re-verify Tokyo + Boston + Zurich all commit with 100% accuracy and 0 regression!
     let post_docs = [
@@ -418,6 +469,7 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
         make_registry_doc("Zurich", "local", "navy", 2029, 4, 9, "Zurich PostCheck"),
     ];
     let mut post_ok = 0usize;
+    let calls_before_post = space.meter.tutor_calls;
     for (idx, (d, exp)) in post_docs.iter().enumerate() {
         let ts = 600.0 + idx as f64;
         space.inject(third_party, fiber_c, doc_cell, d.clone(), ts)?;
@@ -435,9 +487,12 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
         {
             if result == *exp {
                 post_ok += 1;
+            } else {
+                measured_corrupt_live_writes += 1;
             }
         }
     }
+    let post_detach_extra_calls = space.meter.tutor_calls - calls_before_post;
 
     let steady_ops = space.meter.avg_steady_ops_per_request();
     let break_even = space
@@ -448,15 +503,17 @@ pub fn run_organism_01_living_tools() -> Result<LivingToolsSummary, LoError> {
     Ok(LivingToolsSummary {
         shadow_probes_used,
         tutor_calls_during_growth: tutor_calls_growth,
-        tutor_calls_after_detachment: tutor_calls_after,
+        tutor_calls_after_detachment: tutor_calls_after + post_detach_extra_calls,
+        recovery_tutor_calls_on_shift: recovery_tutor_calls,
         naive_no_counterfactual_acc: naive_correct as f64 / test_cases.len() as f64,
+        naive_corrupt_live_writes,
         detached_third_party_acc: full_correct as f64 / test_cases.len() as f64,
         sealed_secret_leaked,
         unseen_office_hesitated_safely,
-        corrupt_live_writes: 0,
+        corrupt_live_writes: measured_corrupt_live_writes,
         post_side_branch_link_acc: post_ok as f64 / post_docs.len() as f64,
         steady_ops_per_request: steady_ops,
-        break_even_requests_vs_llm_tutor: break_even,
+        break_even_requests_model_estimate: break_even,
         trace_events: space.event_log,
     })
 }
@@ -527,7 +584,9 @@ pub fn run_organism_02_promise_growth() -> Result<PromiseGrowthSummary, LoError>
         1e-9,
     )?;
 
-    // Environmental interaction `Y`: payload center-of-mass height + diagonal chassis torsion
+    // Author B mounts downstream payload height & chassis torsion operator onto Space
+    let c_height = space.register_cell("payload_height", false, 4)?;
+    let c_warp = space.register_cell("chassis_torsion", false, 4)?;
     let mut y_graph = OpGraph::new("payload_height_and_torsion");
     let yfl = y_graph.push(IrOp::Input(coords[0]));
     let yfr = y_graph.push(IrOp::Input(coords[1]));
@@ -542,21 +601,31 @@ pub fn run_organism_02_promise_growth() -> Result<PromiseGrowthSummary, LoError>
         bias: 0.0,
     });
     y_graph.set_outputs(vec![height, warp]);
-
-    let diag = discover_commitment_preserving_ports(
-        &mut space,
-        fiber,
-        &coords,
-        &y_graph,
-        "platform_mode",
-        1e-6,
-        1.0,
+    space.register_operator(
+        author_b,
+        "downstream_payload_coupler",
+        Maturity::Rigid,
+        OperatorBody::Graph(y_graph),
+        vec![c_height, c_warp],
+        vec![],
     )?;
+
+    // Autonomous Space coupling scan discovers the 2 orthogonal ports without human-passed `coords` or `y_graph`!
+    let diag = discover_emergent_ports_from_space(&mut space, fiber, "platform_mode", 1e-6)?;
     let GenesisDiagnosis::PortsBorn(ports) = diag else {
         return Err(LoError::SingularConstraint(
             "expected 2 platform ports".into(),
         ));
     };
+
+    // Delegate attenuated steering charters to Author B and Author C
+    space.grant_caller_charter(
+        author_a,
+        author_b,
+        Rights::OBSERVE | Rights::WISH | Rights::DERIVE_FORK,
+        &[],
+    )?;
+    space.grant_caller_charter(author_a, author_c, Rights::OBSERVE | Rights::WISH, &[])?;
 
     // Author B and Author C simultaneously steer the two orthogonal emergent ports (Symbiosis!)
     space.steer_emergent_port(author_b, fiber, ports[0], 1.2)?;
@@ -661,7 +730,7 @@ pub fn run_organism_02_promise_growth() -> Result<PromiseGrowthSummary, LoError>
         bias: 0.0,
     });
     sp_graph.set_outputs(vec![seq_eq, sn2]);
-    space.commit_promise(author_a, "eq_step_108", sp_graph, vec![0.0, 108.0], 1e-9)?;
+    space.commit_exact_int_promise(author_a, "eq_step_108", sp_graph, vec![0, 108], 1e-9)?;
 
     let mut sy_graph = OpGraph::new("next_step_y");
     let syn1 = sy_graph.push(IrOp::Input(sx1));

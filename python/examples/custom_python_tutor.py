@@ -33,6 +33,24 @@ def main() -> None:
     assert res_int["equal_step_preserved"] is True
     assert res_int["endpoint_preserved"] is True
 
+    # 1b. Exact 64-bit integer preservation above IEEE-754 f64 mantissa limit (N = 2^53 + 1)
+    n_large = (1 << 53) + 1
+    res_large_0 = ffi.probe_integer_stride_nullspace(
+        sequence=[n_large, n_large, n_large], steer_delta=0.0
+    )
+    res_large_3 = ffi.probe_integer_stride_nullspace(
+        sequence=[n_large, n_large, n_large], steer_delta=3.0
+    )
+    assert res_large_0["steered_sequence"] == [n_large, n_large, n_large]
+    assert res_large_0["endpoint_preserved"] is True
+    assert res_large_3["steered_sequence"] == [n_large + 6, n_large + 3, n_large]
+    assert res_large_3["equal_step_preserved"] is True
+    assert res_large_3["endpoint_preserved"] is True
+    print(
+        f"[2b] >2^53 ExactInt C-ABI Check (N={n_large}): 0-step={res_large_0['steered_sequence'][2] == n_large} | "
+        f"+3-step={[v - n_large for v in res_large_3['steered_sequence']]} (0 f64 rounding!)"
+    )
+
     # 2. Continuous 4-actuator optical platform 2D commitment-nullspace
     res_plat = ffi.probe_optical_platform_nullspace(
         actuators=[1.0, 1.0, 1.0, 1.0],

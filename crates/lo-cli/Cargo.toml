@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [features]
 default = []
-cuda = ["lo-cuda/cuda"]
+cuda = ["lo-cuda/cuda", "lo-evolve/cuda", "lo-ffi/cuda"]
 
 [dependencies]
 lo-core.workspace = true

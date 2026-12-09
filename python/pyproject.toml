@@ -6,11 +6,11 @@ build-backend = "setuptools.build_meta"
 name = "lifeoperator"
 version = "0.1.0a1"
 description = "Zero-dependency Python SDK and Tutor FFI bridge for the LifeOperator Runtime"
-readme = "../README.md"
+readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT OR Apache-2.0" }
 authors = [
-  { name = "Gehua Weng & LifeOperator Contributors" }
+  { name = "Gehua Weng", email = "wenggehua@westlake.edu.cn" }
 ]
 classifiers = [
   "Development Status :: 3 - Alpha",

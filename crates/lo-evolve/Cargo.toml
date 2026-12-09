@@ -6,9 +6,14 @@ license.workspace = true
 authors.workspace = true
 description = "Commitment-preserving nullspace port genesis, counterfactual shadow crystallization, Tutor detachment, and Q-Prop local plasticity"
 
+[features]
+default = []
+cuda = ["lo-cuda/cuda"]
+
 [dependencies]
 lo-core.workspace = true
 lo-ir.workspace = true
 lo-kernel.workspace = true
+lo-cuda.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -1,27 +1,31 @@
-// Declarative Blueprint: Organism 03 — Species Emergence Ladder
-// Three organism blueprints sharing identical `lo-kernel` Space & Fiber physics
+// Executable `.lo` Blueprint — Organism 03: >2^53 Exact 64-Bit Sequence Extrapolation & Handoff
+// Run directly without recompiling Rust:
+//   cargo run --release --bin lifeop -- run organisms/03_species_ladder/blueprint.lo
 
-substrate shared_world {
-  cell cue_stream     : Value(history = 8)
-  cell hazard_beacon  : Real(history = 4)
-  device exact_alu64  : ExactRegisterDevice(width = 64)
-  isolation           : ConcurrentFibers(allow_explicit_handoff = true)
-}
+space exact_64bit_handoff_space {
+  // 18,000,000,000,000,101 > 2^53 (where IEEE-754 f64 loses odd low bits!)
+  cell cue_stream : Int = [18000000000000101, 18000000000000104, 18000000000000107]
+  cell extrapolated_next : Int = 0
 
-blueprint ReflexOnly on shared_world {
-  history_horizon: 0
-  governance_gate: Disabled
-  boundary_tools:  []
-}
+  promise exact_progression(tolerance = 1e-9) {
+    cue_stream[-2] - 2 * cue_stream[-1] + cue_stream == 0
+    cue_stream == 18000000000000107
+  }
 
-blueprint MemoryAndPrediction on shared_world {
-  history_horizon: 4
-  governance_gate: ConsequenceQuotiented(theta = 0.25)
-  boundary_tools:  [] // Limited to IEEE-754 f64 internal arithmetic
-}
+  operator exact_extrapolator -> extrapolated_next {
+    2 * cue_stream - cue_stream[-1]
+  }
 
-blueprint CognitiveToolUser on shared_world {
-  history_horizon: 4
-  governance_gate: ConsequenceQuotiented(theta = 0.25)
-  boundary_tools:  [exact_alu64] // Bit-exact i64 sequence extrapolation > 2^53 across Fiber handoff
+  discover_ports stride_handle(threshold = 1e-6)
+  grant handoff_worker : [OBSERVE, WISH]
+
+  // Zero-step must preserve odd >2^53 integers bit-for-bit without f64 truncation
+  steer stride_handle_0 by handoff_worker delta = 0
+  assert_exact_int(cue_stream, 18000000000000107)
+
+  // Non-zero step updates history bit-exactly in i128/i64 lattice arithmetic
+  steer stride_handle_0 by handoff_worker delta = -2
+  assert_exact_int(cue_stream[-2], 18000000000000097)
+  assert_exact_int(cue_stream[-1], 18000000000000102)
+  assert_exact_int(cue_stream, 18000000000000107)
 }

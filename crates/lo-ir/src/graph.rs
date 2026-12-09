@@ -584,4 +584,77 @@ impl OpGraph {
         }
         (out_vals, jac)
     }
+
+    /// Evaluates pure integer polynomial / affine graphs in exact `i128` arithmetic without
+    /// IEEE-754 `f64` precision loss (critical for exact integer promises above `2^53`).
+    /// Returns `None` if any visited node requires fractional floating-point or transcendental ops.
+    pub fn eval_exact_i128(
+        &self,
+        coords: &[CoordRef],
+        x_int: &[i128],
+        env: &dyn IrEnv,
+    ) -> Option<Vec<i128>> {
+        if coords.len() != x_int.len() {
+            return None;
+        }
+        let coord_index: BTreeMap<CoordRef, usize> = coords
+            .iter()
+            .copied()
+            .enumerate()
+            .map(|(i, c)| (c, i))
+            .collect();
+
+        let float_to_exact_i128 = |f: f64| -> Option<i128> {
+            if f.is_finite() && f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_992.0 {
+                Some(f as i128)
+            } else {
+                None
+            }
+        };
+
+        let mut vals: Vec<Option<i128>> = Vec::with_capacity(self.nodes.len());
+        for op in &self.nodes {
+            let v = match op {
+                IrOp::Input(c) => {
+                    if let Some(&idx) = coord_index.get(c) {
+                        Some(x_int[idx])
+                    } else {
+                        let (ev, _) = env.read_coord(*c);
+                        match ev {
+                            Value::ExactInt(i) => Some(i as i128),
+                            Value::Bool(b) => Some(i128::from(b)),
+                            Value::Float(f) => float_to_exact_i128(f),
+                            _ => None,
+                        }
+                    }
+                }
+                IrOp::Const(cv) => match cv {
+                    Value::ExactInt(i) => Some(*i as i128),
+                    Value::Bool(b) => Some(i128::from(*b)),
+                    Value::Float(f) => float_to_exact_i128(*f),
+                    _ => None,
+                },
+                IrOp::Add(a, b) => vals[a.0]?.checked_add(vals[b.0]?),
+                IrOp::Sub(a, b) => vals[a.0]?.checked_sub(vals[b.0]?),
+                IrOp::Mul(a, b) => vals[a.0]?.checked_mul(vals[b.0]?),
+                IrOp::Scale(a, k) => vals[a.0]?.checked_mul(float_to_exact_i128(*k)?),
+                IrOp::Affine { terms, bias } => {
+                    let mut acc = float_to_exact_i128(*bias)?;
+                    for (nid, w) in terms {
+                        let term = vals[nid.0]?.checked_mul(float_to_exact_i128(*w)?)?;
+                        acc = acc.checked_add(term)?;
+                    }
+                    Some(acc)
+                }
+                _ => None,
+            };
+            vals.push(v);
+        }
+
+        let mut out = Vec::with_capacity(self.outputs.len());
+        for out_id in &self.outputs {
+            out.push((*vals.get(out_id.0)?)?);
+        }
+        Some(out)
+    }
 }

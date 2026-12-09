@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "LifeOperator: A Living Runtime & Operating Kernel for Self-Evolving Programs"
+title: "LifeOperator: An Experimental Runtime for Promise-Preserving Self-Evolving Programs"
 message: "If you use LifeOperator or its falsification suite in your research, please cite it as below."
 type: software
 authors:
@@ -9,7 +9,9 @@ authors:
     affiliation: "Westlake University"
 version: 0.1.0-alpha.1
 date-released: 2026-12-09
-license: MIT OR Apache-2.0
+license:
+  - MIT
+  - Apache-2.0
 keywords:
   - living-runtime
   - self-evolving-programs

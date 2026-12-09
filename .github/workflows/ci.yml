@@ -39,6 +39,15 @@ jobs:
       - name: Run all workspace unit tests
         run: cargo test --workspace
 
+      - name: Run standalone Three-Author Capability Inheritance example
+        run: cargo run -p lo-evolve --example three_author_inheritance
+
+      - name: Execute declarative .lo blueprints via lifeop CLI
+        run: |
+          cargo run --release --bin lifeop -- run organisms/01_living_tools/blueprint.lo
+          cargo run --release --bin lifeop -- run organisms/02_promise_growth/blueprint.lo
+          cargo run --release --bin lifeop -- run organisms/03_species_ladder/blueprint.lo
+
       - name: Run deterministic multi-seed falsification suite
         run: |
           cargo run --release --bin lifeop -- bench --seed 20261209 --out target/bench_20261209.json
@@ -49,7 +58,9 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Build `lo-ffi` and execute Python FFI verification
+      - name: Build `lo-ffi`, package Python wheel, and execute FFI verification
         run: |
           cargo build --release -p lo-ffi
+          python -m pip install --upgrade pip build
+          python -m pip install ./python
           python python/examples/custom_python_tutor.py

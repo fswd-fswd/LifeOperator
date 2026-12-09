@@ -278,14 +278,176 @@ pub fn crystallize_in_shadow(
         root.link_side_branch(branch);
     }
 
-    live_space.register_operator(
+    let op_id = live_space.register_operator(
         caller,
         op_name,
         Maturity::Crystallized,
         OperatorBody::Guarded(root),
         vec![output_cell],
         Vec::new(),
-    )
+    )?;
+    live_space.tethered_tutor_ops.insert(op_id);
+    Ok(op_id)
+}
+
+/// Ownership-enforced developmental `Tutor` session.
+///
+/// Holds `T: Tutor` **by value** so that once `TutorSession::detach` is called:
+/// 1. The `Tutor` instance is physically dropped in Rust memory (preventing compile-time reuse);
+/// 2. All crystallized operators produced during the session are untethered from
+///    `space.tethered_tutor_ops`, dropping steady-state `meter.tutor_calls` to `0`.
+pub struct TutorSession<T: Tutor> {
+    caller: CallerId,
+    tutor: T,
+    tethered_ops: Vec<OpId>,
+}
+
+impl<T: Tutor> TutorSession<T> {
+    pub fn mount(space: &mut Space, caller: CallerId, tutor: T) -> Result<Self, LoError> {
+        let charter = space
+            .caller_charters
+            .get(&caller)
+            .ok_or(LoError::PermissionDenied {
+                caller,
+                required: lo_core::Rights::CRYSTALLIZE,
+                held: lo_core::Rights::NONE,
+            })?;
+        if !charter.rights.contains(lo_core::Rights::CRYSTALLIZE) {
+            return Err(LoError::PermissionDenied {
+                caller,
+                required: lo_core::Rights::CRYSTALLIZE,
+                held: charter.rights,
+            });
+        }
+        Ok(Self {
+            caller,
+            tutor,
+            tethered_ops: Vec::new(),
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn crystallize(
+        &mut self,
+        live_space: &mut Space,
+        fiber: FiberId,
+        source_cell: CellId,
+        output_cell: CellId,
+        target_device_name: &str,
+        episodes: &[ShadowEpisode],
+        ignored_data_pointers: &[&str],
+        op_name: &str,
+    ) -> Result<OpId, LoError> {
+        let op_id = crystallize_in_shadow(
+            live_space,
+            self.caller,
+            fiber,
+            &mut self.tutor,
+            source_cell,
+            output_cell,
+            target_device_name,
+            episodes,
+            ignored_data_pointers,
+            op_name,
+        )?;
+        self.tethered_ops.push(op_id);
+        Ok(op_id)
+    }
+
+    /// Probes candidate graphs inside `ShadowSpace` for a newly encountered `SideExit` episode
+    /// (without hardcoding a candidate index!) and links the verified side-branch onto `op_id`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn resolve_and_link_side_branch_in_shadow(
+        &mut self,
+        live_space: &mut Space,
+        fiber: FiberId,
+        op_id: OpId,
+        source_cell: CellId,
+        target_device_name: &str,
+        episode: &ShadowEpisode,
+        guard_pointers: &[&str],
+        branch_name: &str,
+    ) -> Result<(), LoError> {
+        let shadow = live_space.fork_shadow(self.caller, fiber)?;
+        live_space.meter.tutor_calls += 1;
+        let candidates = self
+            .tutor
+            .propose_candidate_graphs(source_cell, std::slice::from_ref(&episode.input_record))?;
+
+        let attenuated = shadow
+            .fibers
+            .get(&fiber)
+            .unwrap()
+            .charter
+            .facet
+            .attenuate_value(&episode.input_record);
+        let env = SingleRecordEnv {
+            cell: source_cell,
+            val: attenuated.clone(),
+        };
+
+        let mut winning_graph: Option<OpGraph> = None;
+        for graph in &candidates {
+            live_space.meter.shadow_probes += 1;
+            let (outs, _, _) = graph.eval(&env, None)?;
+            let Some(cmd) = outs.first() else {
+                continue;
+            };
+            let Some(mut probe_dev) = shadow
+                .devices
+                .get(target_device_name)
+                .and_then(|d| d.fork_shadow())
+            else {
+                return Err(LoError::DeviceError(format!(
+                    "device {target_device_name} does not support ShadowSpace probing"
+                )));
+            };
+            if let Ok(receipt) = probe_dev.execute(cmd) {
+                if lo_core::values_agree(&receipt, &episode.expected_outcome, 1e-9) {
+                    winning_graph = Some(graph.clone());
+                    break;
+                }
+            }
+        }
+
+        let body = winning_graph.ok_or_else(|| {
+            LoError::SingularConstraint(
+                "no candidate graph satisfied shadow episode during side-branch recovery".into(),
+            )
+        })?;
+
+        let guards: Vec<Guard> = guard_pointers
+            .iter()
+            .map(|ptr| Guard::RecordFieldEquals {
+                coord: CoordRef::current(source_cell),
+                pointer: (*ptr).to_string(),
+                expected: attenuated
+                    .get_pointer(ptr)
+                    .cloned()
+                    .unwrap_or(Value::Unbound),
+            })
+            .collect();
+
+        let branch = CrystallizedTree::new(branch_name, guards, body);
+        link_side_branch_to_crystallized(live_space, op_id, branch)?;
+        live_space.tethered_tutor_ops.insert(op_id);
+        self.tethered_ops.push(op_id);
+        Ok(())
+    }
+
+    /// Consumes this `TutorSession` by value, dropping the `Tutor` instance in memory and
+    /// untethering all operators crystallized during this session so steady-state execution
+    /// runs autonomously with `0` Tutor calls.
+    pub fn detach(self, space: &mut Space) {
+        let tutor_name = self.tutor.name().to_string();
+        for op_id in &self.tethered_ops {
+            space.tethered_tutor_ops.remove(op_id);
+        }
+        drop(self.tutor);
+        space
+            .event_log
+            .push(TraceEvent::TutorDetached { tutor_name });
+    }
 }
 
 /// Appends a newly discovered side-branch onto an existing `Maturity::Crystallized` operator
@@ -318,9 +480,9 @@ pub fn link_side_branch_to_crystallized(
     }
 }
 
-/// Explicitly records detachment of a heavy `Tutor` from `space`, proving subsequent
-/// steady-state execution relies purely on crystallized native operators.
+/// Legacy untether helper retained for low-level API callers using `crystallize_in_shadow` directly.
 pub fn detach_tutor(space: &mut Space, tutor_name: &str) {
+    space.tethered_tutor_ops.clear();
     space.event_log.push(TraceEvent::TutorDetached {
         tutor_name: tutor_name.to_string(),
     });

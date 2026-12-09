@@ -290,7 +290,7 @@
             <div class="kv-line"><span>Extracted Minimal Guard</span><span><code>["/issued_by/office", "/stationery/edition"]</code> (<code>/ink_color</code> rejected)</span></div>
             <div class="kv-line"><span>Tutor Handle State</span><span class="status-consent">Physically Detached (0 LLM calls)</span></div>
             <div class="kv-line"><span>Sealed <code>signing_private_key</code></span><span class="status-consent">Protected (0 leaks to Tutor facet)</span></div>
-            <div class="kv-line"><span>Steady-State Cost</span><span>11.0 ops/req (Break-even n* = 1.3 reqs)</span></div>
+            <div class="kv-line"><span>Steady-State Cost</span><span>11.0 ops/req (Model Est. n* = 2.3 reqs)</span></div>
           </div>
         </div>
       </div>
@@ -345,9 +345,9 @@
           <div class="kv-box" id="lattice-box"></div>
 
           <div style="margin-top:18px;">
-            <button class="btn warn" id="btn-fork-conflict">Inject Incompatible Caller C Wish (Elevation == 3.80m)</button>
+            <button class="btn warn" id="btn-fork-conflict">Inject Incompatible Caller Wish (Elevation == 2.80m)</button>
             <div class="kv-box" id="fork-box" style="margin-top:10px;">
-              <div class="kv-line"><span>Parent Space Status</span><span class="status-consent">Active · Promise Elevation = 3.000 m</span></div>
+              <div class="kv-line"><span>Parent Space Status</span><span class="status-consent">Active · Promise Elevation = 2.000 m</span></div>
               <div class="kv-line"><span>Speciation Events</span><span>Click button above to test Copy-on-Conflict</span></div>
             </div>
           </div>
@@ -389,11 +389,13 @@
   <script>
     const DEFAULT_REPORT = {
       runtime_version: "0.1.0-alpha.1",
-      accelerator_backend: "NVIDIA-CUDA-sm_80",
+      kernel_solver_backend: "Rust-Dense-Jacobi-f64+Exact-i128",
+      batch_accelerator_backend: "NVIDIA-CUDA-sm_80",
       seed: 20261209,
       all_invariants_passed: true,
       organism_01_living_tools: {
         naive_no_counterfactual_acc: 0.625,
+        naive_corrupt_live_writes: 13,
         detached_third_party_acc: 1.0,
         tutor_calls_after_detachment: 0,
         sealed_secret_leaked: false,
@@ -401,14 +403,14 @@
         corrupt_live_writes: 0,
         post_side_branch_link_acc: 1.0,
         steady_ops_per_request: 10.972222222222221,
-        break_even_requests_vs_llm_tutor: 1.3132819242225997
+        break_even_requests_model_estimate: 2.3132819242225997
       },
       organism_02_promise_growth: {
         platform_ports_born: 2,
         symbiosis_roll_pitch_residual: 0.0,
         conflict_detected_before_corruption: true,
-        parent_elevation_preserved_after_fork: 3.0,
-        child_fork_elevation_after_relax: 3.8,
+        parent_elevation_preserved_after_fork: 2.0,
+        child_fork_elevation_after_relax: 2.8,
         exact_stride_steered_from_to: [[100, 104, 108], [88, 98, 108]],
         coin_flip_noise_apoptosis_verified: true
       },
@@ -575,9 +577,9 @@
     document.getElementById("slider-k").addEventListener("input", updateLatticeSim);
     document.getElementById("btn-fork-conflict").addEventListener("click", () => {
       document.getElementById("fork-box").innerHTML = `
-        <div class="kv-line"><span>Conflict Governance</span><span class="status-hesitate">Caught Pre-Write! Incompatible with Caller A (3.000 m)</span></div>
-        <div class="kv-line"><span>Parent Space (Caller A)</span><span class="status-consent">Unbroken · Elevation = 3.000 m, Roll/Pitch = 0.00</span></div>
-        <div class="kv-line"><span>Child Forked Space (Caller C)</span><span class="status-consent">Speciated · Elevation = 3.800 m, Roll/Pitch = 0.00</span></div>
+        <div class="kv-line"><span>Conflict Governance</span><span class="status-hesitate">Caught Pre-Write! Incompatible with Parent Lock (2.000 m)</span></div>
+        <div class="kv-line"><span>Parent Space</span><span class="status-consent">Unbroken · Elevation = 2.000 m, Roll/Pitch = 0.00</span></div>
+        <div class="kv-line"><span>Child Forked Space</span><span class="status-consent">Speciated · Elevation = 2.800 m, Roll/Pitch = 0.00</span></div>
       `;
     });
 
@@ -585,7 +587,9 @@
     function renderReport(rep) {
       activeReport = rep;
       const ver = rep.runtime_version || rep.version || "0.1.0-alpha.1";
-      const backend = rep.accelerator_backend ? ` · ${rep.accelerator_backend}` : "";
+      const backend = rep.kernel_solver_backend
+        ? ` · ${rep.kernel_solver_backend} (Batch: ${rep.batch_accelerator_backend || "CPU"})`
+        : (rep.accelerator_backend ? ` · ${rep.accelerator_backend}` : "");
       document.getElementById("ver-badge").textContent = `v${ver}${backend} (seed ${rep.seed})`;
       const invBadge = document.getElementById("inv-badge");
       invBadge.textContent = rep.all_invariants_passed
@@ -609,10 +613,12 @@
 
       const o1 = rep.organism_01_living_tools;
       const o2 = rep.organism_02_promise_growth;
+      const be = o1.break_even_requests_model_estimate || o1.break_even_requests_vs_llm_tutor || 1.3;
+      const naiveCorrupt = o1.naive_corrupt_live_writes !== undefined ? ` (Naive baseline corrupt writes=${o1.naive_corrupt_live_writes})` : "";
       document.getElementById("audit-checks").innerHTML = `
         <div class="kv-line"><span>[Organism 01] Counterfactual vs Naive Accuracy</span><span class="status-consent">${(o1.detached_third_party_acc*100).toFixed(1)}% vs ${(o1.naive_no_counterfactual_acc*100).toFixed(1)}% (0 Tutor calls post-detach)</span></div>
-        <div class="kv-line"><span>[Organism 01] Steady Cost &amp; Break-Even vs LLM Tutor</span><span class="status-consent">${o1.steady_ops_per_request.toFixed(1)} ops/req (n* = ${(o1.break_even_requests_vs_llm_tutor || 1.3).toFixed(1)} reqs)</span></div>
-        <div class="kv-line"><span>[Organism 01] Sealed Secret Leaked / Corrupt Writes</span><span class="status-consent">${o1.sealed_secret_leaked} / ${o1.corrupt_live_writes}</span></div>
+        <div class="kv-line"><span>[Organism 01] Steady Cost &amp; Break-Even Model Estimate</span><span class="status-consent">${o1.steady_ops_per_request.toFixed(1)} ops/req (Est. n* = ${be.toFixed(1)} reqs)</span></div>
+        <div class="kv-line"><span>[Organism 01] Sealed Secret Leaked / Measured Corrupt Writes</span><span class="status-consent">${o1.sealed_secret_leaked} / ${o1.corrupt_live_writes}${naiveCorrupt}</span></div>
         <div class="kv-line"><span>[Organism 02] Multi-Caller Symbiosis Roll/Pitch Drift</span><span class="status-consent">${o2.symbiosis_roll_pitch_residual.toExponential(2)} (${o2.platform_ports_born} ports born)</span></div>
         <div class="kv-line"><span>[Organism 02] Speciation Parent vs Child Elevation</span><span class="status-consent">${o2.parent_elevation_preserved_after_fork.toFixed(3)} m vs ${o2.child_fork_elevation_after_relax.toFixed(3)} m</span></div>
         <div class="kv-line"><span>[Organism 02] Exact 64-Bit Stride Steering &amp; Noise Apoptosis</span><span class="status-consent">[${o2.exact_stride_steered_from_to[0].join(", ")}] → [${o2.exact_stride_steered_from_to[1].join(", ")}] (Apoptosis=${o2.coin_flip_noise_apoptosis_verified})</span></div>

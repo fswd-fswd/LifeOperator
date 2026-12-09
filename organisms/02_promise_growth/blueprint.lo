@@ -1,22 +1,36 @@
-// Declarative Blueprint: Organism 02 — Promise-Preserving Growth & Speciation
-// Executed and falsified by `lifeop demo promise-growth`
+// Executable `.lo` Blueprint — Organism 02: 4-Actuator Optical Platform Promise-Nullspace Symbiosis
+// Run directly without recompiling Rust:
+//   cargo run --release --bin lifeop -- run organisms/02_promise_growth/blueprint.lo
 
 space optical_platform_space {
-  cells z_fl, z_fr, z_rl, z_rr : Real = 1.0
+  cell z_fl : Float = 1.0
+  cell z_fr : Float = 1.0
+  cell z_rl : Float = 1.0
+  cell z_rr : Float = 1.0
+  cell mean_elevation : Float = 0.0
+  cell diagonal_warp  : Float = 0.0
 
   promise level_horizon(tolerance = 1e-9) {
-    roll:  (z_fl + z_rl) - (z_fr + z_rr) == 0.0
-    pitch: (z_fl + z_fr) - (z_rl + z_rr) == 0.0
+    (z_fl + z_rl) - (z_fr + z_rr) == 0.0
+    (z_fl + z_fr) - (z_rl + z_rr) == 0.0
   }
 
-  observable table_morphology {
-    elevation: 0.25 * (z_fl + z_fr + z_rl + z_rr)
-    warp:      0.50 * ((z_fl + z_rr) - (z_fr + z_rl))
+  operator elevation_sensor -> mean_elevation {
+    0.25 * (z_fl + z_fr + z_rl + z_rr)
   }
 
-  genesis discover_ports {
-    criterion: J_promise * v == 0 && J_observable * v != 0
-    on_uncorrelated_noise: Apoptosis
-    on_incompatible_promise: CopyOnConflict(fork_child_space = true)
+  operator torsion_sensor -> diagonal_warp {
+    0.50 * ((z_fl + z_rr) - (z_fr + z_rl))
   }
+
+  discover_ports table_mode(threshold = 1e-6)
+  grant caller_a : [OBSERVE, WISH]
+  grant caller_b : [OBSERVE, WISH]
+
+  steer table_mode_0 by caller_a delta = 1.2
+  steer table_mode_1 by caller_b delta = 0.8
+
+  // Both Roll and Pitch remain locked at 0.000000000 under simultaneous two-caller steering!
+  assert_eq((z_fl + z_rl) - (z_fr + z_rr), 0.0, tol = 1e-10)
+  assert_eq((z_fl + z_fr) - (z_rl + z_rr), 0.0, tol = 1e-10)
 }

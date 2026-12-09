@@ -2,14 +2,16 @@
   "shadow_probes_used": 96,
   "tutor_calls_during_growth": 1,
   "tutor_calls_after_detachment": 0,
+  "recovery_tutor_calls_on_shift": 1,
   "naive_no_counterfactual_acc": 0.625,
+  "naive_corrupt_live_writes": 13,
   "detached_third_party_acc": 1.0,
   "sealed_secret_leaked": false,
   "unseen_office_hesitated_safely": true,
   "corrupt_live_writes": 0,
   "post_side_branch_link_acc": 1.0,
   "steady_ops_per_request": 10.972222222222221,
-  "break_even_requests_vs_llm_tutor": 1.3132819242225997,
+  "break_even_requests_model_estimate": 2.3184877926561067,
   "trace_events": [
     {
       "CellInjected": {
@@ -3245,10 +3247,21 @@
       }
     },
     {
+      "ShadowForked": {
+        "parent_fiber": 1,
+        "caller": 1
+      }
+    },
+    {
       "OperatorCrystallized": {
         "op": 0,
         "name": "crystallized_schedule_op",
         "fragments": 5
+      }
+    },
+    {
+      "TutorDetached": {
+        "tutor_name": "SchemaCounterfactualTutor-v1"
       }
     },
     {

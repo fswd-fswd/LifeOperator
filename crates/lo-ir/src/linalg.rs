@@ -184,16 +184,18 @@ impl DenseMat {
         let mut modes_raw: Vec<(Vec<f64>, Vec<f64>, f64)> = (0..n)
             .map(|i| {
                 let mut vec_v = v.col(i);
-                if let Some((_idx, max_val)) = vec_v
-                    .iter()
-                    .copied()
-                    .enumerate()
-                    .max_by(|a, b| a.1.abs().partial_cmp(&b.1.abs()).unwrap())
-                {
-                    if max_val < 0.0 {
-                        for x in &mut vec_v {
-                            *x = -*x;
-                        }
+                // Canonical sign: make the FIRST entry attaining maximum magnitude positive
+                let mut best_abs = -1.0_f64;
+                let mut best_val = 0.0_f64;
+                for &val in &vec_v {
+                    if val.abs() > best_abs + 1e-12 {
+                        best_abs = val.abs();
+                        best_val = val;
+                    }
+                }
+                if best_val < 0.0 {
+                    for x in &mut vec_v {
+                        *x = -*x;
                     }
                 }
                 let av = if self.rows > 0 {

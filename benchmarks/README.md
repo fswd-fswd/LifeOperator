@@ -14,8 +14,8 @@ cargo run --release --features cuda --bin lifeop -- bench --seed 20261209 --out 
 
 ## Verified Invariants (`all_invariants_passed == true`)
 
-1. **Counterfactual Advantage over Naive Memorization**: `ShadowSpace` guard extraction achieves `100.0%` post-detachment accuracy under spurious covariate shift (`/appearance/ink_color`), whereas the matched non-counterfactual baseline drops to `62.5%`.
-2. **Zero Post-Detachment Tutor Dependency**: `tutor_calls_after_detachment == 0`, steady-state cost `11.0` ops/request (`n* = 1.3` requests break-even vs LLM Tutor).
+1. **Counterfactual Advantage & Measured Corrupt-Write Protection**: `ShadowSpace` guard extraction achieves `100.0%` post-detachment accuracy with `0` measured corrupt live writes, whereas the matched non-counterfactual baseline drops to `62.5%` and commits `13` corrupt live writes.
+2. **Ownership-Enforced Zero Post-Detachment Tutor Dependency**: `TutorSession::detach` consumes the Tutor handle by value (`tutor_calls_after_detachment == 0`, steady-state cost `11.0` ops/request; model-estimated `n* = 2.3` requests break-even).
 3. **Capability-Sealed Non-Leakage**: `sealed_secret_leaked == false`.
 4. **Zero Corrupt Writes on OOD Shift**: Unseen `"Tokyo"` triggers `GovernanceVerdict::Hesitate` (`corrupt_live_writes == 0`) and recovers to `100.0%` after incremental side-branch linking.
 5. **Scale- & Synonym-Invariant Governance**: Duplicate voting clones (`3x` identical proposals) and `1000x` physical unit rescaling (`m -> mm`) produce **zero** distortion in `conflict_ratio` (`< 1e-12` drift).

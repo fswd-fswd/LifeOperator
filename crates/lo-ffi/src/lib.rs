@@ -103,13 +103,13 @@ pub unsafe extern "C" fn lo_nullspace_session_json(req_json_ptr: *const c_char) 
         bias: 0.0,
     });
     p_graph.set_outputs(vec![eq, n2]);
-    let endpoint = req.sequence[2] as f64;
+    let endpoint_exact = req.sequence[2] as i128;
     space
-        .commit_promise(
+        .commit_exact_int_promise(
             caller,
             "promise_eq_step",
             p_graph,
-            vec![0.0, endpoint],
+            vec![0, endpoint_exact],
             1e-9,
         )
         .unwrap();
@@ -173,7 +173,7 @@ pub unsafe extern "C" fn lo_nullspace_session_json(req_json_ptr: *const c_char) 
         unit_direction: port_meta.unit_direction,
         integer_lattice_step: port_meta.integer_lattice_step,
         steered_sequence: [s0, s1, s2],
-        equal_step_preserved: (s0 + s2) == 2 * s1,
+        equal_step_preserved: (s0 as i128 + s2 as i128) == 2 * (s1 as i128),
         endpoint_preserved: s2 == req.sequence[2],
         max_promise_residual: max_res,
     };
