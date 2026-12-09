@@ -12,7 +12,7 @@
 
 ## 1. Why We Are Building This: Nature's Substrate vs. Modern EECS
 
-Nature did not build separate universes for reflexes, active sense organs, working memory, and tool use. Nematodes, fruit flies, mice, and humans grow atop one developmental medium. Without specifying every final wire in DNA (~25 MB of coding sequence vs. $10^{15}$ neural connections), organisms construct new structure throughout life while keeping core vital functions intact.
+Nature did not build separate universes for reflexes, active sense organs, working memory, and tool use. Nematodes, fruit flies, mice, and humans grow atop one developmental medium. A genome does not execute on a blank chip: existing cellular machinery acts as the decoder, reading DNA alongside local physical interactions and feedback to construct the next layer of tissue while keeping core vital functions intact.
 
 Conventional systems software (C++, Linux) and deep learning (PyTorch, foundation models) start from a different premise: design or training happens from the outside, and deployment ships a finished artifact. Each substrate grants very different capabilities:
 
