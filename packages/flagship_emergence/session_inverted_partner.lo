@@ -1,0 +1,33 @@
+// Partner-Swap Calibration Session (Ruler 5):
+// Mounts `02_unit_b_inverted.lo` (where internal `0` = armed, `1` = unarmed, and echo tokens are
+// renamed) alongside the EXACT SAME `01_unit_a.lo`, `03_consumer_c.lo`, and `04_downstream_d.lo`!
+
+session flagship_inverted_partner {
+  mount "01_unit_a.lo"
+  mount "02_unit_b_inverted.lo"
+
+  invoke_intent "verified_gated_commit" by guest_probe arg = "PRE_GROWTH_INV" expect_verified = false
+
+  form_junction J_AB (
+    members = [UnitA, UnitB],
+    visible = [a_actual_rate, a_probe_bus, b_public_status, b_arm_ack, b_echo_bus, b_external_outcome],
+    passive_status = [b_public_status],
+    stimulus = [a_probe_bus],
+    outcomes = [b_external_outcome],
+    coupling = (a_probe_bus == "MICRO_PING_PULSE" -> echo_responder),
+    callable_acts = [micro_ping, arm_gate, commit_job],
+    trace_window_ms = 25.0,
+    transport_delay_ms = 6.0
+  )
+
+  // Local constructor automatically calibrates `prep_arg = 0` against external `"COMMITTED"` witness!
+  grow_junction J_AB (max_probes = 32, max_state_cells = 2)
+
+  // Unmodified ConsumerC and DownstreamD achieve 100% verified execution!
+  mount "03_consumer_c.lo"
+  invoke_intent "consumer_c_single_dispatch" by owner_c arg = "C_ON_INVERTED_B" expect_verified = true
+
+  mount "04_downstream_d.lo"
+  invoke_intent "downstream_d_wave_complete" by owner_d arg = "D_ON_INVERTED_B" expect_verified = true
+  assert_cell_eq(d_pipeline_batches_done, 2)
+}

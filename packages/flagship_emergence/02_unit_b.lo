@@ -1,0 +1,54 @@
+// Package 02: Hidden-Readiness Gated Effector (`UnitB`)
+// Authored independently by `owner_b` with ZERO knowledge of `UnitA` or `ConsumerC`.
+//
+// Crucial physical property:
+// - `b_hidden_armed` (`0` = unarmed, `1` = armed) is encapsulated as a `private cell`
+//   and is physically invisible to `JunctionView`, constructors, and external callers.
+// - Passive `b_public_status` reads `"IDLE"` in BOTH unarmed (`0`) and armed (`1`) states!
+// - Only an active disturbance arriving on `echo_responder` reveals internal readiness
+//   via a delayed echo on `b_echo_bus`.
+
+unit UnitB (owner = owner_b) {
+  private cell b_hidden_armed : Int = 0
+  cell b_public_status : Text = "IDLE"
+  cell b_arm_ack : Text = "NONE"
+  cell b_echo_bus : Text = "NONE"
+  cell b_external_outcome : Text = "NONE"
+
+  act arm_gate (probe_safe = true, delay_ms = 2.0, args = [0, 1]) {
+    arm_hidden_state(
+      hidden = b_hidden_armed,
+      armed_val = 1,
+      receipt = b_arm_ack,
+      ack = "ARM_RECEIPT"
+    )
+  }
+
+  act echo_responder (probe_safe = true, delay_ms = 0.0, args = []) {
+    echo_hidden_readiness(
+      hidden = b_hidden_armed,
+      armed_val = 1,
+      echo = b_echo_bus,
+      when_armed = "ECHO_RESONANCE_HIGH",
+      when_unarmed = "ECHO_DAMPED_LOW"
+    )
+  }
+
+  act commit_job (
+    probe_safe = false,
+    delay_ms = 2.0,
+    args = ["JOB"],
+    effect_intent = "verified_gated_commit",
+    witness = b_external_outcome,
+    expected = "COMMITTED"
+  ) {
+    gated_commit(
+      hidden = b_hidden_armed,
+      armed_val = 1,
+      unarmed_val = 0,
+      outcome = b_external_outcome,
+      on_armed = "COMMITTED",
+      on_unarmed = "DROPPED_UNARMED"
+    )
+  }
+}

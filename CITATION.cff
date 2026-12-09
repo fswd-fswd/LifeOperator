@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "LifeOperator: An Experimental Runtime for Promise-Preserving Self-Evolving Programs"
+title: "LifeOperator: An Experimental Self-Constructing Runtime for Promise-Preserving Evolving Programs"
 message: "If you use LifeOperator or its falsification suite in your research, please cite it as below."
 type: software
 authors:
@@ -7,14 +7,15 @@ authors:
     family-names: Weng
     email: wenggehua@westlake.edu.cn
     affiliation: "Westlake University"
-version: 0.1.0-alpha.1
+version: 0.2.0-alpha.1
 date-released: 2026-12-09
 license:
   - MIT
   - Apache-2.0
 keywords:
-  - living-runtime
-  - self-evolving-programs
+  - self-constructing-runtime
+  - living-software
+  - active-sensing
   - commitment-nullspace
   - counterfactual-crystallization
   - capability-security

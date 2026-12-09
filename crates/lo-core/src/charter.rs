@@ -19,7 +19,8 @@ impl Rights {
     pub const HANDOFF: Self = Self(1 << 6);
     pub const DERIVE_FORK: Self = Self(1 << 7);
     pub const GRANT_CONSENT: Self = Self(1 << 8);
-    pub const ALL: Self = Self(0x1FF);
+    pub const CONSTRUCT: Self = Self(1 << 9);
+    pub const ALL: Self = Self(0x3FF);
 
     pub fn contains(self, req: Self) -> bool {
         (self.0 & req.0) == req.0
@@ -133,6 +134,7 @@ pub struct Quota {
     pub max_operators: usize,
     pub max_shadow_probes: u64,
     pub max_tutor_calls: u64,
+    pub max_junction_state_allocs: usize,
 }
 
 impl Default for Quota {
@@ -142,6 +144,7 @@ impl Default for Quota {
             max_operators: 512,
             max_shadow_probes: 2048,
             max_tutor_calls: 128,
+            max_junction_state_allocs: 64,
         }
     }
 }

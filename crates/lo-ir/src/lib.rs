@@ -1,10 +1,14 @@
 pub mod graph;
 pub mod guard;
 pub mod linalg;
+pub mod reactive;
 
 pub use graph::{CoordRef, IrEnv, IrOp, NodeId, OpGraph};
 pub use guard::{CrystallizedTree, Guard, GuardedEvalResult, SideExitReport};
 pub use linalg::{DenseMat, SvdDecomposition};
+pub use reactive::{
+    BaseUnitAction, ClosedLoopActionIr, EffectContract, ReactiveObserveIr, SemanticAnchor,
+};
 
 #[cfg(test)]
 mod tests {

@@ -101,6 +101,19 @@ def main() -> None:
     assert out_hz["status"] == "Consent" and out_hz["value"] == "CN-HZ-QUEUE"
     assert out_tyo["status"] == "Hesitate"
     assert tutor.calls == calls_at_detach
+
+    # 4. Execute v0.2 Flagship Multi-Package Encounter & Late-Mount Session via C-ABI
+    pkg_dir = SDK_ROOT.parent / "packages" / "flagship_emergence"
+    res_pkg = ffi.execute_lo_path(pkg_dir)
+    assert res_pkg["ok"] is True
+    sess_out = res_pkg["outcome"]
+    assert sess_out["kind"] == "Session"
+    assert sess_out["units_mounted"] == ["UnitA", "UnitB", "ConsumerC", "DownstreamD"]
+    assert sess_out["assertions_passed"] == 10
+    print(
+        f"[5] v0.2 Flagship Multi-Package Session via C-ABI: units={sess_out['units_mounted']} | "
+        f"junctions={sess_out['junctions_formed']} | assertions_passed={sess_out['assertions_passed']}"
+    )
     print("[OK] All Python SDK & C-ABI FFI assertions passed.")
 
 

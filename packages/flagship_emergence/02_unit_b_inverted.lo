@@ -1,0 +1,51 @@
+// Package 02-Alt: Inverted Private Encoding Partner (`UnitB` Replacement)
+// Tests Semantic Calibration vs Hardcoded Omniscience (Ruler 5):
+// - Internal readiness bit is INVERTED: `0` = armed/ready, `1` = unarmed/closed!
+// - Echo tokens are completely renamed (`"INV_ECHO_ALPHA"` vs `"INV_ECHO_BETA"`).
+// - Only the public external consequence (`b_external_outcome == "COMMITTED"`) is shared.
+// - Mounting this file in place of `02_unit_b.lo` requires ZERO edits to `03_consumer_c.lo`!
+
+unit UnitB (owner = owner_b_alt) {
+  private cell b_hidden_armed : Int = 1
+  cell b_public_status : Text = "IDLE"
+  cell b_arm_ack : Text = "NONE"
+  cell b_echo_bus : Text = "NONE"
+  cell b_external_outcome : Text = "NONE"
+
+  act arm_gate (probe_safe = true, delay_ms = 2.0, args = [0, 1]) {
+    arm_hidden_state(
+      hidden = b_hidden_armed,
+      armed_val = 0,
+      receipt = b_arm_ack,
+      ack = "ALT_ACK"
+    )
+  }
+
+  act echo_responder (probe_safe = true, delay_ms = 0.0, args = []) {
+    echo_hidden_readiness(
+      hidden = b_hidden_armed,
+      armed_val = 0,
+      echo = b_echo_bus,
+      when_armed = "INV_ECHO_ALPHA",
+      when_unarmed = "INV_ECHO_BETA"
+    )
+  }
+
+  act commit_job (
+    probe_safe = false,
+    delay_ms = 2.0,
+    args = ["JOB"],
+    effect_intent = "verified_gated_commit",
+    witness = b_external_outcome,
+    expected = "COMMITTED"
+  ) {
+    gated_commit(
+      hidden = b_hidden_armed,
+      armed_val = 0,
+      unarmed_val = 1,
+      outcome = b_external_outcome,
+      on_armed = "COMMITTED",
+      on_unarmed = "DROPPED_UNARMED"
+    )
+  }
+}

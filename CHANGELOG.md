@@ -1,14 +1,24 @@
 # Changelog
 
-All notable changes to **LifeOperator** will be documented in this file.
+All notable changes to **LifeOperator** are documented in this file.
 
-## [0.1.0-alpha] - 2026-12-09
+## [0.2.0-alpha.1] - 2026-12-09
 
 ### Added
-- **`lo-core`**: Mergeable `Value` join-semilattice (`ExactInt`, `Real`, `Symbol`, `Seq`, `Record`, non-averaging `Conflict`) with RFC-6901 JSON pointer addressing, `ProvenanceCone` tracking, multi-timescale `TemporalTrace`, capability-attenuated `Charter`s, `Sealed` secret protection, and break-even `MeterLedger`.
-- **`lo-ir`**: Self-contained rectangular Gram-Jacobi SVD (`DenseMat`), pseudoinverse & nullspace projection, dual-number forward-mode `OpGraph` IR (`eval_jacobian`), and guarded `CrystallizedTree` with `SideExit` and live `link_side_branch`.
-- **`lo-kernel`**: Persistent `Space`, isolated concurrent `Fiber`s with explicit `handoff_fiber`, `BoundaryDevice` (`ExactRegisterDevice`), scale- and clone-invariant `GovernanceGate` (`Consent` vs `Hesitate`), `Promise` commitments, nonlinear Gauss–Newton / exact integer lattice port steering, `fork_shadow`, and `fork_on_conflict` speciation.
-- **`lo-evolve`**: Unsupervised commitment-nullspace port discovery (`discover_commitment_preserving_ports`) with apoptosis on uncorrelated noise, counterfactual `ShadowSpace` minimal-guard extraction (`crystallize_in_shadow`), physical `detach_tutor`, unbiased `qprop_policy_gradient`, and multi-stage metaplastic weights.
-- **`lo-cuda`**: Optional `--features cuda` NVIDIA Ampere/A100 (`sm_80`) batch scout and nullspace projection kernels with zero-dependency CPU fallback and `< 1e-5` parity test.
-- **`lo-ffi` & `python/`**: Stable C-ABI shared library (`liblo_ffi`) and zero-dependency Python `ctypes` SDK (`LifeOperatorFFI`, `PythonRuleTutor`).
-- **`lo-cli`, `organisms/`, `viz/`**: `lifeop` CLI (`demo`, `bench`, `serve`), three flagship falsification organisms (`01_living_tools`, `02_promise_growth`, `03_species_ladder`), and single-file interactive HTML5/SVG visual inspector (`viz/index.html`).
+- **Unified First-Class `Unit` & Finite-Delay Causality (`lo-core`, `lo-ir`, `lo-kernel`)**:
+  - Added typed runtime IDs (`UnitId`, `ObservePortId`, `ActPortId`, `JunctionId`), `Rights::CONSTRUCT`, `Quota::max_junction_state_allocs`, and physical retention-window trace eviction (`TemporalTrace::with_retention_window` & `prune_expired_at`).
+  - Added transparent reactive/closed-loop IR (`SemanticAnchor`, `ReactiveObserveIr::ActiveProbeEcho`, `EffectContract`, `ClosedLoopActionIr::PreconditionFeedbackChain`, `CompositeBatch`).
+  - Unified mounted `.lo` packages and junction-grown circuits into `lo_kernel::Unit`, with finite-delay `ScheduledMessage` delivery ($d$ vs. $W$), dynamic `ResponsivenessPromise` shadow checks, downward feedback logging, in-place `set_unit_active` surgical lesion, and compile-time non-omniscient `JunctionView` + `ConstructCap`.
+- **Zero-Omniscience Local Circuit Constructors (`crates/lo-constructors`)**:
+  - `ActiveObserverConstructor` (turning safe exploratory actions + surviving echoes into new sense organs, with honest `DistinguishableUnanchored` fallback when external witnesses are absent) and `ActionChainConstructor` (closed-loop precondition synthesis & automatic inverted-`0/1` partner recalibration).
+- **Modular `.lo` Language & Flagship Emergence Packages (`crates/lo-lang`, `packages/`)**:
+  - Added `lo-lang` supporting standalone `unit` packages, dynamic multi-package `session` scripts, and classic `space` blueprints, exposed across `lifeop run/session` and C-ABI `lo_execute_lo_path_json` (`python/` `0.2.0a1`).
+  - Added 5-file [`packages/flagship_emergence/`](packages/flagship_emergence/README.md) (`01_unit_a.lo`, `02_unit_b.lo`, `02_unit_b_inverted.lo`, `03_consumer_c.lo`, `04_downstream_d.lo`, `session.lo`), 6-Ruler falsification suite + Honest Hand-Written Omniscient Adapter Cost Table (`lo-cli`), and interactive Surgical Lesion & $d > W$ visual inspector (`viz/index.html`).
+
+## [0.1.0-alpha.1] - 2026-12-09
+
+### Added
+- **`lo-core`**: Mergeable `Value` join-semilattice (`ExactInt`, `Float`, `Text`, `Vector`, `Record`, non-averaging `Conflict`) with RFC-6901 JSON pointer addressing, `ProvenanceCone` tracking, multi-timescale `TemporalTrace`, capability-attenuated `Charter`s, `Sealed` secret protection, and break-even `MeterLedger`.
+- **`lo-ir`**: Self-contained rectangular Gram-Jacobi SVD (`DenseMat`), pseudoinverse & nullspace projection, dual-number forward-mode `OpGraph` IR (`eval_jacobian`) + bit-exact `i128` evaluation (`eval_exact_i128`), and guarded `CrystallizedTree` with `SideExit`.
+- **`lo-kernel` & `lo-evolve`**: Persistent `Space`, isolated concurrent `Fiber`s, `GovernanceGate`, unsupervised commitment-nullspace port discovery (`discover_emergent_ports_from_space`), counterfactual `ShadowSpace` minimal-guard extraction, ownership-consuming `TutorSession::detach`, and Q-Prop plasticity.
+- **`lo-cuda`, `lo-ffi`, `python/`, `organisms/`**: Optional `--features cuda` NVIDIA `sm_80` batch kernels, stable C-ABI shared library, zero-dependency Python `ctypes` SDK, and 3 regression organism suites.

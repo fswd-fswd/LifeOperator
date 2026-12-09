@@ -42,8 +42,12 @@ jobs:
       - name: Run standalone Three-Author Capability Inheritance example
         run: cargo run -p lo-evolve --example three_author_inheritance
 
-      - name: Execute declarative .lo blueprints via lifeop CLI
+      - name: Execute modular .lo Unit packages, sessions & blueprints via lifeop CLI
         run: |
+          cargo run --release --bin lifeop -- run packages/flagship_emergence
+          cargo run --release --bin lifeop -- run packages/flagship_emergence/session_inverted_partner.lo
+          cargo run --release --bin lifeop -- run packages/classic_regressions/exact_above_2pow53_stride.lo
+          cargo run --release --bin lifeop -- run packages/classic_regressions/ambient_three_author_inheritance.lo
           cargo run --release --bin lifeop -- run organisms/01_living_tools/blueprint.lo
           cargo run --release --bin lifeop -- run organisms/02_promise_growth/blueprint.lo
           cargo run --release --bin lifeop -- run organisms/03_species_ladder/blueprint.lo

@@ -31,6 +31,10 @@ define_id!(CallerId, u32, "caller");
 define_id!(FiberId, u64, "fiber");
 define_id!(PortId, u32, "port");
 define_id!(TutorId, u32, "tutor");
+define_id!(UnitId, u32, "unit");
+define_id!(ObservePortId, u32, "obs_port");
+define_id!(ActPortId, u32, "act_port");
+define_id!(JunctionId, u32, "junction");
 
 /// A single competing claim when multiple pathways assert incompatible values into a cell.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -58,6 +62,21 @@ pub enum Value {
     Conflict {
         claims: Vec<ConflictClaim>,
     },
+}
+
+impl fmt::Display for Value {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Value::Unbound => write!(f, "Unbound"),
+            Value::Bool(b) => write!(f, "{b}"),
+            Value::ExactInt(n) => write!(f, "{n}"),
+            Value::Float(x) => write!(f, "{x}"),
+            Value::Vector(xs) => write!(f, "{xs:?}"),
+            Value::Text(s) => write!(f, "\"{s}\""),
+            Value::Record(m) => write!(f, "{m:?}"),
+            Value::Conflict { claims } => write!(f, "Conflict({} claims)", claims.len()),
+        }
+    }
 }
 
 impl Value {

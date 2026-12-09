@@ -1,5 +1,6 @@
 pub mod bench;
 pub mod blueprint;
+pub mod flagship;
 pub mod organisms;
 
 use std::env;
@@ -10,6 +11,8 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use bench::run_falsification_suite;
+use flagship::{run_flagship_emergence_suite, FlagshipEmergenceSummary};
+use lo_lang::LoExecutionOutcome;
 use organisms::{
     run_organism_01_living_tools, run_organism_02_promise_growth, run_organism_03_species_ladder,
 };
@@ -17,11 +20,65 @@ use organisms::{
 fn print_banner() {
     println!("================================================================================");
     println!(
-        " LifeOperator Runtime & Falsification Kernel (v{})",
+        " LifeOperator Self-Constructing Runtime & Falsification Kernel (v{})",
         env!("CARGO_PKG_VERSION")
     );
     println!(" Backend : {}", lo_cuda::AccelBackend::detect().label());
     println!("================================================================================");
+}
+
+fn print_flagship_summary(f: &FlagshipEmergenceSummary) {
+    println!("\n[Flagship v0.2: Multi-Package Encounter, Active-Probe Birth & 6 Iron Rulers]");
+    println!(
+        "  Ruler 1 (Late-Mount A+B->J_AB->C->D): Pre-Growth {:>5.1}% -> C {:>5.1}% -> 2nd-Order D {:>5.1}%",
+        f.pre_growth_blind_yield * 100.0,
+        f.late_mounted_consumer_c_yield * 100.0,
+        f.second_order_downstream_d_yield * 100.0
+    );
+    println!(
+        "  Ruler 2 (Physical Delay d > W)      : d=6ms<=W=25ms Grew={} | d=35ms>W=20ms Evicted={}",
+        f.within_window_d6_w25_grew, f.expired_window_d35_w20_blocked_by_eviction
+    );
+    println!(
+        "  Ruler 3 (Action-as-Sensor Birth)    : Passive 'IDLE' Gain={:.1} -> Active '{}' {:>5.1}% ({} cell alloc)",
+        f.passive_status_constant_idle_separation,
+        f.grown_observe_port_name,
+        f.active_probe_heldout_separation_acc * 100.0,
+        f.junction_allocated_state_cells
+    );
+    println!(
+        "  Ruler 4 (Owner_A Dynamic Authority) : Post-Growth Setpoint Track {:>5.1}% | Overload Safe Brake={} (DownwardLog={})",
+        f.owner_a_post_growth_setpoint_tracking_acc * 100.0,
+        f.high_load_safe_hesitation_zero_corrupt,
+        f.downward_feedback_recorded_at_junction
+    );
+    println!(
+        "  Ruler 5 (Inverted 0/1 Partner Swap) : Calibrated C Yield {:>5.1}% | Unanchored Refused Fake Semantics={}",
+        f.inverted_partner_calibrated_consumer_c_yield * 100.0,
+        f.unanchored_observer_discovered_without_fake_semantics
+    );
+    println!(
+        "  Ruler 6 (Surgical Lesion at J_AB)   : Healthy {:>5.1}% -> Cut J_AB {:>5.1}% -> Restored {:>5.1}%",
+        f.late_mounted_consumer_c_yield * 100.0,
+        f.surgical_lesion_consumer_c_yield * 100.0,
+        f.surgical_restore_consumer_c_yield * 100.0
+    );
+    let cmp = &f.adapter_comparison;
+    println!("  Honest Omniscient-Adapter Cost Comparison:");
+    println!(
+        "    - Hand-Written Omniscient Adapter : {:>2} probes | {:>4.1} ops/commit | {} private assumption | {:>5.1}% after 0/1 swap",
+        cmp.omniscient_formation_probes,
+        cmp.omniscient_steady_ops_per_commit,
+        cmp.omniscient_private_assumptions,
+        cmp.omniscient_yield_after_inverted_swap * 100.0
+    );
+    println!(
+        "    - Junction-Grown Unit (J_AB)      : {:>2} probes | {:>4.1} ops/commit | {} private cells read | {:>5.1}% after 0/1 swap",
+        cmp.grown_junction_formation_probes,
+        cmp.grown_junction_steady_ops_per_commit,
+        cmp.grown_junction_private_cells_accessed,
+        cmp.grown_junction_yield_after_inverted_swap * 100.0
+    );
 }
 
 fn export_traces(trace_dir: &Path, seed: u64) -> std::io::Result<()> {
@@ -30,6 +87,10 @@ fn export_traces(trace_dir: &Path, seed: u64) -> std::io::Result<()> {
     fs::write(
         trace_dir.join("full_suite_report.json"),
         serde_json::to_string_pretty(&report).unwrap(),
+    )?;
+    fs::write(
+        trace_dir.join("00_flagship_emergence.json"),
+        serde_json::to_string_pretty(&report.flagship_v02_emergence).unwrap(),
     )?;
     fs::write(
         trace_dir.join("01_living_tools.json"),
@@ -113,6 +174,11 @@ fn main() {
             }
 
             print_banner();
+            if target == "all" || target == "flagship" {
+                let f = run_flagship_emergence_suite().expect("flagship_emergence_suite failed");
+                print_flagship_summary(&f);
+            }
+
             if target == "all" || target == "living-tools" {
                 let s1 = run_organism_01_living_tools().expect("01_living_tools failed");
                 println!(
@@ -230,7 +296,8 @@ fn main() {
             let report = run_falsification_suite(seed).expect("falsification suite failed");
             let elapsed = t0.elapsed();
 
-            println!("Seed                 : {seed}");
+            print_flagship_summary(&report.flagship_v02_emergence);
+            println!("\nSeed                 : {seed}");
             println!("Elapsed              : {elapsed:.2?}");
             println!("All Invariants Passed: {}", report.all_invariants_passed);
 
@@ -251,29 +318,53 @@ fn main() {
                 std::process::exit(1);
             }
         }
-        "run" => {
+        "run" | "session" => {
             let Some(path_str) = args.get(2) else {
-                eprintln!("Usage: lifeop run <path/to/blueprint.lo>");
+                eprintln!("Usage: lifeop {cmd} <path/to/package_dir_or_file.lo>");
                 std::process::exit(2);
             };
             print_banner();
             let path = PathBuf::from(path_str);
-            match blueprint::execute_blueprint_file(&path) {
-                Ok(rep) => {
-                    println!(
-                        "[Blueprint Executed] space=`{}` | cells={} | promises={} | operators={} | ports={:?} | steers={} | assertions_passed={}",
-                        rep.space_name,
-                        rep.cells_registered,
-                        rep.promises_committed,
-                        rep.operators_mounted,
-                        rep.emergent_ports_born,
-                        rep.steer_actions_applied,
-                        rep.assertions_passed
-                    );
-                    println!("{}", serde_json::to_string_pretty(&rep).unwrap());
+            match blueprint::execute_lo_path(&path) {
+                Ok(outcome) => {
+                    match &outcome {
+                        LoExecutionOutcome::Session(rep) => {
+                            println!(
+                                "[Session Executed] session=`{}` | units={:?} | junctions={:?} | actions={} | assertions_passed={}",
+                                rep.session_name,
+                                rep.units_mounted,
+                                rep.junctions_formed,
+                                rep.actions_invoked,
+                                rep.assertions_passed
+                            );
+                        }
+                        LoExecutionOutcome::UnitPackage(rep) => {
+                            println!(
+                                "[Unit Package Mounted] unit=`{}` (owner=`{}`) | public_cells={:?} | private_cells={:?} | act_ports={:?}",
+                                rep.unit_name,
+                                rep.owner_name,
+                                rep.public_cells,
+                                rep.private_cells,
+                                rep.act_ports
+                            );
+                        }
+                        LoExecutionOutcome::Blueprint(rep) => {
+                            println!(
+                                "[Blueprint Executed] space=`{}` | cells={} | promises={} | operators={} | ports={:?} | steers={} | assertions_passed={}",
+                                rep.space_name,
+                                rep.cells_registered,
+                                rep.promises_committed,
+                                rep.operators_mounted,
+                                rep.emergent_ports_born,
+                                rep.steer_actions_applied,
+                                rep.assertions_passed
+                            );
+                        }
+                    }
+                    println!("{}", serde_json::to_string_pretty(&outcome).unwrap());
                 }
                 Err(err) => {
-                    eprintln!("Blueprint error in `{}`: {err}", path.display());
+                    eprintln!(".lo execution error in `{}`: {err}", path.display());
                     std::process::exit(1);
                 }
             }
@@ -288,7 +379,9 @@ fn main() {
             run_http_visualizer_server(port, &cwd).expect("HTTP visualizer server error");
         }
         other => {
-            eprintln!("Unknown command `{other}`. Available: `run`, `demo`, `bench`, `serve`.");
+            eprintln!(
+                "Unknown command `{other}`. Available: `run`, `session`, `demo`, `bench`, `serve`."
+            );
             std::process::exit(2);
         }
     }

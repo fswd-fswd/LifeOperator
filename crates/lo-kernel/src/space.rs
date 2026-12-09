@@ -1,16 +1,20 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use lo_core::{
-    CallerId, CellId, Charter, FiberId, LoError, MeterLedger, OpId, PortId, PromiseId,
-    ProvenanceCone, Rights, SideEffectClass, TemporalTrace, Value,
+    ActPortId, CallerId, CellId, Charter, FiberId, JunctionId, LoError, MeterLedger, ObservePortId,
+    OpId, PortId, PromiseId, ProvenanceCone, Rights, SideEffectClass, TemporalTrace, UnitId, Value,
 };
-use lo_ir::{CoordRef, CrystallizedTree, DenseMat, GuardedEvalResult, IrEnv, OpGraph};
+use lo_ir::{
+    CoordRef, CrystallizedTree, DenseMat, GuardedEvalResult, IrEnv, OpGraph, SemanticAnchor,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::device::BoundaryDevice;
 use crate::governance::{
     ActionDecision, CandidateDrive, GovernanceGate, HesitationReason, HesitationReport,
 };
+use crate::scheduler::{Junction, ScheduledMessage};
+use crate::unit::{ActPort, ActReceipt, ObservePort, ResponsivenessPromise, Unit, UnitOrigin};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CellSpec {
@@ -87,7 +91,10 @@ pub struct FiberState {
     pub owner: CallerId,
     pub charter: Charter,
     pub epoch: u64,
+    pub clock_ms: f64,
     pub traces: BTreeMap<CellId, TemporalTrace>,
+    pub pending_messages: Vec<ScheduledMessage>,
+    pub last_act_invoked: Option<(ActPortId, Value)>,
 }
 
 /// Structured audit & visualization trace event emitted by `Space` operations.
@@ -150,6 +157,43 @@ pub enum TraceEvent {
         conflicting_promise: PromiseId,
         relaxed_in_fork: bool,
     },
+    UnitMounted {
+        unit: UnitId,
+        name: String,
+        origin: UnitOrigin,
+    },
+    JunctionAllocatedState {
+        junction: JunctionId,
+        cell: CellId,
+        label: String,
+    },
+    ObservePortPublished {
+        junction: JunctionId,
+        unit: UnitId,
+        port: ObservePortId,
+        name: String,
+        anchor: SemanticAnchor,
+    },
+    ActPortPublished {
+        junction: JunctionId,
+        unit: UnitId,
+        port: ActPortId,
+        name: String,
+        public_intent: Option<String>,
+    },
+    ActPortInvoked {
+        fiber: FiberId,
+        caller: CallerId,
+        port: ActPortId,
+        port_name: String,
+        arg: Value,
+        receipt: ActReceipt,
+    },
+    UnitLesioned {
+        unit: UnitId,
+        name: String,
+        active: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -165,9 +209,9 @@ pub enum SteerOutcome {
     },
 }
 
-struct FiberIrView<'a> {
-    fiber: &'a FiberState,
-    cells: &'a BTreeMap<CellId, CellSpec>,
+pub(crate) struct FiberIrView<'a> {
+    pub(crate) fiber: &'a FiberState,
+    pub(crate) cells: &'a BTreeMap<CellId, CellSpec>,
 }
 
 impl<'a> IrEnv for FiberIrView<'a> {
@@ -207,6 +251,11 @@ pub struct Space {
     pub operators: BTreeMap<OpId, OperatorEntry>,
     pub promises: BTreeMap<PromiseId, PromiseEntry>,
     pub emergent_ports: BTreeMap<PortId, EmergentPort>,
+    pub units: BTreeMap<UnitId, Unit>,
+    pub observe_ports: BTreeMap<ObservePortId, ObservePort>,
+    pub act_ports: BTreeMap<ActPortId, ActPort>,
+    pub responsiveness_promises: BTreeMap<PromiseId, ResponsivenessPromise>,
+    pub junctions: BTreeMap<JunctionId, Junction>,
     pub fibers: BTreeMap<FiberId, FiberState>,
     pub devices: BTreeMap<String, Box<dyn BoundaryDevice>>,
     pub governance: GovernanceGate,
@@ -217,11 +266,16 @@ pub struct Space {
     /// `meter.tutor_calls` until ownership of the Tutor is dropped.
     pub tethered_tutor_ops: BTreeSet<OpId>,
     pub is_shadow: bool,
-    next_cell_id: u32,
-    next_op_id: u32,
-    next_promise_id: u32,
-    next_port_id: u32,
-    next_fiber_id: u64,
+    pub(crate) next_cell_id: u32,
+    pub(crate) next_op_id: u32,
+    pub(crate) next_promise_id: u32,
+    pub(crate) next_port_id: u32,
+    pub(crate) next_unit_id: u32,
+    pub(crate) next_obs_port_id: u32,
+    pub(crate) next_act_port_id: u32,
+    pub(crate) next_junction_id: u32,
+    pub(crate) next_msg_seq: u64,
+    pub(crate) next_fiber_id: u64,
 }
 
 impl Space {
@@ -237,6 +291,11 @@ impl Space {
             operators: BTreeMap::new(),
             promises: BTreeMap::new(),
             emergent_ports: BTreeMap::new(),
+            units: BTreeMap::new(),
+            observe_ports: BTreeMap::new(),
+            act_ports: BTreeMap::new(),
+            responsiveness_promises: BTreeMap::new(),
+            junctions: BTreeMap::new(),
             fibers: BTreeMap::new(),
             devices: BTreeMap::new(),
             governance: GovernanceGate::new(0.15, thresh.max(0.55)),
@@ -248,6 +307,11 @@ impl Space {
             next_op_id: 0,
             next_promise_id: 0,
             next_port_id: 0,
+            next_unit_id: 0,
+            next_obs_port_id: 0,
+            next_act_port_id: 0,
+            next_junction_id: 0,
+            next_msg_seq: 1,
             next_fiber_id: 1,
         }
     }
@@ -346,7 +410,10 @@ impl Space {
                 owner: caller,
                 charter,
                 epoch: 0,
+                clock_ms: 0.0,
                 traces,
+                pending_messages: Vec::new(),
+                last_act_invoked: None,
             },
         );
         id
@@ -1182,10 +1249,20 @@ impl Space {
             p.pinned = false;
         }
         child.emergent_ports = self.emergent_ports.clone();
+        child.units = self.units.clone();
+        child.observe_ports = self.observe_ports.clone();
+        child.act_ports = self.act_ports.clone();
+        child.responsiveness_promises = self.responsiveness_promises.clone();
+        child.junctions = self.junctions.clone();
         child.next_cell_id = self.next_cell_id;
         child.next_op_id = self.next_op_id;
         child.next_promise_id = self.next_promise_id;
         child.next_port_id = self.next_port_id;
+        child.next_unit_id = self.next_unit_id;
+        child.next_obs_port_id = self.next_obs_port_id;
+        child.next_act_port_id = self.next_act_port_id;
+        child.next_junction_id = self.next_junction_id;
+        child.next_msg_seq = self.next_msg_seq;
         child.next_fiber_id = self.next_fiber_id + 1;
         for (name, dev) in &self.devices {
             if let Some(cloned_dev) = dev.fork_shadow() {
@@ -1239,8 +1316,21 @@ impl Space {
             .collect();
         shadow.operators = self.operators.clone();
         shadow.promises = self.promises.clone();
+        shadow.emergent_ports = self.emergent_ports.clone();
+        shadow.units = self.units.clone();
+        shadow.observe_ports = self.observe_ports.clone();
+        shadow.act_ports = self.act_ports.clone();
+        shadow.responsiveness_promises = self.responsiveness_promises.clone();
+        shadow.junctions = self.junctions.clone();
         shadow.next_cell_id = self.next_cell_id;
         shadow.next_op_id = self.next_op_id;
+        shadow.next_promise_id = self.next_promise_id;
+        shadow.next_port_id = self.next_port_id;
+        shadow.next_unit_id = self.next_unit_id;
+        shadow.next_obs_port_id = self.next_obs_port_id;
+        shadow.next_act_port_id = self.next_act_port_id;
+        shadow.next_junction_id = self.next_junction_id;
+        shadow.next_msg_seq = self.next_msg_seq;
         for (dname, dev) in &self.devices {
             if let Some(cloned) = dev.fork_shadow() {
                 shadow.devices.insert(dname.clone(), cloned);

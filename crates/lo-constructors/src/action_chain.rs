@@ -1,0 +1,144 @@
+use lo_core::{values_agree, LoError, Value};
+use lo_ir::{ClosedLoopActionIr, SemanticAnchor};
+use lo_kernel::{ConstructCap, JunctionView, PublicActPortSummary};
+
+use crate::contract::{LocalConstructorUnit, SynthesisBudget, SynthesisReport};
+
+/// Synthesizes a closed-loop `PreconditionFeedbackChain` `ActPort` at a `Junction` by combining
+/// a newly born `ObservePort` (`ready_sense`) with preparatory actuation and external
+/// `EffectContract` verification.
+///
+/// Strictly refuses to guess semantics when `ready_sense` is `DistinguishableUnanchored` and no
+/// external witness cell is visible (`Err(LoError::CalibrationFailed)`).
+#[derive(Clone, Debug, Default)]
+pub struct ActionChainConstructor;
+
+impl ActionChainConstructor {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+impl LocalConstructorUnit for ActionChainConstructor {
+    fn name(&self) -> &str {
+        "ActionChainConstructor"
+    }
+
+    fn attempt_local_growth(
+        &self,
+        view: &JunctionView,
+        cap: &mut ConstructCap<'_>,
+        budget: &mut SynthesisBudget,
+    ) -> Result<SynthesisReport, LoError> {
+        let mut report = SynthesisReport {
+            constructor_name: self.name().to_string(),
+            ..Default::default()
+        };
+
+        let commit_act: PublicActPortSummary = view
+            .available_act_ports
+            .iter()
+            .find(|a| a.effect_contract.is_some())
+            .cloned()
+            .ok_or_else(|| {
+                LoError::NotFound("no target ActPort with public EffectContract at junction".into())
+            })?;
+        let ec = commit_act.effect_contract.clone().unwrap();
+
+        if !view.cell_names.contains_key(&ec.witness_cell) {
+            return Err(LoError::CalibrationFailed(format!(
+                "cannot ground EffectContract '{}' without visible witness cell {:?}",
+                ec.public_intent, ec.witness_cell
+            )));
+        }
+
+        // Find an anchored ObservePort matching `ec.public_intent`
+        let obs_port = view
+            .available_observe_ports
+            .iter()
+            .find(|o| match &o.anchor {
+                SemanticAnchor::Anchored { public_concept, .. } => {
+                    public_concept == &ec.public_intent
+                }
+                SemanticAnchor::DistinguishableUnanchored { .. } => false,
+            })
+            .cloned()
+            .ok_or_else(|| {
+                LoError::CalibrationFailed(format!(
+                    "no externally anchored ObservePort available to ground '{}'",
+                    ec.public_intent
+                ))
+            })?;
+
+        let prep_candidates: Vec<PublicActPortSummary> = view
+            .available_act_ports
+            .iter()
+            .filter(|a| {
+                a.is_probe_safe && a.effect_contract.is_none() && a.accepted_args_hint.len() >= 2
+            })
+            .cloned()
+            .collect();
+
+        let probes_before = budget.probes_used;
+
+        for prep in &prep_candidates {
+            for cand_arg in &prep.accepted_args_hint {
+                budget.consume_probe()?;
+                let _ = cap.issue_probe(prep.id, cand_arg.clone())?;
+                let sensed = cap.eval_observe_port(obs_port.id)?;
+
+                if values_agree(&sensed, &Value::ExactInt(1), 1e-9) {
+                    let ir = ClosedLoopActionIr::PreconditionFeedbackChain {
+                        readiness_obs: obs_port.id,
+                        ready_value: Value::ExactInt(1),
+                        prep_act: prep.id,
+                        prep_arg: cand_arg.clone(),
+                        commit_act: commit_act.id,
+                        timeout_ms: (view.trace_window_ms * 4.0).max(50.0),
+                    };
+
+                    let act_id =
+                        cap.publish_act_port(self.name(), "reliable_commit", Some(ec.clone()), ir)?;
+
+                    // Held-out end-to-end closed-loop verification from an explicitly disarmed state!
+                    if let Some(other_arg) = prep
+                        .accepted_args_hint
+                        .iter()
+                        .find(|a| !values_agree(a, cand_arg, 1e-9))
+                    {
+                        budget.consume_probe()?;
+                        let _ = cap.issue_probe(prep.id, other_arg.clone())?;
+                    }
+                    budget.consume_probe()?;
+                    let verify_obs =
+                        cap.issue_probe(act_id, Value::Text("VERIFY_CLOSED_LOOP".into()))?;
+                    let witness_hit = verify_obs
+                        .arrived_cells
+                        .iter()
+                        .find(|(c, _)| *c == ec.witness_cell)
+                        .map(|(_, v)| values_agree(v, &ec.expected_witness, 1e-9))
+                        .unwrap_or(false);
+
+                    if !witness_hit {
+                        return Err(LoError::CalibrationFailed(
+                            "closed-loop action chain failed held-out witness verification".into(),
+                        ));
+                    }
+
+                    report.published_act_ports.push(act_id);
+                    report.probes_issued = budget.probes_used - probes_before;
+                    report.causal_anchor = Some(obs_port.anchor.clone());
+                    report.notes.push(format!(
+                        "grew PreconditionFeedbackChain 'reliable_commit' (prep={}({}), commit={})",
+                        prep.name, cand_arg, commit_act.name
+                    ));
+                    return Ok(report);
+                }
+            }
+        }
+
+        Err(LoError::CalibrationFailed(
+            "no candidate preparatory action drove readiness observer to ready state".into(),
+        ))
+    }
+}

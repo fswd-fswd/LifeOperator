@@ -5,16 +5,19 @@ members = [
     "crates/lo-ir",
     "crates/lo-kernel",
     "crates/lo-evolve",
+    "crates/lo-constructors",
+    "crates/lo-lang",
     "crates/lo-cuda",
     "crates/lo-ffi",
     "crates/lo-cli",
 ]
 
 [workspace.package]
-version = "0.1.0-alpha.1"
+version = "0.2.0-alpha.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Gehua Weng <wenggehua@westlake.edu.cn>"]
+repository = "https://github.com/gehuaweng/LifeOperator"
 
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }
@@ -23,6 +26,8 @@ lo-core = { path = "crates/lo-core" }
 lo-ir = { path = "crates/lo-ir" }
 lo-kernel = { path = "crates/lo-kernel" }
 lo-evolve = { path = "crates/lo-evolve" }
+lo-constructors = { path = "crates/lo-constructors" }
+lo-lang = { path = "crates/lo-lang" }
 lo-cuda = { path = "crates/lo-cuda" }
 lo-ffi = { path = "crates/lo-ffi" }
 

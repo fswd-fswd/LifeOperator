@@ -1,8 +1,37 @@
 {
-  "runtime_version": "0.1.0-alpha.1",
+  "runtime_version": "0.2.0-alpha.1",
   "kernel_solver_backend": "Rust-Dense-Jacobi-f64+Exact-i128",
   "batch_accelerator_backend": "NVIDIA-CUDA-sm_80",
-  "seed": 979797,
+  "seed": 42,
+  "flagship_v02_emergence": {
+    "pre_growth_blind_yield": 0.0,
+    "late_mounted_consumer_c_yield": 1.0,
+    "second_order_downstream_d_yield": 1.0,
+    "within_window_d6_w25_grew": true,
+    "expired_window_d35_w20_blocked_by_eviction": true,
+    "passive_status_constant_idle_separation": 0.0,
+    "active_probe_heldout_separation_acc": 1.0,
+    "junction_allocated_state_cells": 1,
+    "grown_observe_port_name": "ready_sense",
+    "grown_act_port_name": "reliable_commit",
+    "owner_a_post_growth_setpoint_tracking_acc": 1.0,
+    "high_load_safe_hesitation_zero_corrupt": true,
+    "downward_feedback_recorded_at_junction": true,
+    "inverted_partner_calibrated_consumer_c_yield": 1.0,
+    "unanchored_observer_discovered_without_fake_semantics": true,
+    "surgical_lesion_consumer_c_yield": 0.0,
+    "surgical_restore_consumer_c_yield": 1.0,
+    "adapter_comparison": {
+      "omniscient_formation_probes": 0,
+      "grown_junction_formation_probes": 14,
+      "omniscient_steady_ops_per_commit": 5.0,
+      "grown_junction_steady_ops_per_commit": 19.0,
+      "omniscient_private_assumptions": 1,
+      "grown_junction_private_cells_accessed": 0,
+      "omniscient_yield_after_inverted_swap": 0.0,
+      "grown_junction_yield_after_inverted_swap": 1.0
+    }
+  },
   "organism_01_living_tools": {
     "shadow_probes_used": 96,
     "tutor_calls_during_growth": 1,
@@ -3879,7 +3908,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -3895,7 +3924,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -3911,7 +3940,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }
@@ -3927,7 +3956,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -3943,7 +3972,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -3959,7 +3988,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }
@@ -3975,7 +4004,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -3991,7 +4020,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -4007,7 +4036,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }
@@ -4023,7 +4052,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -4039,7 +4068,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -4055,7 +4084,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }
@@ -4071,7 +4100,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -4087,7 +4116,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -4103,7 +4132,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }
@@ -4119,7 +4148,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -4135,7 +4164,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -4151,7 +4180,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }
@@ -4167,7 +4196,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -4183,7 +4212,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -4199,7 +4228,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }
@@ -4215,7 +4244,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -4231,7 +4260,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -4247,7 +4276,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }
@@ -4263,7 +4292,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -4279,7 +4308,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -4295,7 +4324,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }
@@ -4311,7 +4340,7 @@
             "Commit": {
               "chosen_action_index": 1,
               "consequence_id": 1,
-              "clash_energy": 0.05651107230075148,
+              "clash_energy": 0.05774225905857054,
               "result": {
                 "ExactInt": 1
               }
@@ -4327,7 +4356,7 @@
             "Commit": {
               "chosen_action_index": 2,
               "consequence_id": 2,
-              "clash_energy": 0.051868451665975986,
+              "clash_energy": 0.05134461564704995,
               "result": {
                 "ExactInt": 2
               }
@@ -4343,7 +4372,7 @@
             "Commit": {
               "chosen_action_index": 0,
               "consequence_id": 0,
-              "clash_energy": 0.05452651933761936,
+              "clash_energy": 0.059633095540122305,
               "result": {
                 "ExactInt": 0
               }

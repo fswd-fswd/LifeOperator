@@ -1,0 +1,15 @@
+[package]
+name = "lo-constructors"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Zero-omniscience local circuit constructors growing active-probe observers and closed-loop actions at contact junctions"
+
+[dependencies]
+lo-core = { path = "../lo-core" }
+lo-ir = { path = "../lo-ir" }
+lo-kernel = { path = "../lo-kernel" }
+lo-evolve = { path = "../lo-evolve" }
+serde = { workspace = true }

@@ -2,6 +2,7 @@ use lo_core::LoError;
 use lo_cuda::AccelBackend;
 use serde::{Deserialize, Serialize};
 
+use crate::flagship::{run_flagship_emergence_suite, FlagshipEmergenceSummary};
 use crate::organisms::{
     run_organism_01_living_tools, run_organism_02_promise_growth, run_organism_03_species_ladder,
     LivingToolsSummary, PromiseGrowthSummary, SpeciesLadderSummary,
@@ -15,6 +16,7 @@ pub struct FalsificationBenchmarkReport {
     /// Hardware batch accelerator available via `lo-cuda` (`CPU-Reference` or `NVIDIA-CUDA-sm_80`).
     pub batch_accelerator_backend: String,
     pub seed: u64,
+    pub flagship_v02_emergence: FlagshipEmergenceSummary,
     pub organism_01_living_tools: LivingToolsSummary,
     pub organism_02_promise_growth: PromiseGrowthSummary,
     pub organism_03_species_ladder: SpeciesLadderSummary,
@@ -23,9 +25,34 @@ pub struct FalsificationBenchmarkReport {
 
 pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport, LoError> {
     let backend = AccelBackend::detect();
+    let flagship = run_flagship_emergence_suite()?;
     let org1 = run_organism_01_living_tools()?;
     let org2 = run_organism_02_promise_growth()?;
     let org3 = run_organism_03_species_ladder(seed)?;
+
+    let flagship_ok = flagship.pre_growth_blind_yield == 0.0
+        && flagship.late_mounted_consumer_c_yield == 1.0
+        && flagship.second_order_downstream_d_yield == 1.0
+        && flagship.within_window_d6_w25_grew
+        && flagship.expired_window_d35_w20_blocked_by_eviction
+        && flagship.passive_status_constant_idle_separation == 0.0
+        && flagship.active_probe_heldout_separation_acc == 1.0
+        && flagship.junction_allocated_state_cells == 1
+        && flagship.owner_a_post_growth_setpoint_tracking_acc == 1.0
+        && flagship.high_load_safe_hesitation_zero_corrupt
+        && flagship.downward_feedback_recorded_at_junction
+        && flagship.inverted_partner_calibrated_consumer_c_yield == 1.0
+        && flagship.unanchored_observer_discovered_without_fake_semantics
+        && flagship.surgical_lesion_consumer_c_yield == 0.0
+        && flagship.surgical_restore_consumer_c_yield == 1.0
+        && flagship
+            .adapter_comparison
+            .omniscient_yield_after_inverted_swap
+            == 0.0
+        && flagship
+            .adapter_comparison
+            .grown_junction_yield_after_inverted_swap
+            == 1.0;
 
     let org1_ok = org1.detached_third_party_acc == 1.0
         && org1.tutor_calls_after_detachment == 0
@@ -60,9 +87,10 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         kernel_solver_backend: "Rust-Dense-Jacobi-f64+Exact-i128".to_string(),
         batch_accelerator_backend: backend.label().to_string(),
         seed,
+        flagship_v02_emergence: flagship,
         organism_01_living_tools: org1,
         organism_02_promise_growth: org2,
         organism_03_species_ladder: org3,
-        all_invariants_passed: org1_ok && org2_ok && org3_ok,
+        all_invariants_passed: flagship_ok && org1_ok && org2_ok && org3_ok,
     })
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LifeOperator Visual Inspector — v0.1.0-alpha</title>
+  <title>LifeOperator Visual Inspector — v0.2.0-alpha.1</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -46,6 +46,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
     }
     .badge {
       font-family: var(--mono);
@@ -79,7 +80,7 @@
       border: 1px solid transparent;
       border-bottom: none;
       padding: 10px 16px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       border-radius: 8px 8px 0 0;
@@ -92,7 +93,7 @@
       border-color: var(--border);
     }
     main {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       padding: 24px 32px 48px;
     }
@@ -100,7 +101,7 @@
     .tab-pane.active { display: block; }
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
       gap: 20px;
     }
     .card {
@@ -160,18 +161,44 @@
       background: rgba(251, 191, 36, 0.14);
       color: var(--warn);
     }
+    .btn.danger {
+      border-color: rgba(248, 113, 113, 0.5);
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--danger);
+    }
     .kv-box {
       background: var(--panel-alt);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 12px 14px;
       font-family: var(--mono);
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       margin-top: 12px;
+    }
+    .code-box {
+      background: #0c1224;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      overflow-x: auto;
+      white-space: pre;
+      color: #d6e2ff;
+      margin-top: 10px;
+    }
+    .hl-line {
+      background: rgba(94, 234, 212, 0.14);
+      color: var(--accent);
+      display: inline-block;
+      width: 100%;
+      padding: 1px 4px;
+      border-left: 3px solid var(--accent);
     }
     .kv-line {
       display: flex;
       justify-content: space-between;
+      gap: 12px;
       padding: 4px 0;
       border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
     }
@@ -182,7 +209,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       margin-top: 10px;
     }
     th, td {
@@ -217,10 +244,10 @@
     <div class="brand">
       <h1>
         LifeOperator Visual Inspector
-        <span class="badge" id="ver-badge">v0.1.0-alpha</span>
-        <span class="badge ok" id="inv-badge">All Falsification Invariants: PASS</span>
+        <span class="badge" id="ver-badge">v0.2.0-alpha.1</span>
+        <span class="badge ok" id="inv-badge">All 6 v0.2 Rulers + 3 Classic Suites: PASS</span>
       </h1>
-      <p>Living Runtime &amp; Operating Kernel for Self-Evolving Programs — Space · Operator · Promise · Tutor→Crystallize→Detach</p>
+      <p>Self-Constructing Runtime for Living Software — Unit · Junction · Active-Probe Birth · Late-Mount Inheritance · Surgical Lesion</p>
     </div>
     <div>
       <label class="btn" style="display:inline-block;">
@@ -231,14 +258,86 @@
   </header>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="tab-tools">01 · Living Tools (Shadow → Detach)</button>
-    <button class="tab-btn" data-tab="tab-promise">02 · Promise-Preserving Growth &amp; Speciation</button>
-    <button class="tab-btn" data-tab="tab-ladder">03 · Species Emergence Ladder &amp; Audit</button>
+    <button class="tab-btn active" data-tab="tab-flagship">00 · Flagship v0.2 Emergence &amp; Surgical Lesion</button>
+    <button class="tab-btn" data-tab="tab-tools">01 · Living Tools (Shadow → Detach)</button>
+    <button class="tab-btn" data-tab="tab-promise">02 · Promise Nullspace &amp; Speciation</button>
+    <button class="tab-btn" data-tab="tab-ladder">03 · Species Ladder &amp; Full Audit</button>
   </nav>
 
   <main>
+    <!-- TAB 0: FLAGSHIP v0.2 EMERGENCE -->
+    <section id="tab-flagship" class="tab-pane active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Multi-Package Encounter (`A + B → J_AB → C → D`)</h2>
+          <p class="sub">
+            <code>UnitB</code> hides readiness inside a private cell while passive <code>b_public_status</code> stays <code>"IDLE"</code>.
+            Test finite transport delay <code>d</code> vs. window <code>W = 25ms</code>, inverted <code>0/1</code> partner swap, <code>Owner_A</code> setpoint shifts, and surgical lesion of <code>J_AB</code>.
+          </p>
+
+          <div class="control-row">
+            <label><span>Mounted Partner Package (`UnitB`)</span></label>
+            <select id="flag-partner">
+              <option value="normal">02_unit_b.lo (Private hidden 1 = armed, echo = "ECHO_RESONANCE_HIGH")</option>
+              <option value="inverted">02_unit_b_inverted.lo (Inverted: hidden 0 = armed, echo = "INV_ECHO_ALPHA")</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <label>
+              <span>Signal Transport Delay <code>d</code> (vs. Trace Retention Window <code>W = 25.0 ms</code>)</span>
+              <span id="lbl-delay">d = 6.0 ms (Survives ≤ W)</span>
+            </label>
+            <input type="range" id="slider-delay" min="2" max="40" step="1" value="6" />
+          </div>
+
+          <div class="control-row">
+            <label>
+              <span><code>Owner_A</code> Live Setpoint <code>a_target_rate</code> (Probe Ceiling = 85.0)</span>
+              <span id="lbl-rate">25.0 Hz</span>
+            </label>
+            <input type="range" id="slider-rate" min="20" max="100" step="1" value="25" />
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+            <button class="btn danger" id="btn-toggle-lesion">Surgical Lesion: Cut Grown Unit at J_AB</button>
+          </div>
+
+          <svg class="viz-svg" id="flagship-svg" viewBox="0 0 560 225" style="margin-top:16px; height:225px;"></svg>
+        </div>
+
+        <div class="card">
+          <h2>Exact Growth Locus at `J_AB` &amp; Single-Line Late-Mount Invocation</h2>
+          <p class="sub">Zero `&amp;mut Space` backdoor: <code>lo-constructors</code> sees only non-expired local traces via <code>JunctionView</code> + <code>ConstructCap</code>.</p>
+
+          <div class="kv-box" id="flagship-live-metrics"></div>
+
+          <div class="code-box" id="flagship-code-locus"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <h2>Honest Cost &amp; Fragility Baseline: Hand-Written Omniscient Adapter vs. Junction-Grown `Unit`</h2>
+        <p class="sub">
+          We report steady-state overhead honestly: an omniscient human adapter that hardcodes <code>UnitB</code>'s private <code>1 == armed</code> convention uses fewer steady-state ops, but breaks immediately (`0.0%`) when <code>02_unit_b_inverted.lo</code> is mounted.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Mechanism</th>
+              <th>Exploratory Formation Probes</th>
+              <th>Steady-State Ops / Commit</th>
+              <th>Private Neighbor Cells Read</th>
+              <th>Yield After Inverted `0/1` Swap (`0` Edits to `C`)</th>
+            </tr>
+          </thead>
+          <tbody id="adapter-cmp-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- TAB 1: LIVING TOOLS -->
-    <section id="tab-tools" class="tab-pane active">
+    <section id="tab-tools" class="tab-pane">
       <div class="grid-2">
         <div class="card">
           <h2>Interactive Request Probe (Post-Tutor Detachment)</h2>
@@ -288,7 +387,7 @@
 
           <div class="kv-box" style="margin-top:14px;">
             <div class="kv-line"><span>Extracted Minimal Guard</span><span><code>["/issued_by/office", "/stationery/edition"]</code> (<code>/ink_color</code> rejected)</span></div>
-            <div class="kv-line"><span>Tutor Handle State</span><span class="status-consent">Physically Detached (0 LLM calls)</span></div>
+            <div class="kv-line"><span>Tutor Handle State</span><span class="status-consent">Consumed by Value (`session.detach`) · 0 LLM calls</span></div>
             <div class="kv-line"><span>Sealed <code>signing_private_key</code></span><span class="status-consent">Protected (0 leaks to Tutor facet)</span></div>
             <div class="kv-line"><span>Steady-State Cost</span><span>11.0 ops/req (Model Est. n* = 2.3 reqs)</span></div>
           </div>
@@ -330,7 +429,7 @@
         <div class="card">
           <h2>Exact 64-Bit Integer Lattice &amp; Copy-on-Conflict Speciation</h2>
           <p class="sub">
-            Left: Integer lattice rationalization preserves exact arithmetic progression &amp; endpoint.
+            Left: Integer lattice rationalization preserves exact arithmetic progression &amp; endpoint (even above <code>2^53</code> in <code>i128</code>).
             Below: Incompatible Caller C wish triggers clean <code>fork_on_conflict</code> speciation.
           </p>
 
@@ -388,11 +487,40 @@
 
   <script>
     const DEFAULT_REPORT = {
-      runtime_version: "0.1.0-alpha.1",
+      runtime_version: "0.2.0-alpha.1",
       kernel_solver_backend: "Rust-Dense-Jacobi-f64+Exact-i128",
       batch_accelerator_backend: "NVIDIA-CUDA-sm_80",
       seed: 20261209,
       all_invariants_passed: true,
+      flagship_v02_emergence: {
+        pre_growth_blind_yield: 0.0,
+        late_mounted_consumer_c_yield: 1.0,
+        second_order_downstream_d_yield: 1.0,
+        within_window_d6_w25_grew: true,
+        expired_window_d35_w20_blocked_by_eviction: true,
+        passive_status_constant_idle_separation: 0.0,
+        active_probe_heldout_separation_acc: 1.0,
+        junction_allocated_state_cells: 1,
+        grown_observe_port_name: "ready_sense",
+        grown_act_port_name: "reliable_commit",
+        owner_a_post_growth_setpoint_tracking_acc: 1.0,
+        high_load_safe_hesitation_zero_corrupt: true,
+        downward_feedback_recorded_at_junction: true,
+        inverted_partner_calibrated_consumer_c_yield: 1.0,
+        unanchored_observer_discovered_without_fake_semantics: true,
+        surgical_lesion_consumer_c_yield: 0.0,
+        surgical_restore_consumer_c_yield: 1.0,
+        adapter_comparison: {
+          omniscient_formation_probes: 0,
+          grown_junction_formation_probes: 14,
+          omniscient_steady_ops_per_commit: 5.0,
+          grown_junction_steady_ops_per_commit: 19.0,
+          omniscient_private_assumptions: 1,
+          grown_junction_private_cells_accessed: 0,
+          omniscient_yield_after_inverted_swap: 0.0,
+          grown_junction_yield_after_inverted_swap: 1.0
+        }
+      },
       organism_01_living_tools: {
         naive_no_counterfactual_acc: 0.625,
         naive_corrupt_live_writes: 13,
@@ -446,6 +574,7 @@
 
     let activeReport = DEFAULT_REPORT;
     let tokyoLinked = false;
+    let jAbLesioned = false;
 
     // Tab switching
     document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -455,6 +584,131 @@
         btn.classList.add("active");
         document.getElementById(btn.dataset.tab).classList.add("active");
       });
+    });
+
+    // Tab 0: Flagship v0.2 Emergence & Surgical Lesion Simulator
+    function updateFlagshipSim() {
+      const partner = document.getElementById("flag-partner").value;
+      const delayMs = parseFloat(document.getElementById("slider-delay").value);
+      const rateHz = parseFloat(document.getElementById("slider-rate").value);
+      const windowMs = 25.0;
+
+      const traceExpired = delayMs > windowMs;
+      const overloaded = rateHz > 85.0;
+      const prepArg = partner === "inverted" ? "0" : "1";
+      const posEcho = partner === "inverted" ? '"INV_ECHO_ALPHA"' : '"ECHO_RESONANCE_HIGH"';
+
+      document.getElementById("lbl-delay").textContent = traceExpired
+        ? `d = ${delayMs.toFixed(1)} ms (> W=25ms · TraceExpired!)`
+        : `d = ${delayMs.toFixed(1)} ms (Survives ≤ W=25ms)`;
+      document.getElementById("lbl-rate").textContent = overloaded
+        ? `${rateHz.toFixed(1)} Hz (> 85.0 · Probe Brake Active)`
+        : `${rateHz.toFixed(1)} Hz (Owner_A Tracked)`;
+
+      let jStateLabel, cVerdict, dVerdict, jStroke, jFill;
+      if (traceExpired) {
+        jStateLabel = `<span class="status-fail">BLOCKED: LoError::TraceExpired (stimulus evicted before echo arrived)</span>`;
+        cVerdict = `<span class="status-fail">0.0% (Falls back to blind UnitB::commit_job)</span>`;
+        dVerdict = `<span class="status-fail">0.0% (Batch incomplete)</span>`;
+        jStroke = "#f87171";
+        jFill = "rgba(248, 113, 113, 0.14)";
+      } else if (jAbLesioned) {
+        jStateLabel = `<span class="status-fail">SURGICALLY LESIONED (set_unit_active = false · A, B, C, D untouched)</span>`;
+        cVerdict = `<span class="status-fail">0.0% (Immediate fallback failure without J_AB)</span>`;
+        dVerdict = `<span class="status-fail">0.0% (2nd-order wave fails)</span>`;
+        jStroke = "#f87171";
+        jFill = "rgba(248, 113, 113, 0.12)";
+      } else if (overloaded) {
+        jStateLabel = `<span class="status-hesitate">SAFE HESITATION (micro_ping honors Owner_A rate ceiling · DownwardLog+1)</span>`;
+        cVerdict = `<span class="status-hesitate">HESITATED SAFELY (0 corrupt/dropped writes)</span>`;
+        dVerdict = `<span class="status-hesitate">PAUSED (Awaiting safe rate budget)</span>`;
+        jStroke = "#fbbf24";
+        jFill = "rgba(251, 191, 36, 0.14)";
+      } else {
+        jStateLabel = `<span class="status-consent">ACTIVE GROWN UNIT (1 state cell + ActiveProbeEcho + PreconditionChain)</span>`;
+        cVerdict = `<span class="status-consent">100.0% Verified ("COMMITTED" · 0 edits to 03_consumer_c.lo)</span>`;
+        dVerdict = `<span class="status-consent">100.0% Verified (2nd-Order C → D Batch Composition)</span>`;
+        jStroke = "#5eead4";
+        jFill = "rgba(94, 234, 212, 0.16)";
+      }
+
+      const omniYield = partner === "inverted"
+        ? `<span class="status-fail">0.0% (Hardcoded arm_gate(1) disarms inverted B!)</span>`
+        : `<span class="status-consent">100.0% (Hardcoded arm_gate(1) matches normal B)</span>`;
+
+      document.getElementById("flagship-live-metrics").innerHTML = `
+        <div class="kv-line"><span>Passive <code>b_public_status</code></span><span><code>"IDLE"</code> in both states (0.0 bit info)</span></div>
+        <div class="kv-line"><span>Junction <code>J_AB</code> Grown Unit</span>${jStateLabel}</div>
+        <div class="kv-line"><span>Calibrated Readiness Signature</span><span><code>micro_ping → ${posEcho}</code> · <code>arm_gate(${prepArg})</code></span></div>
+        <div class="kv-line"><span><code>Owner_A</code> Live <code>a_actual_rate</code></span><span class="status-consent">${rateHz.toFixed(1)} Hz (100% Responsive)</span></div>
+        <div class="kv-line"><span>Late-Mounted <code>03_consumer_c.lo</code></span>${cVerdict}</div>
+        <div class="kv-line"><span>2nd-Order <code>04_downstream_d.lo</code></span>${dVerdict}</div>
+        <div class="kv-line"><span>Omniscient Hardcoded Adapter</span>${omniYield}</div>
+      `;
+
+      document.getElementById("flagship-code-locus").innerHTML =
+`// [Grown at Contact Junction J_AB — 0 private cells read]
+<span class="hl-line">alloc_cell J_AB::ready_sense_cell : Int = 0</span>
+<span class="hl-line">observe ready_sense = ActiveProbeEcho(UnitA::micro_ping -> b_echo_bus == ${posEcho})</span>
+<span class="hl-line">act reliable_commit = PreconditionChain(if !ready_sense => arm_gate(${prepArg}) then commit_job)</span>
+
+// [Late-Mounted 03_consumer_c.lo — 0 edits across partner swaps!]
+unit ConsumerC (owner = owner_c) {
+  act batch_commit_3 (effect_intent = "verified_batch_3_commit", expected = 3) {
+<span class="hl-line">    composite_batch(bind_intent = "verified_gated_commit", batch_len = 3, summary = c_count)</span>
+  }
+}`;
+
+      const dashAttr = (jAbLesioned || traceExpired) ? 'stroke-dasharray="5,5"' : '';
+      document.getElementById("flagship-svg").innerHTML = `
+        <rect x="16" y="24" width="132" height="72" rx="9" fill="#172340" stroke="#60a5fa" stroke-width="2"/>
+        <text x="28" y="48" fill="#e7ecf8" font-size="13" font-weight="bold">01 · UnitA</text>
+        <text x="28" y="67" fill="#9aa8c7" font-size="11" font-family="monospace">rate=${rateHz.toFixed(0)}Hz</text>
+        <text x="28" y="83" fill="#5eead4" font-size="11" font-family="monospace">act: micro_ping</text>
+
+        <rect x="16" y="128" width="132" height="74" rx="9" fill="#172340" stroke="#60a5fa" stroke-width="2"/>
+        <text x="28" y="152" fill="#e7ecf8" font-size="13" font-weight="bold">02 · ${partner === "inverted" ? "UnitB_Inv" : "UnitB"}</text>
+        <text x="28" y="170" fill="#f87171" font-size="11" font-family="monospace">priv armed=${prepArg}</text>
+        <text x="28" y="186" fill="#9aa8c7" font-size="11" font-family="monospace">status="IDLE"</text>
+
+        <rect x="192" y="54" width="176" height="118" rx="11" fill="${jFill}" stroke="${jStroke}" stroke-width="2.5" ${dashAttr}/>
+        <text x="206" y="78" fill="#e7ecf8" font-size="13" font-weight="bold">Junction J_AB</text>
+        <text x="206" y="97" fill="${jStroke}" font-size="11" font-family="monospace">${jAbLesioned ? "[LESIONED / CUT]" : (traceExpired ? "[TRACE EXPIRED]" : "+1 cell: ready_sense")}</text>
+        <text x="206" y="115" fill="#e7ecf8" font-size="11" font-family="monospace">obs: ActiveProbeEcho</text>
+        <text x="206" y="133" fill="#e7ecf8" font-size="11" font-family="monospace">act: reliable_commit</text>
+        <text x="206" y="154" fill="#9aa8c7" font-size="10" font-family="monospace">d=${delayMs}ms / W=${windowMs}ms</text>
+
+        <rect x="412" y="28" width="132" height="70" rx="9" fill="#172340" stroke="${jStroke}" stroke-width="2"/>
+        <text x="424" y="52" fill="#e7ecf8" font-size="13" font-weight="bold">03 · ConsumerC</text>
+        <text x="424" y="70" fill="#9aa8c7" font-size="10" font-family="monospace">late-mounted</text>
+        <text x="424" y="86" fill="${jStroke}" font-size="11" font-family="monospace">1-line intent</text>
+
+        <rect x="412" y="128" width="132" height="70" rx="9" fill="#172340" stroke="${jStroke}" stroke-width="2"/>
+        <text x="424" y="152" fill="#e7ecf8" font-size="13" font-weight="bold">04 · DownstreamD</text>
+        <text x="424" y="170" fill="#9aa8c7" font-size="10" font-family="monospace">2nd-order mount</text>
+        <text x="424" y="186" fill="${jStroke}" font-size="11" font-family="monospace">uses C::batch_3</text>
+
+        <line x1="148" y1="62" x2="192" y2="92" stroke="${jStroke}" stroke-width="2" ${dashAttr}/>
+        <line x1="148" y1="164" x2="192" y2="134" stroke="${jStroke}" stroke-width="2" ${dashAttr}/>
+        <line x1="368" y1="105" x2="412" y2="66" stroke="${jStroke}" stroke-width="2.2" ${dashAttr}/>
+        <line x1="478" y1="98" x2="478" y2="128" stroke="${jStroke}" stroke-width="2.2" ${dashAttr}/>
+      `;
+    }
+
+    document.getElementById("flag-partner").addEventListener("change", updateFlagshipSim);
+    document.getElementById("slider-delay").addEventListener("input", updateFlagshipSim);
+    document.getElementById("slider-rate").addEventListener("input", updateFlagshipSim);
+    document.getElementById("btn-toggle-lesion").addEventListener("click", () => {
+      jAbLesioned = !jAbLesioned;
+      const btn = document.getElementById("btn-toggle-lesion");
+      if (jAbLesioned) {
+        btn.textContent = "Restore Grown Unit at J_AB";
+        btn.className = "btn";
+      } else {
+        btn.textContent = "Surgical Lesion: Cut Grown Unit at J_AB";
+        btn.className = "btn danger";
+      }
+      updateFlagshipSim();
     });
 
     // Tab 1: Living Tools simulator
@@ -515,12 +769,11 @@
       document.getElementById("lbl-p0").textContent = (dElev >= 0 ? "+" : "") + dElev.toFixed(2) + " m";
       document.getElementById("lbl-p1").textContent = (dWarp >= 0 ? "+" : "") + dWarp.toFixed(2) + " m";
 
-      // Basis v0 = [1, 1, 1, 1], Basis v1 = [0.5, -0.5, -0.5, 0.5] -> preserves Roll=(z1+z3)-(z2+z4)=0 & Pitch=(z1+z2)-(z3+z4)=0
       const base = 1.0;
-      const z1 = base + dElev + 0.5 * dWarp; // FL
-      const z2 = base + dElev - 0.5 * dWarp; // FR
-      const z3 = base + dElev - 0.5 * dWarp; // RL
-      const z4 = base + dElev + 0.5 * dWarp; // RR
+      const z1 = base + dElev + 0.5 * dWarp;
+      const z2 = base + dElev - 0.5 * dWarp;
+      const z3 = base + dElev - 0.5 * dWarp;
+      const z4 = base + dElev + 0.5 * dWarp;
 
       const roll = (z1 + z3) - (z2 + z4);
       const pitch = (z1 + z2) - (z3 + z4);
@@ -583,18 +836,37 @@
       `;
     });
 
-    // Tab 3: Render report data
+    // Render full benchmark report
     function renderReport(rep) {
       activeReport = rep;
-      const ver = rep.runtime_version || rep.version || "0.1.0-alpha.1";
+      const ver = rep.runtime_version || rep.version || "0.2.0-alpha.1";
       const backend = rep.kernel_solver_backend
         ? ` · ${rep.kernel_solver_backend} (Batch: ${rep.batch_accelerator_backend || "CPU"})`
-        : (rep.accelerator_backend ? ` · ${rep.accelerator_backend}` : "");
+        : "";
       document.getElementById("ver-badge").textContent = `v${ver}${backend} (seed ${rep.seed})`;
       const invBadge = document.getElementById("inv-badge");
       invBadge.textContent = rep.all_invariants_passed
-        ? "All Falsification Invariants: PASS"
+        ? "All 6 v0.2 Rulers + 3 Classic Suites: PASS"
         : "Falsification Check: FAILED";
+
+      const f = rep.flagship_v02_emergence || DEFAULT_REPORT.flagship_v02_emergence;
+      const cmp = f.adapter_comparison;
+      document.getElementById("adapter-cmp-tbody").innerHTML = `
+        <tr>
+          <td><strong>Hand-Written Omniscient Adapter</strong> <em>(hardcodes <code>arm_gate(1)</code>, skips active ping)</em></td>
+          <td><code>${cmp.omniscient_formation_probes}</code> <em>(human-authored upfront)</em></td>
+          <td><strong>${cmp.omniscient_steady_ops_per_commit.toFixed(1)} ops</strong> <em>(faster steady-state)</em></td>
+          <td><span class="status-fail">${cmp.omniscient_private_assumptions} private assumption</span></td>
+          <td><span class="status-fail">${(cmp.omniscient_yield_after_inverted_swap * 100).toFixed(1)}% (Breaks!)</span></td>
+        </tr>
+        <tr>
+          <td><strong>LifeOperator Junction-Grown <code>Unit</code> (<code>J_AB</code>)</strong> <em>(active probe + closed-loop chain)</em></td>
+          <td><code>${cmp.grown_junction_formation_probes}</code> bounded local probes</td>
+          <td><code>${cmp.grown_junction_steady_ops_per_commit.toFixed(1)} ops</code> <em>(includes active pre/post echo check)</em></td>
+          <td><span class="status-consent">${cmp.grown_junction_private_cells_accessed} private cells read</span></td>
+          <td><span class="status-consent">${(cmp.grown_junction_yield_after_inverted_swap * 100).toFixed(1)}% (Auto-calibrated!)</span></td>
+        </tr>
+      `;
 
       const tbody = document.getElementById("ladder-tbody");
       tbody.innerHTML = rep.organism_03_species_ladder.rows.map(r => {
@@ -613,15 +885,13 @@
 
       const o1 = rep.organism_01_living_tools;
       const o2 = rep.organism_02_promise_growth;
-      const be = o1.break_even_requests_model_estimate || o1.break_even_requests_vs_llm_tutor || 1.3;
-      const naiveCorrupt = o1.naive_corrupt_live_writes !== undefined ? ` (Naive baseline corrupt writes=${o1.naive_corrupt_live_writes})` : "";
+      const be = o1.break_even_requests_model_estimate || 2.3;
       document.getElementById("audit-checks").innerHTML = `
-        <div class="kv-line"><span>[Organism 01] Counterfactual vs Naive Accuracy</span><span class="status-consent">${(o1.detached_third_party_acc*100).toFixed(1)}% vs ${(o1.naive_no_counterfactual_acc*100).toFixed(1)}% (0 Tutor calls post-detach)</span></div>
-        <div class="kv-line"><span>[Organism 01] Steady Cost &amp; Break-Even Model Estimate</span><span class="status-consent">${o1.steady_ops_per_request.toFixed(1)} ops/req (Est. n* = ${be.toFixed(1)} reqs)</span></div>
-        <div class="kv-line"><span>[Organism 01] Sealed Secret Leaked / Measured Corrupt Writes</span><span class="status-consent">${o1.sealed_secret_leaked} / ${o1.corrupt_live_writes}${naiveCorrupt}</span></div>
-        <div class="kv-line"><span>[Organism 02] Multi-Caller Symbiosis Roll/Pitch Drift</span><span class="status-consent">${o2.symbiosis_roll_pitch_residual.toExponential(2)} (${o2.platform_ports_born} ports born)</span></div>
-        <div class="kv-line"><span>[Organism 02] Speciation Parent vs Child Elevation</span><span class="status-consent">${o2.parent_elevation_preserved_after_fork.toFixed(3)} m vs ${o2.child_fork_elevation_after_relax.toFixed(3)} m</span></div>
-        <div class="kv-line"><span>[Organism 02] Exact 64-Bit Stride Steering &amp; Noise Apoptosis</span><span class="status-consent">[${o2.exact_stride_steered_from_to[0].join(", ")}] → [${o2.exact_stride_steered_from_to[1].join(", ")}] (Apoptosis=${o2.coin_flip_noise_apoptosis_verified})</span></div>
+        <div class="kv-line"><span>[v0.2 Ruler 1 &amp; 6] Late-Mount C/D &amp; Surgical Lesion</span><span class="status-consent">Pre ${(f.pre_growth_blind_yield*100).toFixed(1)}% → C ${(f.late_mounted_consumer_c_yield*100).toFixed(1)}% → D ${(f.second_order_downstream_d_yield*100).toFixed(1)}% (Lesion ${(f.surgical_lesion_consumer_c_yield*100).toFixed(1)}% → Restore ${(f.surgical_restore_consumer_c_yield*100).toFixed(1)}%)</span></div>
+        <div class="kv-line"><span>[v0.2 Ruler 2 &amp; 3] Delay Eviction (d&gt;W) &amp; Action-as-Sensor</span><span class="status-consent">Evicted=${f.expired_window_d35_w20_blocked_by_eviction} · Active '${f.grown_observe_port_name}' ${(f.active_probe_heldout_separation_acc*100).toFixed(1)}% (${f.junction_allocated_state_cells} cell)</span></div>
+        <div class="kv-line"><span>[v0.2 Ruler 4 &amp; 5] Owner_A Authority &amp; Inverted 0/1 Swap</span><span class="status-consent">Setpoint Track ${(f.owner_a_post_growth_setpoint_tracking_acc*100).toFixed(1)}% · Inverted Yield ${(f.inverted_partner_calibrated_consumer_c_yield*100).toFixed(1)}% (UnanchoredHonest=${f.unanchored_observer_discovered_without_fake_semantics})</span></div>
+        <div class="kv-line"><span>[Organism 01] Counterfactual vs Naive Accuracy</span><span class="status-consent">${(o1.detached_third_party_acc*100).toFixed(1)}% vs ${(o1.naive_no_counterfactual_acc*100).toFixed(1)}% (0 Tutor calls post-detach · Est. n*=${be.toFixed(1)})</span></div>
+        <div class="kv-line"><span>[Organism 02] Multi-Caller Symbiosis &amp; Exact Stride</span><span class="status-consent">Roll/Pitch=${o2.symbiosis_roll_pitch_residual.toExponential(2)} · [${o2.exact_stride_steered_from_to[0].join(", ")}] → [${o2.exact_stride_steered_from_to[1].join(", ")}]</span></div>
       `;
     }
 
@@ -639,7 +909,7 @@
       reader.readAsText(file);
     });
 
-    // Initial render + automatic fetch when served by `lifeop serve`
+    updateFlagshipSim();
     updateLivingToolsSim();
     updatePlatformSim();
     updateLatticeSim();

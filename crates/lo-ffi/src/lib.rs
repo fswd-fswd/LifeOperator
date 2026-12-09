@@ -6,6 +6,7 @@ use lo_cuda::AccelBackend;
 use lo_evolve::{discover_commitment_preserving_ports, GenesisDiagnosis};
 use lo_ir::{CoordRef, IrOp, OpGraph};
 use lo_kernel::{Space, SteerOutcome};
+use lo_lang::execute_lo_path;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
@@ -329,6 +330,46 @@ pub unsafe extern "C" fn lo_platform_nullspace_json(req_json_ptr: *const c_char)
         mean_elevation: mean_elev,
     };
     to_c_string(serde_json::to_string(&resp).unwrap_or_default())
+}
+
+#[derive(Deserialize)]
+struct ExecuteLoPathRequest {
+    path: String,
+}
+
+/// Executes any `.lo` package directory, live `session`, modular `unit`, or `space` blueprint
+/// over C-ABI JSON, returning structured execution diagnostics and cell snapshots.
+///
+/// # Safety
+/// `req_json_ptr` must be a valid NUL-terminated UTF-8 C string pointer.
+#[no_mangle]
+pub unsafe extern "C" fn lo_execute_lo_path_json(req_json_ptr: *const c_char) -> *mut c_char {
+    if req_json_ptr.is_null() {
+        return to_c_string("{\"ok\":false,\"error\":\"null pointer\"}".into());
+    }
+    let Ok(raw) = CStr::from_ptr(req_json_ptr).to_str() else {
+        return to_c_string("{\"ok\":false,\"error\":\"invalid utf8\"}".into());
+    };
+    let req: ExecuteLoPathRequest = match serde_json::from_str(raw) {
+        Ok(r) => r,
+        Err(e) => return to_c_string(format!("{{\"ok\":false,\"error\":\"{e}\"}}")),
+    };
+    match execute_lo_path(std::path::Path::new(&req.path)) {
+        Ok(outcome) => {
+            let val = serde_json::json!({
+                "ok": true,
+                "outcome": outcome,
+            });
+            to_c_string(serde_json::to_string(&val).unwrap_or_default())
+        }
+        Err(err) => {
+            let val = serde_json::json!({
+                "ok": false,
+                "error": err,
+            });
+            to_c_string(serde_json::to_string(&val).unwrap_or_default())
+        }
+    }
 }
 
 /// Frees a C string allocated by `lo-ffi`.

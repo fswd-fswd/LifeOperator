@@ -11,8 +11,8 @@ pub use charter::{Charter, Facet, Quota, Rights, SideEffectClass};
 pub use meter::MeterLedger;
 pub use provenance::{ProvenanceCone, TemporalTrace, TraceSample};
 pub use value::{
-    discrepancy_magnitude, values_agree, CallerId, CellId, ConflictClaim, FiberId, OpId, PortId,
-    PromiseId, TutorId, Value,
+    discrepancy_magnitude, values_agree, ActPortId, CallerId, CellId, ConflictClaim, FiberId,
+    JunctionId, ObservePortId, OpId, PortId, PromiseId, TutorId, UnitId, Value,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,6 +38,8 @@ pub enum LoError {
         residual: String,
     },
     DeviceError(String),
+    CalibrationFailed(String),
+    TraceExpired(String),
 }
 
 impl fmt::Display for LoError {
@@ -65,6 +67,8 @@ impl fmt::Display for LoError {
                 write!(f, "promise {promise} violated (residual={residual})")
             }
             LoError::DeviceError(msg) => write!(f, "boundary device error: {msg}"),
+            LoError::CalibrationFailed(msg) => write!(f, "semantic calibration failed: {msg}"),
+            LoError::TraceExpired(msg) => write!(f, "causal trace expired before arrival: {msg}"),
         }
     }
 }
@@ -155,5 +159,29 @@ mod tests {
         let env_later = tr.decayed_envelopes_at(72.0);
         assert!(env_later[0] < env_now[0]);
         assert!(env_later[2] > env_later[0]);
+    }
+
+    #[test]
+    fn temporal_trace_physical_retention_window_eviction() {
+        let mut tr = TemporalTrace::with_retention_window(8, 20.0);
+        tr.push(
+            0.0,
+            Value::Text("EARLY_STIMULUS".into()),
+            ProvenanceCone::from_cell(CellId(0), 1),
+        );
+        tr.push(
+            15.0,
+            Value::Text("MID_STIMULUS".into()),
+            ProvenanceCone::from_cell(CellId(0), 2),
+        );
+        assert_eq!(tr.len(), 2);
+
+        // At t = 25.0 ms, the t = 0.0 ms sample is 25.0 > 20.0 ms old and is physically evicted.
+        tr.prune_expired_at(25.0);
+        assert_eq!(tr.len(), 1);
+        assert_eq!(
+            tr.current().unwrap().value,
+            Value::Text("MID_STIMULUS".into())
+        );
     }
 }

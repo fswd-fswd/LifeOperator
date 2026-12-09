@@ -1,6 +1,6 @@
-# LifeOperator（生命算子运行时）
+# LifeOperator（生命算子自构造运行时）
 
-**面向承诺守恒与自演化程序的实验性运行时内核（`v0.1.0-alpha` 研究预览版）**
+**面向承诺守恒与自构造演化的实验性程序运行时内核（`v0.2.0-alpha` 研究预览版）**
 
 **作者与联系邮箱**：翁舸华（Gehua Weng，西湖大学汤超实验室） · **`wenggehua@westlake.edu.cn`**
 
@@ -8,56 +8,62 @@
 
 ---
 
-## 核心技术主张
+## 核心技术问题与 `v0.2` 突破
 
-传统软件在编译期把接口自由度彻底焊死：**作者 A** 写好状态与守恒约束、**作者 B** 挂载下游计算后，**独立作者 C** 很难在不改写源码、不破坏既有不变量的前提下获得新的运行时操控句柄；而现代 LLM Agent 循环则在重复例行任务上永久支付高昂推理税，难以将试探经验内化为可验证的快路径代码。
+传统软件在编译期把模块边界焊死：当独立编写的 **`Unit A`** 与 **`Unit B`** 在运行期相遇，且 **`Unit B`** 将关键就绪位封装在私有单元中（其公开被动状态始终显示为 `"IDLE"`）时，后挂载的第三方 **`Unit C`** 若不依赖人类工程师拆开 `B` 的私有实现手写脆弱胶水代码，就无法可靠协同两者。与此同时，把大模型 Agent 永久留在执行主循环中又会在常规调用上持续消耗巨量推理算力。
 
-**LifeOperator (`v0.1.0-alpha`)** 作为一份可独立构建与证伪的研究预览运行时，重点验证两条核心机制：
+**LifeOperator (`v0.2.0-alpha`)** 以统一的运行时一等公民 **`Unit`** 为基石——**人类挂载的 `.lo` 模块包**与**运行期在接触结（`Junction`）自发长出的回路**是完全同构的 `Unit` 对象：
 
-1. **运行中生成并可被第三方继承的操控端口（`Promise` 零空间 $\to$ 一等公民 `EmergentPort`）**：内核自动扫描 `Space` 中已挂载的下游算子与守恒承诺，在真实 `Fiber` 环境上下文下投影计算满足 $J_P v = 0, J_Y v \neq 0$ 的新操控方向（针对 64 位精确整数提供跨越 IEEE-754 $2^{53}$ 精度极限的纯 `i128` 整数格步进与校验），注册为受 `Charter` 权限约束的端口句柄供独立第三方安全调用。
-2. **按值销毁所有权的导师结晶与卸载（`TutorSession` $\to$ `ShadowSpace` $\to$ `detach`）**：慢导师仅在隔离克隆的 `ShadowSpace` 中做反事实扰动以剔除伪相关特征，编译生成带 `SideExit -> Hesitate` 刹车的 `CrystallizedTree`，随后通过 **`session.detach(&mut space)` 按值移动并物理释放导师实例**，使稳态执行真正脱离导师（`0` 次后续导师调用）。
-
----
-
-## 60 秒看懂核心招牌：三方独立作者的运行时能力继承
-
-直接运行仓库内置的独立三作者接力示例：
-
-```bash
-cargo run -p lo-evolve --example three_author_inheritance
-```
-
-- **作者 A** 创建状态 `(x=2.0, y=3.0)` 并提交守恒承诺 `x + y == 5.0`（及密封密钥），并未预先定义任何操控端口；
-- **作者 B** 独立挂载带普通环境增益参数 `ambient_gain = 1.0` 的下游算子 `out = ambient_gain * (x - y)`；
-- **运行时自主发现**：调用 `discover_emergent_ports_from_space(&mut space, fiber, "emergent_handle", 1e-6)`，无需人工传入操控坐标列表或特制后果图，自动长出正交操控端口；
-- **作者 C 受限继承**：仅凭单调衰减的 `OBSERVE | WISH` 权限安全调控状态 `(2.0, 3.0) -> (1.0, 4.0)`（作者 A 承诺残差 `0.00e0`，未授权调用方返回 `Err(PermissionDenied)`）。
-
-### 免改 Rust 源码：直接编写并运行 `.lo` 声明式蓝图
-
-任何外部开发者均可直接编写新的 `.lo` 蓝图并通过 `lifeop run` 编译执行（支持 `> 2^53` 大整数精确格点操控、多调用方权限委派与断言校验）：
-
-```bash
-cargo run --release --bin lifeop -- run organisms/01_living_tools/blueprint.lo
-cargo run --release --bin lifeop -- run organisms/02_promise_growth/blueprint.lo
-cargo run --release --bin lifeop -- run organisms/03_species_ladder/blueprint.lo
-```
+1. **零上帝视角的接触结生长与“动作化为新感官”（`lo-kernel` + `lo-constructors`）**：构造器绝不持有 `&mut Space`，也绝不能读取邻居的私有状态或内部代码，仅能通过严格受限的 **`JunctionView` + `ConstructCap`** 访问尚未物理过期的局部 `TemporalTrace`（$d \le W$）。当被动表面读数恒为 `"IDLE"` 时，接触结可将受控微探针动作（`UnitA::micro_ping`）及其延迟回波转化为**新感官（`ActiveProbeEcho`）**，分配局部记忆单元，锚定外部可检验后果（`EffectContract`）并长出闭环 **`Unit`**，同时严格维护原拥有者的动态目标跟踪承诺（**`ResponsivenessPromise`**）。
+2. **跨尺度二阶继承与反号伙伴自动校准（`lo-lang`）**：在 `J_AB` 生长完成后才动态挂载的 [`03_consumer_c.lo`](packages/flagship_emergence/03_consumer_c.lo) 仅凭一行外部效果契约即可 `100%` 调用新能力，并进一步导出批处理 `Unit` 供二阶后挂载的 [`04_downstream_d.lo`](packages/flagship_emergence/04_downstream_d.lo) 组合使用；即便将 `UnitB` 替换为内部 `0/1` 编码彻底反号、回波符号重命名的 [`02_unit_b_inverted.lo`](packages/flagship_emergence/02_unit_b_inverted.lo)，`ConsumerC` 与 `DownstreamD` **零代码修改仍保持 `100.0%` 成功率**。
+3. **精确 `i128` 承诺零空间（跨越 $2^{53}$）与所有权强制导师卸载（`lo-evolve`）**：完整保留代数零空间端口生成（$J_P v = 0, J_Y v \neq 0$）以及 `ShadowSpace` 反事实因果守卫提取与 `TutorSession::detach` 按值物理卸载（稳态 `0` 导师调用）。
 
 ---
 
-## 构建、可证伪基准与交互检查器
+## 60 秒运行旗舰遭遇实验：4 个独立 `.lo` 包、局部生长与外科切除验证
 
 ```bash
-# 1. 运行全工作区单元测试与反例回归测试（Ampere/A100+ GPU 可加 `--features cuda`）
+# 运行多包动态遭遇 + 主动探针感官生长 + 后挂载 C->D 二阶继承 + 外科切除实验
+cargo run --release -p lo-cli -- run packages/flagship_emergence
+
+# 运行内部 0/1 编码反号伙伴自动校准会话（03_consumer_c.lo 零修改）
+cargo run --release -p lo-cli -- run packages/flagship_emergence/session_inverted_partner.lo
+```
+
+### 六把可证伪铁尺与手写全知适配器诚实成本对照（`lifeop bench`）
+
+我们拒绝“自嗨式”评测，将手写全知适配器的稳态开销优势与脆弱性同台如实列出：
+
+| 评测铁尺 / 对照基线 | 实测结果（`seed = 20261209`） | 证伪条件 |
+| :--- | :---: | :--- |
+| **1. 后挂载跨尺度递归继承（`A+B → J_AB → C → D`）** | 生长前 `0.0%` $\to$ `C` **`100.0%`** $\to$ 二阶 `D` **`100.0%`** | 若 `C` 需知晓私有细节或 `D` 无法复用 `C` 的导出能力则失败 |
+| **2. 有限时延物理痕迹驱逐（$d > W$）** | $d=6\text{ms} \le W=25\text{ms}$：**成功生长** · $d=35\text{ms} > W=20\text{ms}$：**`TraceExpired`** | 若痕迹物理过期后仍能靠全局历史作弊长出回路则证伪 |
+| **3. 动作化为感官（Active Sensing）** | 被动 `"IDLE"` 区分度 `0.0` $\to$ 主动 `ready_sense` **`100.0%`**（分配 `1` 单元） | 若不发射 `micro_ping` 即可区分隐藏状态则证伪 |
+| **4. 原主动态目标权威与向下压力反馈** | 生长后 `Owner_A` 变目标跟踪 **`100.0%`** · 超载 `95Hz > 85Hz` **安全犹豫（`0` 脏写）** | 若生长回路锁死 `UnitA` 或超载时产生脏写则证伪 |
+| **5. 内部 `0/1` 反号校准与无锚点诚实拒猜** | 反号伙伴替换后 `C` **`100.0%`** · 隐去外部见证时诚实返回 **`CalibrationFailed`** | 若写死 `0/1` 极性或在无外部锚点时伪造语义则证伪 |
+| **6. 外科切除对照（Surgical Lesion）** | 健康 **`100.0%`** $\to$ 仅切除 `J_AB` 跌回 **`0.0%`** $\to$ 恢复后 **`100.0%`** | 若切除 `J_AB` 后 `C` 仍能独自成功则说明生长回路冗余 |
+
+**手写全知适配器 vs. `J_AB` 生长回路诚实成本对比**：
+- **手写全知适配器**（写死 `arm_gate(1)`，跳过微探针）：形成期 `0` 探针，稳态 **`5.0` ops/提交**（稳态算子开销更低），但依赖 `1` 项私有编码假设，切换至 `02_unit_b_inverted.lo` 后成功率直接跌至 **`0.0%`**；
+- **LifeOperator `J_AB` 局部生长 `Unit`**：形成期 `14` 次有界局部探针，稳态 **`19.0` ops/提交**（含主动回波探测与闭环重验），**`0` 私有单元读取**，切换反号伙伴后无需修改消费者代码仍保持 **`100.0%`**。
+
+---
+
+## 构建、全套基准与交互可视化面板
+
+```bash
+# 1. 运行全工作区 9 个 crate 的单元、局部性、痕迹物理过期与反例测试（A100+ 可加 `--features cuda`）
 cargo test --workspace
 
-# 2. 运行三组演示与完整可证伪基准套件
-cargo run --release --bin lifeop -- demo all --trace-dir viz/traces
-cargo run --release --bin lifeop -- bench --seed 20261209 --out benchmarks/reports/falsification_v0.1.0_seed_20261209.json
+# 2. 运行 6 把铁尺 + 3 组经典有机体的完整证伪基准并导出可视化轨迹
+cargo run --release -p lo-cli -- bench --seed 20261209 \
+  --out benchmarks/reports/falsification_v0.2.0_seed_20261209.json \
+  --trace-dir viz/traces
 
-# 3. 启动零构建浏览器可视化检查器（http://127.0.0.1:8765）
-cargo run --release --bin lifeop -- serve 8765
+# 3. 启动零构建交互式可视化检查器（http://127.0.0.1:8765，支持在线点击“外科切除 J_AB”与拖动时延 d > W）
+cargo run --release -p lo-cli -- serve 8765
 
-# 4. 构建 C-ABI 动态库并安装/验证零依赖 Python SDK
+# 4. 构建 C-ABI 动态库并验证零依赖 Python SDK（0.2.0a1）
 cargo build --release -p lo-ffi
 pip install ./python
 python3 python/examples/custom_python_tutor.py
@@ -65,26 +71,9 @@ python3 python/examples/custom_python_tutor.py
 
 ---
 
-## 实测证据分级（实测行为 vs 演示设定 vs 模型估算）
-
-为保证科研严谨性，我们将所有数据严格区分为三类（详见 [`docs/non_claims.md`](docs/non_claims.md)）：
-
-1. **已实测运行时行为（Measured Behavior）**：
-   - **`> 2^53` 精确整数零精度损失**：在 $N = 2^{53}+1$ 及 $1.8 \times 10^{16}$ 奇数步长序列上，`0` 步与多步操控均保持 100% 位级精确（无 `f64` 舍入篡改）。
-   - **反事实剔除伪相关与实测脏写对照**：在 32 组墨水颜色反转的第三方请求及未见 `"Tokyo"` 样本上，无反事实基线准确率跌至 **`62.5%`** 并在设备账本产生 **`13` 次实测错误写入**；LifeOperator 准确率达 **`100.0%`**，实测错误写入 **`0` 次**，密封私钥泄漏 **`false`**，挂载恢复会话后准确率 **`100.0%`**。
-   - **所有权强制卸载校验**：省略 `TutorSession::detach` 会保持算子系留状态并持续计入导师调用导致基准失败；正常卸载后稳态导师调用为 **`0`**。
-   - **空间自主扫描与多调用方共生**：四执行器光学平台自主扫描诞生 **2 个正交端口**，双调用方同时操控 Roll/Pitch 残差 **`0.00e0`**；冲突触发 `fork_on_conflict` 安全分叉（父空间 `2.000m`，子分支 `2.800m`）。
-2. **当前基准设定（Benchmark Setup）**：
-   - `v0.1.0-alpha` 内置确定性 `SchemaCounterfactualTutor`（在 12 张候选 IR 图上做影子反事实探测）以保证 100% 离线可复现；外部在线大模型 API 流式导师适配器规划于 `Roadmap M2`。
-   - 小维稠密矩阵与 `i128` 格点由纯 Rust 求解器执行；`lo-cuda` 提供经 CPU/GPU `< 1e-5` 等价验证的 `sm_80` 批处理投影核（当坐标维数 $\ge 16$ 时自动路由调用）。
-3. **成本摊销模型估算（Model Estimate）**：
-   - 结晶快路径实测平均执行 **`11.0` IR ops/请求**；按单次慢导师推理 `5,000` 等效算子开销（含初始引导与 `"Tokyo"` 恢复两次导师会话）模型估算，回本请求数为 **`n* = 2.3` 次**。
-
----
-
 ## 联系与开源许可
 
-非常欢迎学术同行与一线开发者提交**反例证伪挑战（Falsification Counterexample）**、新 `.lo` 蓝图或架构 RFC（见 [`CONTRIBUTING.md`](CONTRIBUTING.md)）。
+诚挚欢迎学术界与工业界同行提交**证伪反例挑战**、新 `.lo` 模块包或架构 RFC（详见 [`CONTRIBUTING.md`](CONTRIBUTING.md)）。
 
-- **作者联系邮箱**：**`wenggehua@westlake.edu.cn`**（翁舸华，西湖大学）
+- **维护者与联系邮箱**：**`wenggehua@westlake.edu.cn`**（翁舸华，西湖大学汤超实验室）
 - **开源许可**：[MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE) 双许可。

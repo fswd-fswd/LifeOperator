@@ -1,0 +1,16 @@
+[package]
+name = "lo-lang"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Modular .lo Unit package loader, live encounter session runner, and declarative Space blueprint compiler"
+
+[dependencies]
+lo-core = { path = "../lo-core" }
+lo-ir = { path = "../lo-ir" }
+lo-kernel = { path = "../lo-kernel" }
+lo-evolve = { path = "../lo-evolve" }
+lo-constructors = { path = "../lo-constructors" }
+serde = { workspace = true }

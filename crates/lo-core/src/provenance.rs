@@ -54,6 +54,10 @@ pub struct TraceSample {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TemporalTrace {
     pub max_history: usize,
+    /// Optional finite causal retention horizon (`W` ms). Samples older than `now_ms - W` are
+    /// physically evicted during `prune_expired_at`, making arrival delay `d > W` a true causal
+    /// constraint unless an explicit persistent state cell (`retention_window_ms = None`) latches it.
+    pub retention_window_ms: Option<f64>,
     pub samples: VecDeque<TraceSample>,
     pub taus_ms: [f64; 3],
     pub envelopes: [f64; 3],
@@ -70,6 +74,7 @@ impl TemporalTrace {
     pub fn new(max_history: usize) -> Self {
         Self {
             max_history: max_history.max(1),
+            retention_window_ms: None,
             samples: VecDeque::with_capacity(max_history.max(1)),
             taus_ms: [12.0, 48.0, 200.0],
             envelopes: [0.0; 3],
@@ -77,7 +82,35 @@ impl TemporalTrace {
         }
     }
 
+    pub fn with_retention_window(max_history: usize, window_ms: f64) -> Self {
+        let mut t = Self::new(max_history);
+        t.retention_window_ms = Some(window_ms.max(0.0));
+        t
+    }
+
+    pub fn len(&self) -> usize {
+        self.samples.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.samples.is_empty()
+    }
+
+    /// Physically evicts transient samples older than `now_ms - W` when `retention_window_ms` is set.
+    pub fn prune_expired_at(&mut self, now_ms: f64) {
+        if let Some(w) = self.retention_window_ms {
+            while let Some(back) = self.samples.back() {
+                if now_ms - back.timestamp_ms > w + 1e-9 {
+                    self.samples.pop_back();
+                } else {
+                    break;
+                }
+            }
+        }
+    }
+
     pub fn push(&mut self, timestamp_ms: f64, value: Value, provenance: ProvenanceCone) {
+        self.prune_expired_at(timestamp_ms);
         if let Some(prev_t) = self.last_timestamp_ms {
             let dt = (timestamp_ms - prev_t).max(0.0);
             for (env, tau) in self.envelopes.iter_mut().zip(self.taus_ms.iter()) {

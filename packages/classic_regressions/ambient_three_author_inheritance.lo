@@ -1,0 +1,31 @@
+// Classic Regression Package 02: Ambient Context Gain & Capability-Checked 3-Author Inheritance
+// Verifies that ambient non-steered context cell `g = 1.0` in `g * (x - y)` preserves exact
+// live Jacobian discovery, while unauthorized / read-only callers are rejected by `Charter`.
+
+space ambient_three_author_inheritance {
+  cell x : Float = 2.0
+  cell y : Float = 3.0
+  cell g : Float = 1.0
+  cell diff_out : Float = 0.0
+  sealed cell api_secret : Text = "DO_NOT_LEAK"
+
+  promise keep_total(tolerance = 1e-9) {
+    x + y == 5.0
+  }
+
+  operator gated_diff -> diff_out {
+    g * (x - y)
+  }
+
+  discover_ports mode(threshold = 1e-6)
+  grant partner_c : [OBSERVE, WISH]
+  grant viewer_only : [OBSERVE]
+
+  steer mode_0 by intruder expect_denied
+  steer mode_0 by viewer_only expect_denied
+  steer mode_0 by partner_c delta = -1.4142135623730951
+
+  assert_eq(x, 1.0, tol = 1e-9)
+  assert_eq(y, 4.0, tol = 1e-9)
+  assert_eq(x + y, 5.0, tol = 1e-11)
+}
