@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LifeOperator — Towards a Developmental Computing Substrate and Operating System</title>
+  <title>LifeOperator — Exploring a Developmental Computing Substrate and Operating System</title>
   <style>
     :root {
       --paper: #faf8f3;
@@ -56,7 +56,7 @@
       backdrop-filter: blur(8px);
     }
     .topbar-inner {
-      max-width: 980px;
+      max-width: 1000px;
       margin: 0 auto;
       padding: 13px 24px;
       display: flex;
@@ -80,8 +80,8 @@
     }
     nav.topnav {
       display: flex;
-      gap: 18px;
-      font-size: 0.88rem;
+      gap: 17px;
+      font-size: 0.87rem;
       flex-wrap: wrap;
     }
     nav.topnav a {
@@ -93,31 +93,31 @@
     }
 
     article {
-      padding: 54px 24px 72px;
+      padding: 52px 24px 72px;
     }
     .prose {
-      max-width: 720px;
+      max-width: 730px;
       margin: 0 auto;
     }
     .wide {
       max-width: 960px;
-      margin: 34px auto 40px;
+      margin: 32px auto 40px;
     }
 
     h1 {
       font-family: var(--serif);
       color: var(--ink);
-      font-size: clamp(2rem, 3.8vw, 2.7rem);
+      font-size: clamp(2rem, 3.8vw, 2.68rem);
       line-height: 1.22;
       letter-spacing: -0.018em;
       margin: 0 0 18px;
       font-weight: 700;
     }
     .lead {
-      font-size: 1.12rem;
+      font-size: 1.11rem;
       color: var(--muted);
       line-height: 1.72;
-      margin: 0 0 22px;
+      margin: 0 0 20px;
     }
     .byline {
       font-size: 0.9rem;
@@ -130,7 +130,7 @@
     h2 {
       font-family: var(--serif);
       color: var(--ink);
-      font-size: 1.56rem;
+      font-size: 1.54rem;
       line-height: 1.28;
       margin: 54px 0 16px;
       letter-spacing: -0.01em;
@@ -138,9 +138,9 @@
     h3 {
       font-family: var(--serif);
       color: var(--teal);
-      font-size: 1.16rem;
+      font-size: 1.15rem;
       line-height: 1.36;
-      margin: 30px 0 10px;
+      margin: 28px 0 10px;
     }
     p {
       margin: 0 0 17px;
@@ -162,7 +162,45 @@
       color: var(--ink);
     }
 
-    /* Clean Figure Wells */
+    /* Dual-Core Side-by-Side Callout */
+    .dual-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin: 26px 0 12px;
+    }
+    @media (max-width: 760px) {
+      .dual-grid { grid-template-columns: 1fr; }
+    }
+    .dual-box {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-top: 2.5px solid var(--teal);
+      border-radius: 8px;
+      padding: 20px 22px;
+    }
+    .dual-kicker {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--teal);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .dual-box h3 {
+      margin: 0 0 10px;
+      color: var(--ink);
+      font-size: 1.12rem;
+    }
+    .dual-box p {
+      margin: 0;
+      font-size: 0.94rem;
+      line-height: 1.66;
+      color: var(--body);
+    }
+
+    /* Figure Wells & Booktabs Tables */
     .fig-card {
       background: var(--surface);
       border: 1px solid var(--rule);
@@ -181,35 +219,34 @@
       line-height: 1.56;
     }
 
-    /* Module Table (Booktabs Style) */
-    table.mod-table {
+    table.book-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
+      font-size: 0.89rem;
       line-height: 1.58;
       background: var(--surface);
       border-top: 1.8px solid var(--ink);
       border-bottom: 1.8px solid var(--ink);
     }
-    table.mod-table th, table.mod-table td {
+    table.book-table th, table.book-table td {
       text-align: left;
       padding: 12px 14px;
       vertical-align: top;
       border-bottom: 1px solid var(--rule);
     }
-    table.mod-table th {
-      font-size: 0.8rem;
+    table.book-table th {
+      font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
       border-bottom: 1.2px solid var(--rule-strong);
       background: #fdfcf9;
     }
-    table.mod-table tr:last-child td {
+    table.book-table tr:last-child td {
       border-bottom: none;
     }
 
-    /* Interactive Demo Tabs */
+    /* Interactive Demo Controls */
     .demo-bar {
       display: flex;
       justify-content: space-between;
@@ -266,26 +303,16 @@
       cursor: pointer;
       color: var(--muted);
     }
-    .ab-btn.on-keep {
-      background: var(--teal);
-      color: #ffffff;
-    }
-    .ab-btn.on-drop {
-      background: var(--ochre);
-      color: #ffffff;
-    }
+    .ab-btn.on-keep { background: var(--teal); color: #ffffff; }
+    .ab-btn.on-drop { background: var(--ochre); color: #ffffff; }
 
     .demo-prose {
       margin-top: 16px;
       font-size: 0.95rem;
       line-height: 1.68;
     }
-    .demo-prose p {
-      margin: 0 0 10px;
-    }
-    .demo-prose p:last-child {
-      margin-bottom: 0;
-    }
+    .demo-prose p { margin: 0 0 10px; }
+    .demo-prose p:last-child { margin-bottom: 0; }
 
     .code-box {
       margin-top: 12px;
@@ -316,24 +343,21 @@
     .c-em { color: #7ee2c8; font-weight: 600; }
     .c-warn { color: #f5a97f; font-weight: 600; }
 
-    /* Discipline Entry Rows */
+    /* Discipline Rows */
     .disc-list {
-      margin: 24px 0 30px;
+      margin: 22px 0 28px;
       border-top: 1px solid var(--rule);
     }
     .disc-row {
       padding: 18px 0;
       border-bottom: 1px solid var(--rule);
       display: grid;
-      grid-template-columns: 220px 1fr;
+      grid-template-columns: 226px 1fr;
       gap: 22px;
       align-items: baseline;
     }
     @media (max-width: 720px) {
-      .disc-row {
-        grid-template-columns: 1fr;
-        gap: 6px;
-      }
+      .disc-row { grid-template-columns: 1fr; gap: 6px; }
     }
     .disc-name {
       font-family: var(--serif);
@@ -356,8 +380,27 @@
       margin: 0;
     }
 
+    /* Scope & Governance Declaration Block */
+    .decl-box {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      padding: 20px 24px;
+      margin: 24px 0;
+      font-size: 0.93rem;
+      line-height: 1.66;
+    }
+    .decl-box h3 {
+      margin-top: 0;
+      font-size: 1.06rem;
+      color: var(--ink);
+    }
+    .decl-box ul {
+      margin-bottom: 0;
+    }
+
     details.appendix {
-      margin-top: 32px;
+      margin-top: 28px;
       border-top: 1px solid var(--rule);
       border-bottom: 1px solid var(--rule);
       padding: 15px 0;
@@ -375,7 +418,7 @@
     details.appendix summary::-webkit-details-marker { display: none; }
 
     footer {
-      max-width: 720px;
+      max-width: 730px;
       margin: 0 auto;
       padding: 0 24px 64px;
       font-size: 0.86rem;
@@ -392,12 +435,13 @@
         <span class="ver-text" id="ver-pill">v0.3.2-alpha.1</span>
       </div>
       <nav class="topnav">
-        <a href="#vision">Goal</a>
-        <a href="#deconstruction">Deconstruction</a>
+        <a href="#nature-vs-eecs">Nature vs. EECS</a>
+        <a href="#dual-core">Dual-Core</a>
         <a href="#modules">Five Modules</a>
-        <a href="#experiment">First Experiment</a>
+        <a href="#quickstart">60-Sec Taste</a>
         <a href="#disciplines">By Discipline</a>
-        <a href="#lineage">Prior Work</a>
+        <a href="#lineage">Lineage</a>
+        <a href="#declarations">Declarations</a>
         <a href="https://github.com/fswd-fswd/LifeOperator">GitHub</a>
       </nav>
     </div>
@@ -405,70 +449,99 @@
 
   <article id="top">
     <div class="prose">
-      <h1>Towards a Developmental Computing Substrate, Programming Model, and Operating System</h1>
+      <h1>Exploring a Developmental Computing Substrate, Programming Model, and Operating System</h1>
       <p class="lead">
-        How does nature construct adaptable organisms atop one underlying substrate, and what would a general-purpose computer look like if running programs could grow new sensory, memory, and coordination structures that later programs can build on?
+        Observations, memory, and guarded actions grown when two programs interact online become first-class readable software units — ready to be audited, frozen into plain source code, or built upon by later, independently written programs.
       </p>
       <div class="byline">
         Gehua Weng · Prof. Chao Tang's Lab, Center for Quantitative Biology, Westlake University ·
         <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>
       </div>
 
-      <h2 id="vision">1. What We Ultimately Want to Build</h2>
+      <h2 id="nature-vs-eecs">1. Why We Are Building This: Nature's Substrate vs. Modern EECS</h2>
       <p>
-        If you view biological species as different programs operating in the physical world, nature did not invent separate universes for fast reflexes, active sense organs, working memory, and higher-order learning. Across both evolution and an individual lifetime, living systems build capabilities incrementally: existing working tissue helps interpret new inputs and participates in forming the next layer of working tissue, while keeping older vital functions intact.
+        Think about how nature constructs living organisms. Nature did not invent separate substrates for fast reflexes, active sense organs, working memory, and tool use. It built one underlying developmental medium — and nematodes, fruit flies, mice, and humans can be understood as different programs running on that same medium. Without specifying every wire in DNA (a human genome carries roughly 25 MB of coding sequence yet reliably grows 10<sup>15</sup> neural connections), living systems construct new capabilities throughout life while keeping vital core functions intact.
       </p>
       <p>
-        LifeOperator sets out to explore a general-purpose programmable machine and native operating environment organized around that principle. In the machine we want to build, independent running programs are not permanently frozen behind compile-time interfaces. When two modules meet an unfamiliar situation, the system can rehearse safe actions, construct a new intermediate sensing or coordination structure, and pass that working structure (together with explicit rights to keep adapting or freeze it) to later programs across versions and restarts.
-      </p>
-      <p>
-        The core rules of that machine are still actively being discovered. Today's codebase (<code>v0.3.2-alpha.1</code>) is our first 9-crate Rust virtual machine and <code>.lo</code> language testbed, built to turn grand architectural questions into concrete, falsifiable experiments.
-      </p>
-
-      <h2 id="deconstruction">2. Deconstructing the Problem: Why Neither Neural Networks Nor Conventional Software Solves This</h2>
-      <p>
-        Whenever someone proposes software that grows new capabilities online, two natural questions come up immediately: why not train a neural network (or run an LLM agent loop), and why not use conventional modular software on Linux? Stripping away both assumptions reveals the exact architectural gap.
-      </p>
-
-      <h3>Why not just a neural network or foundation-model agent loop?</h3>
-      <ol>
-        <li>
-          <strong>Dense weights entangle capabilities instead of forming addressable parts.</strong> When knowledge is distributed across millions of shared parameters, adapting weights online for Task C risks silently degrading Task A and Task B. Even parameter-efficient adapters produce opaque matrices whose intermediate steps cannot be selectively tapped, version-pinned, or audited as plain code by an independent third program.
-        </li>
-        <li>
-          <strong>Agent loops keep reasoning from scratch instead of detaching into fast local circuits.</strong> Putting a billion-parameter model inside every routine call spends massive compute without structural consolidation. In biological motor learning (Kawai &amp; Ölveczky, <em>Neuron</em> 2015), motor cortex is essential while acquiring a timed skill, yet once crystallized into subcortical pathways, complete cortical removal leaves execution intact. A large model should act as a temporary teacher that designs a local circuit in simulation and then steps out of routine execution.
-        </li>
-        <li>
-          <strong>Passive input vectors cannot replace safety-bounded active probing.</strong> Statistical learners assume informative features already exist in the input. In real systems, passive status lines are often blind; uncovering hidden state requires emitting a bounded test action and reading its delayed echo without corrupting co-resident neighbors.
-        </li>
-      </ol>
-
-      <h3>Why not just conventional Linux processes, libraries, microservices, or JITs?</h3>
-      <ol>
-        <li>
-          <strong>Narrow return types discard intermediate sensing machinery.</strong> Suppose Module A builds a check returning a boolean <em>"is it safe right now?"</em> Internally, computing that 1-bit answer required eliciting a richer multi-state response. Once sealed behind a <code>bool</code> signature or RPC schema, that intermediate signal is lost. When Program B arrives tomorrow needing a finer distinction that <code>true / false</code> collapsed, it cannot branch off the existing sensing apparatus; either a human rewrites Module A's private code, or Program B probes from scratch.
-        </li>
-        <li>
-          <strong><code>execve</code> and static ABIs exile construction outside execution.</strong> Conventional operating systems separate running a fixed binary from editing and recompiling it outside the machine. Even tracing JIT compilers only optimize speed for a fixed input-output contract, routinely folding away intermediate states that a future authorized adaptation could have used.
-        </li>
-        <li>
-          <strong>No OS contract exists for shared components that continue to develop.</strong> Operating systems isolate processes and databases store passive records, but neither governs an active intermediate component shared by multiple callers — where one caller wants to <code>follow</code> ongoing growth, another wants to <code>pin</code> or <code>freeze</code> a verified version, and the underlying resource owner demands zero state corruption.
-        </li>
-      </ol>
-
-      <h2 id="modules">3. The Core Synthesis and Five System Modules</h2>
-      <p>
-        Addressing both sides at once leads to a clear division of labor: keep core program units deterministic and protected by explicit safety invariants; confine structural growth to contact boundaries when real failures occur; test candidate probes and circuits inside isolated simulation copies before committing; preserve intermediate signals so future tasks stand on yesterday's structure; and export everything that grows back into plain, human-readable <code>.lo</code> source code.
-      </p>
-      <p>
-        Figure 1 maps the entire architecture across five modules, distinguishing the initial foothold running in <code>v0.3.2</code> today from the open research problems ahead in each layer.
+        Why can living organisms do that, whereas our largest software systems and neural models either freeze after deployment or tangle under their own glue code? Beneath the surface, conventional software (C++ / Linux) and modern deep learning (PyTorch / foundation models) actually share the same root EECS assumption: <em>a passive machine built from the outside</em>. Yet each substrate grants very different strengths:
       </p>
     </div>
 
-    <!-- FIGURE 1: GRAND 5-MODULE WHOLE-SYSTEM ARCHITECTURE MAP -->
+    <div class="wide">
+      <table class="book-table">
+        <thead>
+          <tr>
+            <th style="width:17%;">Dimension</th>
+            <th style="width:27%;">Modern EECS (Software &amp; Deep Learning)</th>
+            <th style="width:28%;">Nature's Developmental Substrate</th>
+            <th style="width:28%;">What LifeOperator Synthesizes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Building vs. Running</strong></td>
+            <td><strong>Separated.</strong> An outside compiler or outside Python <code>backward()</code> trainer builds the system, then ships a frozen binary or frozen weights.<br><em>Grants: speed, repeatability, exact specs.</em></td>
+            <td><strong>Unified inside one lifetime.</strong> No external trainer pauses the universe; action, local feedback, protection, and structural growth occur online.<br><em>Grants: lifelong adaptation in unforeseen worlds.</em></td>
+            <td><strong>Quiet precision by default; safe rehearsal on failure.</strong> Programs run deterministically (<code>0</code> probes when untroubled) and rehearse new circuits in isolated copies only when real friction occurs.</td>
+          </tr>
+          <tr>
+            <td><strong>2. How Parts Connect</strong></td>
+            <td><strong>Pre-agreed point-to-point wiring.</strong> Exact function signatures, addresses, or tensor shapes; an unanticipated mismatch halts execution until a human rewrites glue code.</td>
+            <td><strong>Multiscale local competency.</strong> Coarse blueprints set boundaries; when unfamiliar tissues meet, local probing and feedback self-organize a working interface on the spot.</td>
+            <td><strong>Boundary organogenesis without private peeking.</strong> Modules keep private state sealed; authorized boundaries actively probe and align without reading neighbor internals.</td>
+          </tr>
+          <tr>
+            <td><strong>3. How Experience Accumulates</strong></td>
+            <td><strong>Discarded or entangled.</strong> Narrow <code>yes / no</code> returns erase intermediate sensing signals; updating shared dense weights risks silently breaking older tasks, and LLM loops re-think from scratch on the 10,000th call.</td>
+            <td><strong>Structural inheritance &amp; cortical detachment.</strong> Intermediate tissue stays alive so later adaptations cost far less (<em>facilitated variation</em>), while slow cortical learning crystallizes fast subcortical habits and steps aside.</td>
+            <td><strong>Readable intermediate organs + teacher detachment.</strong> Grown parts keep intermediate signals tappable, export to plain <code>.lo</code> code, and let external AI teachers detach to <code>0</code> token cost.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose">
+      <p>
+        Our long-term goal is a general-purpose programmable computer and native operating environment built on that synthesis. Today (<code>v0.3.2-alpha.1</code>), we have <em>not</em> finished that core machine: this repository is our first 9-crate Rust virtual machine and <code>.lo</code> language lab bench, built so every architectural hypothesis can be tested and falsified in runnable code.
+      </p>
+
+      <h2 id="dual-core">2. The Core Idea: A Dual-Core Developmental Architecture</h2>
+      <p>
+        To unite EECS precision with biological growth without degenerating into either static scripts or opaque neural blobs, LifeOperator is organized around two coupled mechanisms (<strong>Dual Construction</strong>):
+      </p>
+    </div>
+
+    <div class="wide" style="max-width:880px;">
+      <div class="dual-grid">
+        <div class="dual-box">
+          <div class="dual-kicker">Core I · Reciprocal Co-Generation</div>
+          <h3>Sensing ↔ Acting Closed Loop</h3>
+          <p>
+            In unfamiliar situations, passive status readings are frequently blind. Emitting a small, safety-bounded test action inside a rehearsal sandbox and catching its returning echo within a finite time window turns <strong>an action into a new sense organ</strong> (like weakly electric fish probing murky water). That new distinction unlocks a reliable multi-step action — and later callers using that action create new encounters that drive the next layer of sensory and memory differentiation.
+          </p>
+        </div>
+
+        <div class="dual-box">
+          <div class="dual-kicker">Core II · Structural Isomorphism</div>
+          <h3>Written Code == Grown Organ (<code>Unit</code>)</h3>
+          <p>
+            Whether a module is hand-written by a programmer or grown online where two running programs meet, <strong>both paths produce the exact same first-class citizen (<code>Unit</code>)</strong> — addressable, isolated, and exportable back into plain human-readable <code>.lo</code> code. An independent Program C arriving tomorrow can call what A and B grew today, build another organ on top of it (<code>A + B → Organ₁ → C → Organ₂</code>), <code>follow</code> ongoing growth, or <code>freeze</code> a verified version into Git.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="prose">
+      <h2 id="modules">3. Whole-System Map: Five Modules (Running Foothold vs. Open Horizon)</h2>
+      <p>
+        Figure 1 maps the full machine across five modules, separating what already runs in our <code>v0.3.2</code> prototype from the large open scientific territory ahead in every layer:
+      </p>
+    </div>
+
+    <!-- FIGURE 1: UNIVERSAL-ENGLISH 5-MODULE MAP -->
     <div class="wide">
       <div class="fig-card" style="padding:14px 16px;">
-        <svg class="full-svg" viewBox="0 0 960 456" aria-label="System Architecture across Five Modules">
+        <svg class="full-svg" viewBox="0 0 960 462" aria-label="LifeOperator Five-Module Architecture and Open Research Map">
           <defs>
             <marker id="ar-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
               <path d="M 1.5 2 L 8 5 L 1.5 8" fill="none" stroke="#165B56" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -481,148 +554,104 @@
             </marker>
           </defs>
 
-          <rect x="2" y="2" width="956" height="452" rx="9" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.1"/>
-          <text x="34" y="34" font-family="Georgia, serif" font-size="15" font-weight="700" fill="#192129">System Architecture &amp; Open Research Map</text>
+          <rect x="2" y="2" width="956" height="458" rx="9" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.1"/>
+          <text x="34" y="34" font-family="Georgia, serif" font-size="15" font-weight="700" fill="#192129">LifeOperator — Five-Module Architecture &amp; Open Research Map</text>
           <rect x="556" y="21" width="14" height="14" rx="3" fill="#EAF3F1" stroke="#165B56" stroke-width="1.3"/>
-          <text x="577" y="32" font-family="sans-serif" font-size="11.5" fill="#2D3842">Initial prototype running (<tspan font-family="monospace" font-size="10.5">v0.3.2</tspan>)</text>
-          <rect x="770" y="21" width="14" height="14" rx="3" fill="#FDF3EC" stroke="#B86B43" stroke-width="1.2" stroke-dasharray="3,2"/>
-          <text x="791" y="32" font-family="sans-serif" font-size="11.5" fill="#7A3B1B">Open core research ahead</text>
-          <line x1="34" y1="48" x2="926" y2="48" stroke="#E6E1D6" stroke-width="1"/>
+          <text x="577" y="32" font-family="sans-serif" font-size="11.5" fill="#2D3842">Running in first prototype (<tspan font-family="monospace" font-size="10.5">v0.3.2</tspan>)</text>
+          <rect x="782" y="21" width="14" height="14" rx="3" fill="#FDF3EC" stroke="#B86B43" stroke-width="1.2" stroke-dasharray="3,2"/>
+          <text x="803" y="32" font-family="sans-serif" font-size="11.5" fill="#7A3B1B">Open core ahead</text>
+          <line x1="34" y1="48" x2="926" y2="48" stroke="#E6E1D6"/>
 
           <!-- Module 3 -->
-          <rect x="196" y="64" width="568" height="94" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.3"/>
-          <rect x="196" y="64" width="568" height="28" rx="8" fill="#EEF5F3"/>
-          <rect x="196" y="84" width="568" height="8" fill="#EEF5F3"/>
-          <text x="214" y="83" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 3 · Multi-Timescale Learning &amp; Teacher Detachment</text>
-          <text x="748" y="83" text-anchor="end" font-family="monospace" font-size="10.5" fill="#5A6872">lo-evolve · python/</text>
+          <rect x="190" y="64" width="580" height="96" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.3"/>
+          <rect x="190" y="64" width="580" height="28" rx="8" fill="#EEF5F3"/>
+          <rect x="190" y="84" width="580" height="8" fill="#EEF5F3"/>
+          <text x="208" y="83" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 3 · Slow Teachers Crystallizing Into Fast Local Habits</text>
+          <text x="754" y="83" text-anchor="end" font-family="sans-serif" font-size="10.8" fill="#5A6872">Neuroscience · AI · Control</text>
 
-          <rect x="212" y="101" width="256" height="45" rx="5" fill="#F2F8F6" stroke="#9AC0B9"/>
-          <text x="224" y="119" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#192129">Today: Rehearsal &amp; Detach Loop</text>
-          <text x="224" y="136" font-family="sans-serif" font-size="10.8" fill="#4C5963">Distills simple guards in simulation, then exits</text>
+          <rect x="206" y="101" width="262" height="47" rx="5" fill="#F2F8F6" stroke="#9AC0B9"/>
+          <text x="218" y="119" font-family="sans-serif" font-size="11.4" font-weight="600" fill="#192129">Today: Rehearse, Distill &amp; Step Away</text>
+          <text x="218" y="136" font-family="sans-serif" font-size="10.6" fill="#4C5963">Extracts local rules in rehearsal, then detaches</text>
 
-          <rect x="482" y="101" width="266" height="45" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-          <text x="494" y="119" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#823918">Open: Slow Models → Fast Local Circuits</text>
-          <text x="494" y="136" font-family="sans-serif" font-size="10.8" fill="#6E5246">Wake teachers only on novelty; sleep at 0 cost</text>
+          <rect x="482" y="101" width="272" height="47" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+          <text x="494" y="119" font-family="sans-serif" font-size="11.4" font-weight="600" fill="#823918">Open: Live Models That Teach &amp; Sleep</text>
+          <text x="494" y="136" font-family="sans-serif" font-size="10.6" fill="#6E5246">Wake only on unfamiliar cases; 0 cost otherwise</text>
 
           <!-- Module 4 -->
-          <rect x="34" y="190" width="266" height="148" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.4"/>
-          <text x="50" y="213" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 4 · Homeostasis &amp; OS</text>
-          <text x="50" y="229" font-family="monospace" font-size="10.5" fill="#5A6872">lo-kernel (Governance &amp; Isolation)</text>
-          <line x1="50" y1="239" x2="284" y2="239" stroke="#EAE6DC"/>
-          <rect x="48" y="248" width="238" height="38" rx="5" fill="#EAF3F1" stroke="#96BEB7"/>
-          <text x="58" y="264" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#192129">Today: Safety Rules, Follow &amp; Freeze</text>
-          <text x="58" y="279" font-family="sans-serif" font-size="10.5" fill="#4C5963">Rehearsal rollback, private state, snapshots</text>
-          <rect x="48" y="293" width="238" height="36" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-          <text x="58" y="309" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#823918">Open: Shared Living Components</text>
-          <text x="58" y="323" font-family="sans-serif" font-size="10.5" fill="#6E5246">Versioning, branching &amp; long-term pruning</text>
+          <rect x="34" y="192" width="262" height="152" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.4"/>
+          <text x="48" y="214" font-family="sans-serif" font-size="12.4" font-weight="700" fill="#165B56">MODULE 4 · Homeostasis &amp; Safety</text>
+          <text x="48" y="230" font-family="sans-serif" font-size="10.8" fill="#5A6872">Biology · Operating Systems</text>
+          <line x1="48" y1="240" x2="282" y2="240" stroke="#EAE6DC"/>
+          <rect x="48" y="249" width="234" height="40" rx="5" fill="#EAF3F1" stroke="#96BEB7"/>
+          <text x="58" y="265" font-family="sans-serif" font-size="11.1" font-weight="600" fill="#192129">Today: Zero-Damage Rehearsal</text>
+          <text x="58" y="280" font-family="sans-serif" font-size="10.4" fill="#4C5963">Protects existing functions; follow or freeze</text>
+          <rect x="48" y="296" width="234" height="38" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+          <text x="58" y="312" font-family="sans-serif" font-size="11.1" font-weight="600" fill="#823918">Open: Lineage Split &amp; Tissue Pruning</text>
+          <text x="58" y="326" font-family="sans-serif" font-size="10.4" fill="#6E5246">Governing shared changing organs over years</text>
 
           <!-- Module 2 -->
-          <rect x="342" y="190" width="276" height="148" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.6"/>
-          <text x="358" y="213" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 2 · Developmental Growth</text>
-          <text x="358" y="229" font-family="monospace" font-size="10.5" fill="#5A6872">lo-constructors (Sense &amp; Memory)</text>
-          <line x1="358" y1="239" x2="602" y2="239" stroke="#EAE6DC"/>
-          <rect x="356" y="248" width="248" height="38" rx="5" fill="#EAF3F1" stroke="#96BEB7"/>
-          <text x="366" y="264" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#192129">Today: Active Probes &amp; Echo Reuse</text>
-          <text x="366" y="279" font-family="sans-serif" font-size="10.5" fill="#4C5963">Kept intermediate signals cut later cost ~50%</text>
-          <rect x="356" y="293" width="248" height="36" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-          <text x="366" y="309" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#823918">Open: Generative Growth &amp; Clocks</text>
-          <text x="366" y="323" font-family="sans-serif" font-size="10.5" fill="#6E5246">Discovering events &amp; circuits beyond templates</text>
+          <rect x="334" y="192" width="292" height="152" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.7"/>
+          <text x="350" y="214" font-family="sans-serif" font-size="12.4" font-weight="700" fill="#165B56">MODULE 2 · Dual-Core Boundary Growth</text>
+          <text x="350" y="230" font-family="sans-serif" font-size="10.8" font-weight="600" fill="#165B56">Sensing ↔ Acting · Written == Grown Unit</text>
+          <line x1="350" y1="240" x2="610" y2="240" stroke="#EAE6DC"/>
+          <rect x="348" y="249" width="264" height="40" rx="5" fill="#EAF3F1" stroke="#96BEB7"/>
+          <text x="358" y="265" font-family="sans-serif" font-size="11.1" font-weight="600" fill="#192129">Today: Action → Sense &amp; Echo Reuse</text>
+          <text x="358" y="280" font-family="sans-serif" font-size="10.4" fill="#4C5963">Kept intermediate signals cut later cost ~50%</text>
+          <rect x="348" y="296" width="264" height="38" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+          <text x="358" y="312" font-family="sans-serif" font-size="11.1" font-weight="600" fill="#823918">Open: Rhythm Discovery &amp; Morphogenesis</text>
+          <text x="358" y="326" font-family="sans-serif" font-size="10.4" fill="#6E5246">Inventing new memory clocks &amp; circuit forms</text>
 
           <!-- Module 5 -->
-          <rect x="660" y="190" width="266" height="148" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.4"/>
-          <text x="676" y="213" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 5 · Programs &amp; World</text>
-          <text x="676" y="229" font-family="monospace" font-size="10.5" fill="#5A6872">lo-lang · lo-cuda · lo-ffi · lo-cli</text>
-          <line x1="676" y1="239" x2="910" y2="239" stroke="#EAE6DC"/>
-          <rect x="674" y="248" width="238" height="38" rx="5" fill="#F2F8F6" stroke="#9AC0B9"/>
-          <text x="684" y="264" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#192129">Today: .lo Language, CLI &amp; GPU Batch</text>
-          <text x="684" y="279" font-family="sans-serif" font-size="10.5" fill="#4C5963">Readable .lo export, C/Python bridge, CUDA</text>
-          <rect x="674" y="293" width="238" height="36" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-          <text x="684" y="309" font-family="sans-serif" font-size="11.2" font-weight="600" fill="#823918">Open: Continuous &amp; Embodied Worlds</text>
-          <text x="684" y="323" font-family="sans-serif" font-size="10.5" fill="#6E5246">Noisy sensors, instruments &amp; networked peers</text>
+          <rect x="664" y="192" width="262" height="152" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.4"/>
+          <text x="678" y="214" font-family="sans-serif" font-size="12.4" font-weight="700" fill="#165B56">MODULE 5 · Blueprints &amp; Worlds</text>
+          <text x="678" y="230" font-family="sans-serif" font-size="10.8" fill="#5A6872">Languages · Robotics · Ecology</text>
+          <line x1="678" y1="240" x2="912" y2="240" stroke="#EAE6DC"/>
+          <rect x="678" y="249" width="234" height="40" rx="5" fill="#F2F8F6" stroke="#9AC0B9"/>
+          <text x="688" y="265" font-family="sans-serif" font-size="11.1" font-weight="600" fill="#192129">Today: Readable .lo Code &amp; Sweeps</text>
+          <text x="688" y="280" font-family="sans-serif" font-size="10.4" fill="#4C5963">Grown organs export to plain code; GPU batch</text>
+          <rect x="678" y="296" width="234" height="38" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+          <text x="688" y="312" font-family="sans-serif" font-size="11.1" font-weight="600" fill="#823918">Open: Noisy &amp; Physical Environments</text>
+          <text x="688" y="326" font-family="sans-serif" font-size="10.4" fill="#6E5246">Sensors, instruments &amp; networked peers</text>
 
           <!-- Module 1 -->
-          <rect x="34" y="368" width="892" height="68" rx="8" fill="#EEF5F3" stroke="#165B56" stroke-width="1.4"/>
-          <text x="54" y="393" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#165B56">MODULE 1 · Causal Substrate, Finite-Delay Signals &amp; Machine Representation</text>
-          <text x="908" y="393" text-anchor="end" font-family="monospace" font-size="10.5" fill="#4F5E66">lo-core · lo-ir</text>
-          <text x="54" y="416" font-family="sans-serif" font-size="11.3" fill="#24303A"><tspan font-weight="600">Today:</tspan> Isolated units, bounded time-window traces, delayed signals &amp; transparent IR.   <tspan font-weight="600" fill="#823918">Open:</tspan> Bare-metal boot &amp; spatial hardware fabrics.</text>
+          <rect x="34" y="374" width="892" height="68" rx="8" fill="#EEF5F3" stroke="#165B56" stroke-width="1.4"/>
+          <text x="54" y="398" font-family="sans-serif" font-size="12.4" font-weight="700" fill="#165B56">MODULE 1 · Living Medium, Finite Time Windows &amp; Signal Propagation</text>
+          <text x="908" y="398" text-anchor="end" font-family="sans-serif" font-size="10.8" fill="#4F5E66">Physics · Computer Architecture</text>
+          <text x="54" y="421" font-family="sans-serif" font-size="11.2" fill="#24303A"><tspan font-weight="600">Today:</tspan> Isolated units, decaying short-term traces, finite signal delays &amp; exact arithmetic.   <tspan font-weight="600" fill="#823918">Open:</tspan> Direct hardware &amp; cellular substrates.</text>
 
-          <line x1="450" y1="158" x2="450" y2="186" stroke="#165B56" stroke-width="1.5" marker-end="url(#ar-t)"/>
-          <text x="440" y="176" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#165B56">crystallize &amp; detach</text>
-          <line x1="510" y1="190" x2="510" y2="162" stroke="#9C4A22" stroke-width="1.4" stroke-dasharray="3.5,2.5" marker-end="url(#ar-o)"/>
-          <text x="520" y="176" font-family="sans-serif" font-size="10.5" fill="#823918">wake on novelty</text>
-
-          <line x1="300" y1="264" x2="338" y2="264" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-t)" marker-end="url(#ar-t)"/>
-          <line x1="618" y1="264" x2="656" y2="264" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-t)" marker-end="url(#ar-t)"/>
-
-          <line x1="167" y1="368" x2="167" y2="342" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-s)"/>
-          <line x1="480" y1="368" x2="480" y2="342" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-s)"/>
-          <line x1="793" y1="368" x2="793" y2="342" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-s)"/>
+          <line x1="450" y1="160" x2="450" y2="188" stroke="#165B56" stroke-width="1.5" marker-end="url(#ar-t)"/>
+          <text x="440" y="178" text-anchor="end" font-family="sans-serif" font-size="10.5" fill="#165B56">crystallize &amp; detach</text>
+          <line x1="510" y1="192" x2="510" y2="164" stroke="#9C4A22" stroke-width="1.4" stroke-dasharray="3.5,2.5" marker-end="url(#ar-o)"/>
+          <text x="520" y="178" font-family="sans-serif" font-size="10.5" fill="#823918">wake on novelty</text>
+          <line x1="296" y1="268" x2="330" y2="268" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-t)" marker-end="url(#ar-t)"/>
+          <line x1="626" y1="268" x2="660" y2="268" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-t)" marker-end="url(#ar-t)"/>
+          <line x1="165" y1="374" x2="165" y2="348" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-s)"/>
+          <line x1="480" y1="374" x2="480" y2="348" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-s)"/>
+          <line x1="795" y1="374" x2="795" y2="348" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-s)"/>
         </svg>
       </div>
       <div class="fig-cap">
-        <strong>Figure 1.</strong> Whole-system decomposition of LifeOperator across five modules. Solid green sub-blocks indicate mechanisms running in our <code>v0.3.2-alpha.1</code> prototype; dashed warm sub-blocks mark the open scientific and systems problems still ahead.
+        <strong>Figure 1.</strong> Whole-system map of LifeOperator across five modules. Solid green regions run in our <code>v0.3.2-alpha.1</code> prototype; dashed warm regions mark the open scientific and systems horizons ahead.
       </div>
     </div>
 
-    <div class="wide">
-      <table class="mod-table">
-        <thead>
-          <tr>
-            <th style="width:22%;">Module</th>
-            <th style="width:28%;">Role in the Machine</th>
-            <th style="width:24%;">Running Today (<code>v0.3.2</code>)</th>
-            <th style="width:26%;">Open Territory Ahead</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>1. Causal Substrate &amp; IR</strong><br><code>lo-core</code>, <code>lo-ir</code></td>
-            <td>Represents isolated units, bounded signal histories, delayed messages, and readable <code>.lo</code> programs.</td>
-            <td>In-memory VM, finite trace windows, delayed bus, <code>.lo</code> decompiler, exact <code>i128</code> math.</td>
-            <td>Bare-metal <code>no_std</code> boot and spatial cellular hardware fabrics.</td>
-          </tr>
-          <tr>
-            <td><strong>2. Developmental Growth</strong><br><code>lo-constructors</code></td>
-            <td>Grows sensors, memory, and control paths where modules meet and fail, reusing kept intermediate signals.</td>
-            <td>Active probing, intermediate echo taps, and 1-bit sensor-edge toggles under hard trial caps.</td>
-            <td>Multi-wire rhythm/clock discovery, multi-bit state models, multi-hop relays, and open circuit grammars.</td>
-          </tr>
-          <tr>
-            <td><strong>3. Multi-Timescale Learning</strong><br><code>lo-evolve</code>, <code>python/</code></td>
-            <td>Couples slow external planners or foundation models to fast local <code>.lo</code> circuits via rehearsal and detachment.</td>
-            <td>Counterfactual guard distillation and ownership-consuming teacher detachment (<code>0</code> post-detach calls).</td>
-            <td>Live foundation models sleeping at <code>0</code> cost, waking only on novel <code>Hesitate</code> events, then detaching.</td>
-          </tr>
-          <tr>
-            <td><strong>4. Homeostasis &amp; OS</strong><br><code>lo-kernel</code></td>
-            <td>Protects owners, isolates private state, and governs shared living components via <code>follow</code>, <code>pin</code>, and <code>freeze</code>.</td>
-            <td>Transactional rollback (<code>0</code> owner corruptions), opaque rehearsal tokens, snapshots, and replay.</td>
-            <td>Multi-tenant branching (<code>Copy-on-Conflict</code>) and long-term pruning of obsolete structures.</td>
-          </tr>
-          <tr>
-            <td><strong>5. Programs &amp; World</strong><br><code>lo-lang</code>, <code>lo-cuda</code>, <code>lo-ffi</code>, <code>lo-cli</code></td>
-            <td>Compiles <code>.lo</code> code, evaluates populations on GPUs, and connects external devices and networks.</td>
-            <td><code>.lo</code> compiler/CLI, C/Python SDK, optional <code>sm_80</code> CUDA batch kernels.</td>
-            <td>Noisy continuous sensors, irreversible physical instruments, and cross-network peer symbiosis.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
     <div class="prose">
-      <h2 id="experiment">4. Why We Built This Specific First Demo — and What It Proves and Exposes</h2>
+      <h2 id="quickstart">4. See It in 60 Seconds: Why We Built This First Experiment</h2>
       <p>
-        Before scaling to large embodied systems or attaching billion-parameter teachers, we needed one sharp, minimal laboratory experiment capable of falsifying our core claim without hiding behind statistical noise:
+        Before attaching large external models or robotics, we built <code>packages/facilitated_two_day/</code> to test one elementary developmental question without hiding behind statistical noise: <em>if Day 1 solves a simple binary safety problem and preserves its intermediate sensing tissue, does that cut the exploration cost for an unforeseen Day-2 task — and can an independent Day-3 program use the exported result as plain code?</em>
       </p>
+      <div class="code-box" style="margin-bottom:20px;">
+        <div class="code-head"><span>60-Second Local Taste (Rust 1.78+)</span><span>Terminal</span></div>
+        <pre>cargo run --release -p lo-cli -- run packages/facilitated_two_day
+cargo run --release -p lo-cli -- freeze packages/facilitated_two_day \
+  J_SHARED --out target/frozen_j_shared.lo</pre>
+      </div>
       <p>
-        <em>If Program 1 solves a simple binary safety problem today and preserves the intermediate sensing structure it built (not just its binary answer), does that genuinely lower the physical exploration cost for an unforeseen Program 2 tomorrow — can an independent Program 3 rely on the exported piece as ordinary code — and where does a naive local builder immediately hit a wall?</em>
-      </p>
-      <p>
-        Step through the four stages of <code>packages/facilitated_two_day</code> below:
+        Step through the four stages of that run below:
       </p>
     </div>
 
-    <!-- FIGURE 2: INTERACTIVE 4-STEP SCHEMATIC -->
+    <!-- FIGURE 2: INTERACTIVE 4-STAGE EXPERIMENT -->
     <div class="wide">
       <div class="fig-card">
         <div class="demo-bar">
@@ -644,23 +673,20 @@
         <div class="code-box">
           <div class="code-head">
             <span id="demo-file">packages/facilitated_two_day/02_shared_organ.lo</span>
-            <span>Readable .lo source</span>
+            <span>Plain .lo source</span>
           </div>
           <pre id="demo-code"></pre>
         </div>
       </div>
       <div class="fig-cap">
-        <strong>Figure 2.</strong> Across random seeds <code>0–63</code>, branching off Day 1's preserved three-way echo allows Day 2 to separate <em>Ready</em> from <em>Cold</em> in <strong>12–16 simulated tries</strong>, compared with <strong>22–30 tries</strong> when running the exact same builder from zero.
+        <strong>Figure 2.</strong> Across all 64 random seeds <code>0–63</code>, reusing Day 1's preserved three-way echo allows Day 2 to separate <em>Ready</em> from <em>Cold</em> in <strong>12–16 simulated tries</strong>, versus <strong>22–30 tries</strong> starting the exact same builder from scratch.
       </div>
     </div>
 
     <div class="prose">
-      <h3>What humans pre-supplied — and where the builder gets stuck</h3>
+      <h3>Where this first bench hits the open frontier (Challenge #1)</h3>
       <p>
-        In this first testbed, humans explicitly supplied the allowed actions, the wires connected to the boundary, the owner's safety invariant, the trigger point for construction, and three small circuit templates (active probe, tap branch, and sensor-edge flip-flop).
-      </p>
-      <p>
-        Inside the same shared device (<code>02_shared_organ.lo</code>), two tasks each require just <strong>1 bit of memory</strong>. As shown in Figure 3, when the hidden state flips on a sensor transition, our built-in builder discovers the circuit automatically. When the hidden state flips on <em>every public time-slot pulse</em> while Day 1's sensor stays flat across <em>Cold</em> and <em>Ready</em>, a 1-bit switch wired to the public slot-pulse line achieves 100%, yet our current builder gives up because it cannot discover on its own which public rhythm should clock its memory.
+        In today's prototype, humans pre-supplied the allowed actions, boundary wires, safety rule, trigger timing, and three small circuit templates. Inside the very same resource (<code>02_shared_organ.lo</code>), two tasks each require just <strong>1 bit of memory</strong> (Figure 3): when the hidden state flips on a sensor transition, our built-in builder solves it automatically; when it flips on <em>every public time-slot pulse</em> while Day 1's sensor stays flat, 1 bit wired to the public slot pulse solves it at 100%, yet our current builder gives up — exposing the open problem of how an organism discovers from lived experience which rhythm should clock its memory.
       </p>
     </div>
 
@@ -709,16 +735,12 @@
         </svg>
       </div>
       <div class="fig-cap">
-        <strong>Figure 3.</strong> Why temporal event selection is an open core problem in Module 2: the public slot-rhythm line carries exact timing information, yet a non-omniscient learner must discover <em>which</em> event stream clocks hidden state without combinatorial trial blowup.
+        <strong>Figure 3.</strong> Open Challenge #1 in Module 2: discovering which public event rhythm clocks hidden state under a tight probe budget without fitting false shortcuts on random noise.
       </div>
     </div>
 
     <div class="prose">
-      <h2 id="disciplines">5. Entry Points by Discipline (No Rust Pull Request Required)</h2>
-      <p>
-        Because building a developmental computer touches natural science and systems engineering alike, each discipline has distinct open questions and a clear foothold in our modules:
-      </p>
-
+      <h2 id="disciplines">5. Open Problems &amp; Entry Points by Discipline (Zero Rust Required)</h2>
       <div class="disc-list">
         <div class="disc-row">
           <div>
@@ -726,17 +748,17 @@
             <span class="disc-mod">Modules 2 &amp; 4</span>
           </div>
           <p class="disc-body">
-            In living regulatory and embryonic networks, what structural properties of intermediate pathways maximize future adaptability (<em>facilitated variation</em>) without destabilizing core homeostasis? What rules govern when living tissues prune costly or obsolete structures? Critiques, counterexamples, and biological benchmark designs require zero Rust code.
+            In living gene-regulatory, cellular, and embryonic networks, what structural features of intermediate pathways maximize future adaptability (<em>facilitated variation</em>) without destabilizing core homeostasis? What rules govern tissue pruning and lineage splitting when adaptations conflict? Thought experiments, critiques, and minimal biological benchmark designs require zero Rust code.
           </p>
         </div>
 
         <div class="disc-row">
           <div>
-            <div class="disc-name">Neuroscience &amp; Sensorimotor Science</div>
+            <div class="disc-name">Neuroscience &amp; Cognitive Science</div>
             <span class="disc-mod">Modules 2 &amp; 3</span>
           </div>
           <p class="disc-body">
-            How do nervous systems turn active motor probing into perception, discover which background or sensory rhythms should clock working memory (Figure 3), and hand off newly acquired skills from slow cortical circuits to fast autonomous subcortical pathways?
+            How do nervous systems turn active motor probing into perception, select which neural or environmental rhythms clock working memory (Figure 3), and transfer newly learned skills from cortical supervision to fast autonomous subcortical circuits (<em>Kawai &amp; Ölveczky 2015</em>)?
           </p>
         </div>
 
@@ -746,7 +768,7 @@
             <span class="disc-mod">Modules 1 &amp; 5</span>
           </div>
           <p class="disc-body">
-            Under finite signal propagation speed, bounded local memory windows, continuous sensor noise, and strict actuation budgets, where are the physical observability bounds and energy break-even points of local boundary construction compared to centralized recomputation?
+            Under finite signal propagation speed, decaying trace windows, continuous noise, and thermodynamic actuation budgets, where are the observability bounds and energy break-even points of local boundary growth versus centralized recomputation?
           </p>
         </div>
 
@@ -756,7 +778,7 @@
             <span class="disc-mod">Modules 1, 4 &amp; 5</span>
           </div>
           <p class="disc-body">
-            What machine semantics and kernel contracts replace static <code>execve</code> boundaries when independent, mutually untrusted programs share, version, branch, snapshot, and recover live execution structures across restarts?
+            What machine semantics and operating governance contracts replace static pre-compiled binaries when mutually untrusted programs share, version, branch, snapshot, and recover developing execution organs across restarts?
           </p>
         </div>
 
@@ -766,57 +788,87 @@
             <span class="disc-mod">Modules 2 &amp; 3</span>
           </div>
           <p class="disc-body">
-            How can foundation models or RL planners connect via our Python bridge solely during novel <code>Hesitate</code> encounters — designing and verifying compact <code>.lo</code> circuits inside rehearsal sandboxes and detaching back to zero token cost?
+            How can foundation models or RL planners connect via our Python bridge solely during unfamiliar <code>Hesitate</code> encounters — designing and verifying compact <code>.lo</code> circuits inside rehearsal sandboxes and detaching back to zero token cost?
           </p>
         </div>
       </div>
 
+      <h2 id="lineage">6. Contemporary (2019–2026) &amp; Classical Lineage</h2>
       <p>
-        You can join via GitHub Discussions, an <a href="https://github.com/fswd-fswd/LifeOperator/issues/new/choose">Interdisciplinary Idea / Critique Issue</a>, direct email to <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>, or independent out-of-tree <code>.lo</code> packages and crates.
+        LifeOperator builds respectfully on both modern breakthroughs and classic systems/biological foundations (expanded in <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/related_work.md"><code>docs/related_work.md</code></a>):
       </p>
 
-      <h2 id="lineage">6. Historical Lineage and Prior Systems</h2>
-      <p>
-        LifeOperator builds on decades of foundational systems and biological research (detailed further in <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/related_work.md"><code>docs/related_work.md</code></a>):
-      </p>
+      <h3>Recent &amp; Contemporary Explorations (2019–2026)</h3>
       <ul>
         <li>
-          <strong>MIT Lisp Machine &amp; ETH Project Oberon</strong> (<a href="https://dspace.mit.edu/entities/publication/c6d82ef4-939b-43d6-afb4-ba562a28417a">LISP Machine Memo 444, 1977</a>; <a href="https://dspace.mit.edu/entities/publication/90b5d708-79c5-470c-b42e-596f7ae32485">CADR Memo 528, 1979</a>; <a href="https://people.inf.ethz.ch/wirth/ProjectOberon/">Project Oberon, 2013</a>): Designed unified machines spanning language representation, storage, compiler, OS, and processor hardware compact enough to inspect across every layer.
+          <strong>Multiscale Competency &amp; Polycomputing</strong> (Michael Levin, 2022–2024, <a href="https://drmichaellevin.org/">drmichaellevin.org</a>): Demonstrated in living tissues, xenobots, and bioelectric networks how cells act as problem-solving agents across scales without genome edits and support multiple computations over shared biological media.
         </li>
         <li>
-          <strong>Smalltalk-80 &amp; Self</strong> (<a href="https://archive.esug.org/HistoricalDocuments/Smalltalk80/DesignPrinciples/DesignPrinciples.html">Ingalls, 1981</a>; <a href="https://bibliography.selflanguage.org/self-power.html">Ungar &amp; Smith, 1987</a>): Created live object and prototype environments where running objects and development tools coexist inside one inspectable, modifiable workspace.
+          <strong>HVM2 &amp; Bend</strong> (HigherOrderCO, 2024, <a href="https://github.com/HigherOrderCO/HVM2">GitHub</a>): Built a stackless interaction-combinator runtime executing high-level functional programs via pure local graph-rewrite rules across CPUs and GPUs.
         </li>
         <li>
-          <strong>EROS, Theseus &amp; M³</strong> (<a href="https://sites.cs.ucsb.edu/~chris/teaching/cs290/doc/eros-sosp99.pdf">Shapiro et al., SOSP 1999</a>; <a href="https://www.usenix.org/conference/osdi20/presentation/boos">Boos et al., OSDI 2020</a>; <a href="https://github.com/Barkhausen-Institut/M3">Asmussen et al., ASPLOS 2016</a>): Demonstrated capability-protected persistent single-level storage, compiler-checked live evolution of OS components in Rust, and hardware-enforced microkernel communication across heterogeneous cores.
+          <strong>Syndicate Dataspace OS</strong> (Tony Garnock-Jones, 2020–2025, <a href="https://syndicate-lang.org/">syndicate-lang.org</a>): Replaced brittle point-to-point call stacks with shared conversational dataspaces of assertions, capabilities, and facet lifecycles.
         </li>
         <li>
-          <strong>Chandy–Lamport Snapshots, Speculator &amp; TxOS</strong> (<a href="https://lamport.azurewebsites.net/pubs/chandy.pdf">Chandy &amp; Lamport, 1985</a>; Nightingale et al., SOSP 2005; Porter et al., SOSP 2009): Formulated consistent distributed state cuts across message channels and kernel-level speculative transactions that roll back internal state cleanly before releasing external outputs.
+          <strong>Egglog</strong> (Zhang et al., PLDI 2023, <a href="https://github.com/egraphs-good/egglog">GitHub</a>): Unified relational Datalog queries with equality-saturation e-graphs for transparent program synthesis and algebraic equivalence tracking.
         </li>
         <li>
-          <strong>Monsoon, HVM2 &amp; Adapton</strong> (<a href="https://people.eecs.berkeley.edu/~kubitron/cs252/handouts/papers/p398-papadopoulos.pdf">Papadopoulos &amp; Culler, ISCA 1990</a>; <a href="https://github.com/HigherOrderCO/HVM2">HVM2</a>; <a href="https://matthewhammer.org/adapton/">Hammer et al., PLDI 2014</a>): Implemented token-triggered dataflow execution, parallel interaction-net reduction, and composable demand-driven incremental computation graphs.
+          <strong>Theseus OS, ETH Coyote &amp; Ouros</strong> (<a href="https://www.usenix.org/conference/osdi20/presentation/boos">Theseus</a>, OSDI 2020; <a href="https://github.com/fpgasystems/Coyote">Coyote</a>, 2020–2025; <a href="https://bathtub-01.github.io/technical/ouros-demo/">Ouros</a>, 2026): Realized compiler-checked live evolution of OS cells in Rust, virtualized partial reconfiguration shells on FPGAs, and interactive combinator graph reduction directly on FPGA silicon.
         </li>
         <li>
-          <strong>BLOB, Cell Matrix, POEtic, Coyote &amp; Stringmol</strong> (<a href="https://blob.lisn.upsaclay.fr/publication/2004-model-blob-machine.pdf">Gruau et al., 2004</a>; <a href="https://songlinesystems.com/cm-hardware.html">Cell Matrix</a>; <a href="https://web.cecs.pdx.edu/~mperkows/CAPSTONES/Poetic/AAthoma04poetic.pdf">Thoma et al., 2004</a>; <a href="https://github.com/fpgasystems/Coyote">Coyote</a>; <a href="https://eprints.whiterose.ac.uk/id/eprint/117175/1/01_06_2017_Semantic_c.pdf">Clark et al., 2017</a>): Explored self-reconfiguring cellular hardware fabrics, virtualized FPGA shells, and artificial chemistries in which constructor architectures emerge inside the medium.
+          <strong>Computational Life (<code>BFF</code>) &amp; Lenia</strong> (Agüera y Arcas et al., 2024, <a href="https://arxiv.org/abs/2406.19108">arXiv:2406.19108</a>; Bert Chan, 2019–2024): Showed spontaneous symbiogenesis of self-replicating programs in minimal instruction soups (<code>BFF</code>) and continuous lifelike solitons (<code>Lenia</code>).
         </li>
         <li>
-          <strong>Biological &amp; Neuroscience Foundations</strong> (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC219507/">Beisson &amp; Sonneborn, PNAS 1965</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1876433/">Gerhart &amp; Kirschner, PNAS 2007</a>; Kawai et al., <em>Neuron</em> 2015): Documented structural inheritance of cortical geometry in <em>Paramecium</em>, the theory of facilitated variation across conserved core processes, and cortical disengagement after subcortical skill consolidation.
+          <strong>Continual <code>OaK</code> &amp; Dendritic Credit Assignment</strong> (Sutton, 2022–2025; Larkum, Senn, Richards &amp; Bengio, 2018–2024): Formulated continual feature-and-option construction in RL (<code>OaK</code>) and local two-compartment pyramidal burst learning without global backpropagation pauses.
         </li>
       </ul>
 
+      <h3>Classical Systems &amp; Biological Foundations</h3>
+      <ul>
+        <li>
+          <strong>Facilitated Variation, Structural Inheritance &amp; Cortical Detachment</strong> (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC219507/">Beisson &amp; Sonneborn, PNAS 1965</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1876433/">Gerhart &amp; Kirschner, PNAS 2007</a>; Kawai et al., <em>Neuron</em> 2015): Established non-genetic cortical inheritance in <em>Paramecium</em>, how conserved core processes facilitate heritable variation, and motor-cortex disengagement after subcortical skill consolidation.
+        </li>
+        <li>
+          <strong>MIT Lisp Machine, Project Oberon, Smalltalk-80 &amp; Self</strong> (<a href="https://dspace.mit.edu/entities/publication/c6d82ef4-939b-43d6-afb4-ba562a28417a">LISP Machine, 1977</a>; <a href="https://people.inf.ethz.ch/wirth/ProjectOberon/">Project Oberon, 2013</a>; <a href="https://archive.esug.org/HistoricalDocuments/Smalltalk80/DesignPrinciples/DesignPrinciples.html">Smalltalk-80, 1981</a>; <a href="https://bibliography.selflanguage.org/self-power.html">Self, 1987</a>): Pioneered end-to-end inspectable machines and live object/prototype workspaces modifiable from within.
+        </li>
+        <li>
+          <strong>EROS, M³, Chandy–Lamport, Speculator, TxOS &amp; Adapton</strong> (<a href="https://sites.cs.ucsb.edu/~chris/teaching/cs290/doc/eros-sosp99.pdf">EROS, 1999</a>; <a href="https://github.com/Barkhausen-Institut/M3">M³, 2016</a>; <a href="https://lamport.azurewebsites.net/pubs/chandy.pdf">Chandy &amp; Lamport, 1985</a>; SOSP 2005/2009; <a href="https://matthewhammer.org/adapton/">Adapton, 2014</a>): Established capability checkpointing, consistent distributed snapshots, kernel speculative rollback, and demand-driven incremental computation.
+        </li>
+        <li>
+          <strong>BLOB, Cell Matrix, POEtic &amp; Stringmol</strong> (<a href="https://blob.lisn.upsaclay.fr/publication/2004-model-blob-machine.pdf">BLOB, 2004</a>; <a href="https://songlinesystems.com/cm-hardware.html">Cell Matrix</a>; <a href="https://web.cecs.pdx.edu/~mperkows/CAPSTONES/Poetic/AAthoma04poetic.pdf">POEtic, 2004</a>; <a href="https://eprints.whiterose.ac.uk/id/eprint/117175/1/01_06_2017_Semantic_c.pdf">Stringmol, 2017</a>): Explored self-configuring cellular electronics and universal constructor emergence in artificial chemistries.
+        </li>
+      </ul>
+
+      <h2 id="declarations">7. Scientific Boundaries &amp; Open-Source Governance Declarations</h2>
+
+      <div class="decl-box">
+        <h3>Explicit Scope &amp; Non-Claims (<a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/non_claims.md">docs/non_claims.md</a>)</h3>
+        <ul>
+          <li><strong>Not artificial consciousness &amp; zero mutations in the dark:</strong> Mounted <code>.lo</code> units run deterministically (<code>0</code> probes and <code>0</code> mutations when untroubled). Growth runs only during explicit <code>develop(...)</code> passes under a host-locked trial ceiling (<code>0</code> budget ⇒ <code>0</code> physical actuations), and every grown organ exports to plain <code>.lo</code> code.</li>
+          <li><strong>Internal rollback vs. irreversible physical hardware:</strong> Internal state rolls back atomically on safety violations (<code>0</code> owner corruptions), whereas irreversible external devices cannot un-send physical actions and therefore enforce strict pre-output <code>Hesitate</code> gating.</li>
+          <li><strong>Where simpler baselines match or win:</strong> When private module internals are fully known and never drift, a hand-written adapter pays zero probing overhead; when a resource is unshared, our builder automatically drops to <code>0</code>-sensor open-loop calibration.</li>
+        </ul>
+      </div>
+
+      <div class="decl-box">
+        <h3>Open Collaboration, Governance &amp; Dual Licensing (<a href="https://github.com/fswd-fswd/LifeOperator/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> · <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/GOVERNANCE.md">GOVERNANCE.md</a>)</h3>
+        <ul>
+          <li><strong>Participate with or without a Pull Request:</strong> Publish standalone <code>.lo</code> packages or exported organs in your own repo, build custom constructors in your own crate, connect external teachers via <code>python/</code>, or share critiques via GitHub Discussions, <a href="https://github.com/fswd-fswd/LifeOperator/issues/new/choose">Idea / Counterexample Issues</a>, or direct email (<a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>).</li>
+          <li><strong>Three-Ring Governance &amp; Provenance:</strong> Managed under a Three-Ring stability model, Code of Conduct, DCO 1.1 (<code>Signed-off-by</code>), and <code>MIT OR Apache-2.0</code> (<code>inbound = outbound</code>) dual licensing.</li>
+        </ul>
+      </div>
+
       <details class="appendix">
         <summary>
-          <span>Technical Appendix: Local CLI Verification &amp; 64-Seed Prototype Summary</span>
+          <span>Technical Appendix: Full Build, Python SDK &amp; 64-Seed Verification Ledger</span>
           <span style="font-family:var(--mono); font-size:0.78rem; color:var(--teal);">Expand ↓</span>
         </summary>
         <div style="margin-top:16px;">
-          <p style="font-size:0.92rem; color:var(--muted); margin-bottom:10px;">
-            Requires Rust stable (<code>1.78+</code>). Core crates depend solely on <code>serde</code> and <code>serde_json</code>. Walkthrough: <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/quickstart_first_lo_program.md">15-Minute Hands-On Guide</a>.
-          </p>
           <div class="code-box" style="margin-bottom:16px;">
             <pre>cargo test --workspace
-cargo run --release -p lo-cli -- run packages/facilitated_two_day
-cargo run --release -p lo-cli -- freeze packages/facilitated_two_day J_SHARED --out target/frozen_j_shared.lo
-cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces</pre>
+cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces
+cargo run --release -p lo-cli -- serve 8765
+cargo build --release -p lo-ffi &amp;&amp; pip install ./python &amp;&amp; python3 python/examples/custom_python_tutor.py</pre>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -827,7 +879,7 @@ cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces</p
             </label>
           </div>
 
-          <table class="mod-table">
+          <table class="book-table">
             <thead>
               <tr>
                 <th>Check</th>
@@ -849,7 +901,7 @@ cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces</p
         <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>
       </div>
       <div>
-        MIT / Apache-2.0 ·
+        Dual-licensed under MIT or Apache-2.0 ·
         <a href="https://github.com/fswd-fswd/LifeOperator">GitHub Repository</a>
       </div>
     </div>
@@ -954,7 +1006,7 @@ unit J_SHARED_grown_unit {
       } else if (s === 3 && !drop) {
         midInner = `
           <rect x="308" y="76" width="244" height="132" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.5"/>
-          <text x="430" y="104" text-anchor="middle" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#144540">Exported .lo Component</text>
+          <text x="430" y="104" text-anchor="middle" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#144540">Exported .lo Organ</text>
           <text x="430" y="124" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#616B78">0 builders running</text>
           <line x1="328" y1="138" x2="532" y2="138" stroke="#E5ECEA"/>
           <text x="430" y="160" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#165B56">Intercepts Cold call ("NONE")</text>
@@ -1017,7 +1069,7 @@ unit J_SHARED_grown_unit {
         </defs>
 
         <text x="28" y="30" font-family="monospace" font-size="10.2" font-weight="600" letter-spacing="0.8" fill="#616B78">SHARED RESOURCE (OWNER B)</text>
-        <text x="430" y="30" text-anchor="middle" font-family="monospace" font-size="10.2" font-weight="600" letter-spacing="0.8" fill="${drop ? '#9C4A22' : '#165B56'}">BOUNDARY STRUCTURE (MODULES 2 &amp; 4)</text>
+        <text x="430" y="30" text-anchor="middle" font-family="monospace" font-size="10.2" font-weight="600" letter-spacing="0.8" fill="${drop ? '#9C4A22' : '#165B56'}">DUAL-CORE BOUNDARY ORGAN</text>
         <text x="624" y="30" font-family="monospace" font-size="10.2" font-weight="600" letter-spacing="0.8" fill="#616B78">INDEPENDENT PROGRAMS</text>
 
         <rect x="28" y="44" width="208" height="214" rx="9" fill="#FFFFFF" stroke="#D5CFC2" stroke-width="1.2"/>
@@ -1037,7 +1089,7 @@ unit J_SHARED_grown_unit {
         <circle cx="58" cy="200" r="3.5" fill="#165B56"/>
         <text x="70" y="204" font-family="sans-serif" font-size="11.5" fill="#154641"><tspan font-weight="600">Ready</tspan> · free &amp; primed</text>
 
-        <text x="44" y="240" font-family="monospace" font-size="10" fill="#616B78">Invariant: 0 owner clobbers</text>
+        <text x="44" y="240" font-family="monospace" font-size="10" fill="#616B78">Safety rule: 0 owner damage</text>
 
         <rect x="288" y="44" width="284" height="214" rx="10" fill="${midFill}" stroke="${midBorder}" stroke-width="1.3" ${midDash}/>
         ${midInner}
@@ -1057,7 +1109,7 @@ unit J_SHARED_grown_unit {
         <g opacity="${t3On ? '1' : '0.42'}">
           <rect x="624" y="194" width="208" height="60" rx="8" fill="#FFFFFF" stroke="${t3On ? (drop ? '#9C4A22' : '#165B56') : '#D5CFC2'}" stroke-width="${t3On ? '1.6' : '1.1'}"/>
           <text x="640" y="217" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#192129">Day-3 Caller</text>
-          <text x="640" y="236" font-family="sans-serif" font-size="11" fill="${drop ? '#9C4A22' : '#4A5260'}">${t3On ? (drop ? 'Hits cold device → COLD_MISS' : 'Uses exported .lo by name') : 'Written independently later'}</text>
+          <text x="640" y="236" font-family="sans-serif" font-size="11" fill="${drop ? '#9C4A22' : '#4A5260'}">${t3On ? (drop ? 'Hits cold device → COLD_MISS' : 'Calls exported .lo by name') : 'Written independently later'}</text>
         </g>
 
         ${wires}
@@ -1079,7 +1131,7 @@ unit J_SHARED_grown_unit {
         document.getElementById("demo-file").textContent = "07_independent_follower.lo (all builders disabled)";
         if (!removed) {
           document.getElementById("demo-prose").innerHTML = `
-            <p>Exporting the grown structure writes ordinary <code>.lo</code> code. Mounted in a fresh session with zero builders running, an independently written 15-line caller (<code>07_independent_follower.lo</code>) invokes the capability by name: on a <em>Cold</em> window the exported piece intercepts the call cleanly (<code>b_day2_witness == "NONE"</code>), then commits on <em>Ready</em>.</p>
+            <p>Exporting the grown organ writes ordinary <code>.lo</code> code. Mounted in a fresh session with zero builders running, an independently written 15-line caller (<code>07_independent_follower.lo</code>) invokes the capability by name: on a <em>Cold</em> window the exported piece intercepts the call cleanly (<code>b_day2_witness == "NONE"</code>), then commits on <em>Ready</em>.</p>
           `;
           document.getElementById("demo-code").innerHTML = `<span class="c-dim">// Fresh session with zero constructors active:</span>
 session run_frozen_without_constructors {
@@ -1115,7 +1167,7 @@ session run_frozen_without_constructors {
       ["Quiet baseline & quota", "0 pulses when untroubled; 0-budget call emits 0 pulses", "Host actuation cap cannot be raised by guest code"],
       ["Owner B safety invariant", "0 overwrites on reserved owner slots", "Holds even under swapped labels ('ECHO_BUSY' <-> 'ECHO_COLD')"],
       ["Day-2 echo reuse (seeds 0–63)", "12–16 simulated tries via preserved echo tap", "Same builder from scratch requires 22–30 tries"],
-      ["Two 1-bit memory tasks", "Sensor-transition flip: solved; Time-slot flip: refused", "1 bit wired to public slot pulse hits 100% (open puzzle)"],
+      ["Two 1-bit memory tasks", "Sensor-transition flip: solved; Time-slot flip: refused", "1 bit wired to public slot pulse hits 100% (Challenge #1)"],
       ["Teacher detach & .lo export", "0 post-detach teacher calls; static .lo remount verified", "Tested in CI across Linux, Windows, and macOS"]
     ];
 

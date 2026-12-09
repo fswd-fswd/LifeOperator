@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 456" width="960" height="456" role="img" aria-label="LifeOperator System Architecture across Five Modules: Initial Prototype Foothold and Open Research Horizons">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 462" width="960" height="462" role="img" aria-label="LifeOperator Five-Module Architecture and Dual-Core Growth Map">
   <defs>
     <style>
       .f-serif { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
@@ -16,106 +16,92 @@
     </marker>
   </defs>
 
-  <!-- Warm Alabaster Sheet -->
-  <rect x="2" y="2" width="956" height="452" rx="10" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.2"/>
+  <rect x="2" y="2" width="956" height="458" rx="10" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.2"/>
 
   <!-- Top Legend Bar -->
-  <text x="34" y="34" class="f-serif" font-size="15" font-weight="700" fill="#192129">System Architecture &amp; Open Research Map</text>
+  <text x="34" y="34" class="f-serif" font-size="15" font-weight="700" fill="#192129">LifeOperator — Five-Module Architecture &amp; Open Research Map</text>
   <rect x="556" y="21" width="14" height="14" rx="3" fill="#EAF3F1" stroke="#165B56" stroke-width="1.3"/>
-  <text x="577" y="32" class="f-sans" font-size="11.5" fill="#2D3842">Initial prototype running (<tspan class="f-mono" font-size="10.5">v0.3.2</tspan>)</text>
-  <rect x="770" y="21" width="14" height="14" rx="3" fill="#FDF3EC" stroke="#B86B43" stroke-width="1.2" stroke-dasharray="3,2"/>
-  <text x="791" y="32" class="f-sans" font-size="11.5" fill="#7A3B1B">Open core research ahead</text>
+  <text x="577" y="32" class="f-sans" font-size="11.5" fill="#2D3842">Running in first prototype (<tspan class="f-mono" font-size="10.5">v0.3.2</tspan>)</text>
+  <rect x="782" y="21" width="14" height="14" rx="3" fill="#FDF3EC" stroke="#B86B43" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <text x="803" y="32" class="f-sans" font-size="11.5" fill="#7A3B1B">Open core ahead</text>
   <line x1="34" y1="48" x2="926" y2="48" stroke="#E6E1D6" stroke-width="1"/>
 
-  <!-- ==================== TOP LAYER: MODULE 3 (MULTI-TIMESCALE LEARNING) ==================== -->
-  <rect x="196" y="64" width="568" height="94" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.3"/>
-  <rect x="196" y="64" width="568" height="28" rx="8" fill="#EEF5F3"/>
-  <rect x="196" y="84" width="568" height="8" fill="#EEF5F3"/>
-  <text x="214" y="83" class="f-sans" font-size="12.5" font-weight="700" fill="#165B56">MODULE 3 · Multi-Timescale Learning &amp; Teacher Detachment</text>
-  <text x="748" y="83" text-anchor="end" class="f-mono" font-size="10.5" fill="#5A6872">lo-evolve · python/</text>
+  <!-- ==================== TOP LAYER: MODULE 3 ==================== -->
+  <rect x="190" y="64" width="580" height="96" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.3"/>
+  <rect x="190" y="64" width="580" height="28" rx="8" fill="#EEF5F3"/>
+  <rect x="190" y="84" width="580" height="8" fill="#EEF5F3"/>
+  <text x="208" y="83" class="f-sans" font-size="12.5" font-weight="700" fill="#165B56">MODULE 3 · Slow Teachers Crystallizing Into Fast Local Habits</text>
+  <text x="754" y="83" text-anchor="end" class="f-sans" font-size="10.8" fill="#5A6872">Neuroscience · AI · Control</text>
 
-  <!-- Left sub-zone (running) -->
-  <rect x="212" y="101" width="256" height="45" rx="5" fill="#F2F8F6" stroke="#9AC0B9" stroke-width="1"/>
-  <text x="224" y="119" class="f-sans" font-size="11.5" font-weight="600" fill="#192129">Today: Rehearsal &amp; Detach Loop</text>
-  <text x="224" y="136" class="f-sans" font-size="10.8" fill="#4C5963">Distills simple guards in simulation, then exits</text>
+  <rect x="206" y="101" width="262" height="47" rx="5" fill="#F2F8F6" stroke="#9AC0B9"/>
+  <text x="218" y="119" class="f-sans" font-size="11.4" font-weight="600" fill="#192129">Today: Rehearse, Distill &amp; Step Away</text>
+  <text x="218" y="136" class="f-sans" font-size="10.6" fill="#4C5963">Extracts local rules in rehearsal, then detaches</text>
 
-  <!-- Right sub-zone (open) -->
-  <rect x="482" y="101" width="266" height="45" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-  <text x="494" y="119" class="f-sans" font-size="11.5" font-weight="600" fill="#823918">Open: Slow Models → Fast Local Circuits</text>
-  <text x="494" y="136" class="f-sans" font-size="10.8" fill="#6E5246">Wake teachers only on novelty; sleep at 0 cost</text>
-
+  <rect x="482" y="101" width="272" height="47" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <text x="494" y="119" class="f-sans" font-size="11.4" font-weight="600" fill="#823918">Open: Live Models That Teach &amp; Sleep</text>
+  <text x="494" y="136" class="f-sans" font-size="10.6" fill="#6E5246">Wake only on unfamiliar cases; 0 cost otherwise</text>
 
   <!-- ==================== MIDDLE ROW: MODULES 4, 2, 5 ==================== -->
 
-  <!-- MODULE 4 (LEFT): HOMEOSTASIS & OPERATING GOVERNANCE -->
-  <rect x="34" y="190" width="266" height="148" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.4"/>
-  <text x="50" y="213" class="f-sans" font-size="12.5" font-weight="700" fill="#165B56">MODULE 4 · Homeostasis &amp; OS</text>
-  <text x="50" y="229" class="f-mono" font-size="10.5" fill="#5A6872">lo-kernel (Governance &amp; Isolation)</text>
-  <line x1="50" y1="239" x2="284" y2="239" stroke="#EAE6DC" stroke-width="1"/>
+  <!-- MODULE 4 (LEFT) -->
+  <rect x="34" y="192" width="262" height="152" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.4"/>
+  <text x="48" y="214" class="f-sans" font-size="12.4" font-weight="700" fill="#165B56">MODULE 4 · Homeostasis &amp; Safety</text>
+  <text x="48" y="230" class="f-sans" font-size="10.8" fill="#5A6872">Biology · Operating Systems</text>
+  <line x1="48" y1="240" x2="282" y2="240" stroke="#EAE6DC"/>
 
-  <rect x="48" y="248" width="238" height="38" rx="5" fill="#EAF3F1" stroke="#96BEB7" stroke-width="1"/>
-  <text x="58" y="264" class="f-sans" font-size="11.2" font-weight="600" fill="#192129">Today: Safety Rules, Follow &amp; Freeze</text>
-  <text x="58" y="279" class="f-sans" font-size="10.5" fill="#4C5963">Rehearsal rollback, private state, snapshots</text>
+  <rect x="48" y="249" width="234" height="40" rx="5" fill="#EAF3F1" stroke="#96BEB7"/>
+  <text x="58" y="265" class="f-sans" font-size="11.1" font-weight="600" fill="#192129">Today: Zero-Damage Rehearsal</text>
+  <text x="58" y="280" class="f-sans" font-size="10.4" fill="#4C5963">Protects existing functions; follow or freeze</text>
 
-  <rect x="48" y="293" width="238" height="36" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-  <text x="58" y="309" class="f-sans" font-size="11.2" font-weight="600" fill="#823918">Open: Shared Living Components</text>
-  <text x="58" y="323" class="f-sans" font-size="10.5" fill="#6E5246">Versioning, branching &amp; long-term pruning</text>
+  <rect x="48" y="296" width="234" height="38" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <text x="58" y="312" class="f-sans" font-size="11.1" font-weight="600" fill="#823918">Open: Lineage Split &amp; Tissue Pruning</text>
+  <text x="58" y="326" class="f-sans" font-size="10.4" fill="#6E5246">Governing shared changing organs over years</text>
 
+  <!-- MODULE 2 (CENTER — DUAL CORE!) -->
+  <rect x="334" y="192" width="292" height="152" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.7"/>
+  <text x="350" y="214" class="f-sans" font-size="12.4" font-weight="700" fill="#165B56">MODULE 2 · Dual-Core Boundary Growth</text>
+  <text x="350" y="230" class="f-sans" font-size="10.8" fill="#165B56" font-weight="600">Sensing ↔ Acting · Written == Grown Unit</text>
+  <line x1="350" y1="240" x2="610" y2="240" stroke="#EAE6DC"/>
 
-  <!-- MODULE 2 (CENTER): BOUNDARY DEVELOPMENT & ORGAN FORMATION -->
-  <rect x="342" y="190" width="276" height="148" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.6"/>
-  <text x="358" y="213" class="f-sans" font-size="12.5" font-weight="700" fill="#165B56">MODULE 2 · Developmental Growth</text>
-  <text x="358" y="229" class="f-mono" font-size="10.5" fill="#5A6872">lo-constructors (Sense &amp; Memory)</text>
-  <line x1="358" y1="239" x2="602" y2="239" stroke="#EAE6DC" stroke-width="1"/>
+  <rect x="348" y="249" width="264" height="40" rx="5" fill="#EAF3F1" stroke="#96BEB7"/>
+  <text x="358" y="265" class="f-sans" font-size="11.1" font-weight="600" fill="#192129">Today: Action → Sense &amp; Echo Reuse</text>
+  <text x="358" y="280" class="f-sans" font-size="10.4" fill="#4C5963">Kept intermediate signals cut later cost ~50%</text>
 
-  <rect x="356" y="248" width="248" height="38" rx="5" fill="#EAF3F1" stroke="#96BEB7" stroke-width="1"/>
-  <text x="366" y="264" class="f-sans" font-size="11.2" font-weight="600" fill="#192129">Today: Active Probes &amp; Echo Reuse</text>
-  <text x="366" y="279" class="f-sans" font-size="10.5" fill="#4C5963">Kept intermediate signals cut later cost ~50%</text>
+  <rect x="348" y="296" width="264" height="38" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <text x="358" y="312" class="f-sans" font-size="11.1" font-weight="600" fill="#823918">Open: Rhythm Discovery &amp; Morphogenesis</text>
+  <text x="358" y="326" class="f-sans" font-size="10.4" fill="#6E5246">Inventing new memory clocks &amp; circuit forms</text>
 
-  <rect x="356" y="293" width="248" height="36" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-  <text x="366" y="309" class="f-sans" font-size="11.2" font-weight="600" fill="#823918">Open: Generative Growth &amp; Clocks</text>
-  <text x="366" y="323" class="f-sans" font-size="10.5" fill="#6E5246">Discovering events &amp; circuits beyond templates</text>
+  <!-- MODULE 5 (RIGHT) -->
+  <rect x="664" y="192" width="262" height="152" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.4"/>
+  <text x="678" y="214" class="f-sans" font-size="12.4" font-weight="700" fill="#165B56">MODULE 5 · Blueprints &amp; Worlds</text>
+  <text x="678" y="230" class="f-sans" font-size="10.8" fill="#5A6872">Languages · Robotics · Ecology</text>
+  <line x1="678" y1="240" x2="912" y2="240" stroke="#EAE6DC"/>
 
+  <rect x="678" y="249" width="234" height="40" rx="5" fill="#F2F8F6" stroke="#9AC0B9"/>
+  <text x="688" y="265" class="f-sans" font-size="11.1" font-weight="600" fill="#192129">Today: Readable .lo Code &amp; Sweeps</text>
+  <text x="688" y="280" class="f-sans" font-size="10.4" fill="#4C5963">Grown organs export to plain code; GPU batch</text>
 
-  <!-- MODULE 5 (RIGHT): PROGRAMS, ECOLOGY & EMBODIMENT -->
-  <rect x="660" y="190" width="266" height="148" rx="8" fill="#FFFFFF" stroke="#B7C8C5" stroke-width="1.4"/>
-  <text x="676" y="213" class="f-sans" font-size="12.5" font-weight="700" fill="#165B56">MODULE 5 · Programs &amp; World</text>
-  <text x="676" y="229" class="f-mono" font-size="10.5" fill="#5A6872">lo-lang · lo-cuda · lo-ffi · lo-cli</text>
-  <line x1="676" y1="239" x2="910" y2="239" stroke="#EAE6DC" stroke-width="1"/>
-
-  <rect x="674" y="248" width="238" height="38" rx="5" fill="#F2F8F6" stroke="#9AC0B9" stroke-width="1"/>
-  <text x="684" y="264" class="f-sans" font-size="11.2" font-weight="600" fill="#192129">Today: .lo Language, CLI &amp; GPU Batch</text>
-  <text x="684" y="279" class="f-sans" font-size="10.5" fill="#4C5963">Readable .lo export, C/Python bridge, CUDA</text>
-
-  <rect x="674" y="293" width="238" height="36" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-  <text x="684" y="309" class="f-sans" font-size="11.2" font-weight="600" fill="#823918">Open: Continuous &amp; Embodied Worlds</text>
-  <text x="684" y="323" class="f-sans" font-size="10.5" fill="#6E5246">Noisy sensors, instruments &amp; networked peers</text>
-
+  <rect x="678" y="296" width="234" height="38" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <text x="688" y="312" class="f-sans" font-size="11.1" font-weight="600" fill="#823918">Open: Noisy &amp; Physical Environments</text>
+  <text x="688" y="326" class="f-sans" font-size="10.4" fill="#6E5246">Sensors, instruments &amp; networked peers</text>
 
   <!-- ==================== BOTTOM FOUNDATION: MODULE 1 ==================== -->
-  <rect x="34" y="368" width="892" height="68" rx="8" fill="#EEF5F3" stroke="#165B56" stroke-width="1.4"/>
-  <text x="54" y="393" class="f-sans" font-size="12.5" font-weight="700" fill="#165B56">MODULE 1 · Causal Substrate, Finite-Delay Signals &amp; Machine Representation</text>
-  <text x="908" y="393" text-anchor="end" class="f-mono" font-size="10.5" fill="#4F5E66">lo-core · lo-ir</text>
-  <text x="54" y="416" class="f-sans" font-size="11.3" fill="#24303A"><tspan font-weight="600">Today:</tspan> Isolated units, bounded time-window traces, delayed signals &amp; transparent IR.   <tspan font-weight="600" fill="#823918">Open:</tspan> Bare-metal boot &amp; spatial hardware fabrics.</text>
+  <rect x="34" y="374" width="892" height="68" rx="8" fill="#EEF5F3" stroke="#165B56" stroke-width="1.4"/>
+  <text x="54" y="398" class="f-sans" font-size="12.4" font-weight="700" fill="#165B56">MODULE 1 · Living Medium, Finite Time Windows &amp; Signal Propagation</text>
+  <text x="908" y="398" text-anchor="end" class="f-sans" font-size="10.8" fill="#4F5E66">Physics · Computer Architecture</text>
+  <text x="54" y="421" class="f-sans" font-size="11.2" fill="#24303A"><tspan font-weight="600">Today:</tspan> Isolated units, decaying short-term traces, finite signal delays &amp; exact arithmetic.   <tspan font-weight="600" fill="#823918">Open:</tspan> Direct hardware &amp; cellular substrates.</text>
 
+  <!-- Arrows -->
+  <line x1="450" y1="160" x2="450" y2="188" stroke="#165B56" stroke-width="1.5" marker-end="url(#ar-teal)"/>
+  <text x="440" y="178" text-anchor="end" class="f-sans" font-size="10.5" fill="#165B56">crystallize &amp; detach</text>
 
-  <!-- ==================== CLEAN ORTHOGONAL ARROWS BETWEEN MODULES ==================== -->
-  <!-- Module 3 -> Module 2 (Crystallize & Detach) -->
-  <line x1="450" y1="158" x2="450" y2="186" stroke="#165B56" stroke-width="1.5" marker-end="url(#ar-teal)"/>
-  <text x="440" y="176" text-anchor="end" class="f-sans" font-size="10.5" fill="#165B56">crystallize &amp; detach</text>
+  <line x1="510" y1="192" x2="510" y2="164" stroke="#9C4A22" stroke-width="1.4" stroke-dasharray="3.5,2.5" marker-end="url(#ar-ochre)"/>
+  <text x="520" y="178" class="f-sans" font-size="10.5" fill="#823918">wake on novelty</text>
 
-  <!-- Module 2 -> Module 3 (Wake on Novel Trouble) -->
-  <line x1="510" y1="190" x2="510" y2="162" stroke="#9C4A22" stroke-width="1.4" stroke-dasharray="3.5,2.5" marker-end="url(#ar-ochre)"/>
-  <text x="520" y="176" class="f-sans" font-size="10.5" fill="#823918">wake on novelty</text>
+  <line x1="296" y1="268" x2="330" y2="268" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-teal)" marker-end="url(#ar-teal)"/>
+  <line x1="626" y1="268" x2="660" y2="268" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-teal)" marker-end="url(#ar-teal)"/>
 
-  <!-- Module 4 <-> Module 2 (Safety Envelope) -->
-  <line x1="300" y1="264" x2="338" y2="264" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-teal)" marker-end="url(#ar-teal)"/>
-
-  <!-- Module 2 <-> Module 5 (Export & Call) -->
-  <line x1="618" y1="264" x2="656" y2="264" stroke="#165B56" stroke-width="1.5" marker-start="url(#ar-teal)" marker-end="url(#ar-teal)"/>
-
-  <!-- Module 1 -> Modules 4, 2, 5 -->
-  <line x1="167" y1="368" x2="167" y2="342" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-slate)"/>
-  <line x1="480" y1="368" x2="480" y2="342" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-slate)"/>
-  <line x1="793" y1="368" x2="793" y2="342" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-slate)"/>
+  <line x1="165" y1="374" x2="165" y2="348" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-slate)"/>
+  <line x1="480" y1="374" x2="480" y2="348" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-slate)"/>
+  <line x1="795" y1="374" x2="795" y2="348" stroke="#4F5B66" stroke-width="1.4" marker-end="url(#ar-slate)"/>
 </svg>
