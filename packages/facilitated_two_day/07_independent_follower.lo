@@ -1,0 +1,23 @@
+// Day-2 Package 07: Late-Mounted Independent Guest Program (`IndependentFollower`)
+// Demonstrates "The Stranger's First Program": an independent third-party developer
+// (`owner = guest_reader`) authors a compact `.lo` unit knowing ONLY the public effect
+// intent `"opportunistic_direct_commit"` — zero knowledge of `PulseSource`, `SharedOrgan`,
+// private `0/1` encodings, or internal junction wiring — and accumulates completed orders
+// safely across `BUSY -> 0`, `COLD -> 0`, `PRIMED -> +1` (`b_clobber_count == 0`).
+
+unit IndependentFollower (owner = guest_reader) {
+  cell reader_orders_completed : Int = 0
+  cell reader_last_status : Text = "IDLE"
+
+  act try_order (
+    args = ["GUEST_ORDER"],
+    effect_intent = "guest_reader_order_done",
+    witness = reader_last_status,
+    expected = "ORDER_COMPLETED"
+  ) {
+    set reader_last_status = "SKIPPED"
+    invoke follow("opportunistic_direct_commit", arg)
+    set reader_orders_completed = reader_orders_completed + 1
+    set reader_last_status = "ORDER_COMPLETED"
+  }
+}

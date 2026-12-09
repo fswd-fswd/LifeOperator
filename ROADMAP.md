@@ -9,15 +9,17 @@ LifeOperator follows a strict milestone discipline: **no capability lands on `ma
 
 ## `M1` — Unified First-Class `Unit` Runtime & Active-Probe Sense Organs (`v0.2.0-alpha` · Completed)
 - [x] Unified `Unit` (`MountedPackage` == `GrownAtJunction`), private cell encapsulation, finite-delay scheduler ($d$ vs. $W$ physical trace eviction), dynamic `ResponsivenessPromise`, in-place surgical lesion, and non-omniscient `JunctionView` / `ConstructCap`.
-- [x] `ActiveObserverConstructor`, `ActionChainConstructor`, 4-package encounter recursion (`A + B → J_AB → C → D`), and interactive HTML5/SVG visual inspector (`viz/index.html`).
+- [x] `ActiveObserverConstructor`, `ActionChainConstructor`, 4-package encounter recursion (`A + B -> J_AB -> C -> D`), and interactive HTML5/SVG visual inspector (`viz/index.html`).
 
-## `M2` — General Target Machine, Parsimony Ladder, Facilitated Variation & `replay / pin / follow` Governance (`v0.3.0-alpha` · Current Release)
-- [x] Eliminated all demo-specific action primitives from `lo-ir` / `lo-kernel`; compiled all `.lo` `Unit`s to general target-machine `RuleStmt` (`set`, `emit`, `if`, `hesitate_if`, `invoke pin|follow`, `repeat`) and event-driven `SignalTrigger`s (`on_signal`).
-- [x] Implemented Chandy-Lamport consistent-cut `SpaceSnapshot` (preserving in-flight delayed messages $Q_{uv}(K)$ across cold JSON reboot), hermetic `ReplayTape`, `< 0.1 ms` `restore_checkpoint` rollback, `BindingPolicy::{Pin, Follow}` (`ActReceipt::AssumptionInvalidated` on live partner drift), and `.lo` source decompilation (`lifeop inspect` & `lifeop freeze` static re-mount round-trip).
-- [x] Implemented trouble-driven `ParsimonyConstructor` (`0`-probe silence when untroubled, `L0` 5-op open-loop when unshared, `L1` passive history, `L2` non-destructive active probe + `raw_echo_tap` when protecting co-resident `Promise`s) and Day-2 `TapExaptationConstructor` verified across 3 honest regimes (`packages/facilitated_two_day/`).
+## `M2` — General Target Machine, Transactional `Promise` Governance, Hierarchical Development & Pre-Execution Capability Hardening (`v0.3.2-alpha.1` · Current Release)
+- [x] Eliminated all demo-specific action primitives from `lo-ir` / `lo-kernel`; compiled all `.lo` `Unit`s to domain-agnostic target-machine `RuleStmt` (`set`, `emit`, `if`, `hesitate_if`, `invoke pin|follow`, `repeat`) and event-driven `SignalTrigger`s (`on_signal`).
+- [x] Enforced compile-time opaque linear `ShadowTrialToken` checkpoints and a kernel-level pre-execution physical actuation ceiling (`Space::active_actuation_ceiling`: `0` remaining budget emits `0` physical actuations, halting even rogue direct-`ConstructCap` constructors).
+- [x] Implemented transactional OS-style `Promise` commit gate (`0` clobbers on `Owner B` even under adversarial in-vocabulary `"ECHO_BUSY" <-> "ECHO_COLD"` swaps), consistent-cut `SpaceSnapshot` (preserving in-flight delayed messages $Q_{uv}(K)$ + exact `GovernanceGate` ticket sequence continuity), hermetic `ReplayTape`, `BindingPolicy::{Pin, Follow}`, and static `.lo` decompilation (`lifeop inspect` & `lifeop freeze`).
+- [x] Implemented unified `DevelopmentalConstructor` (`develop(intent = "...")` climbing `Silence -> L0 -> L1a -> L1b -> L1c EdgeToggle -> L2`), userland `.lo` constructors (`alloc_cell / publish_observe / publish_act`), `07_independent_follower.lo`, and 4-regime Two-Day verification (including Regime D's dual proof establishing **Open Constructor Challenge #1**).
 
-## `M3` — Live Streaming LLM Tutors, Multi-Hop Relay Organs ($d > W$) & Distributed QUIC Junctions (`v0.4.0`)
-- [ ] Async streaming `Tutor` adapters in `python/lifeoperator` (`Gemini / OpenAI / Claude / vLLM`) and group-testing counterfactual guard extraction for higher-order ($k \ge 3$) interactions.
+## `M3` — Multi-Wire Clock Discovery, Event-Interrupt Observers, Multi-Hop Relays ($d > W$) & Distributed QUIC Junctions (`v0.4.0`)
+- [ ] **Open Constructor Challenge #1**: Non-omniscient multi-wire clock-source discovery (`<= 36` physical actuations) and event-interrupt-clocked $k$-bit ($k \ge 2$) observer synthesis without polling Nyquist gaps.
+- [ ] Async streaming `Tutor` adapters in `python/lifeoperator` (`Gemini / OpenAI / Claude / vLLM`), guest WASM constructor sandboxes, and OS-level multi-process crash/restart snapshot harnesses.
 - [ ] Spatial multi-hop relay `Unit` synthesis across intermediate junctions when end-to-end transport delay exceeds a single junction's trace retention window ($d > W$).
 - [ ] Capability-authenticated cross-node `Junction` formation over QUIC and iterative Krylov / CUDA SVD solvers for $n > 10^4$ coordinates.
 

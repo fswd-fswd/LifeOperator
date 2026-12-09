@@ -70,6 +70,20 @@ pub struct ProbeObservation {
     pub violated_promise: bool,
 }
 
+/// Opaque linear checkpoint token returned by [`ConstructCap::begin_shadow_trial`].
+///
+/// Wrapping [`SpaceSnapshot`] in a private field (without `Clone`, `Serialize`, or field-printing
+/// `Debug`) guarantees at compile time that external constructors cannot inspect private neighbor
+/// cells or global `Space` internals via shadow-trial checkpoints.
+#[must_use = "a ShadowTrialToken must be passed to `ConstructCap::rollback_shadow_trial`"]
+pub struct ShadowTrialToken(pub(crate) SpaceSnapshot);
+
+impl std::fmt::Debug for ShadowTrialToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ShadowTrialToken(..)")
+    }
+}
+
 /// Capability-attenuated construction handle scoped strictly to `(FiberId, JunctionId)`.
 ///
 /// Fields are module-private to `lo-kernel` so external constructors can never extract `&mut Space`.
@@ -95,30 +109,66 @@ impl<'a> ConstructCap<'a> {
         self.space.meter.physical_actuations
     }
 
+    /// Returns the currently active kernel-enforced pre-execution physical actuation ceiling
+    /// `(max_meter_value, reported_budget_limit)`, if any.
+    pub fn actuation_ceiling(&self) -> Option<(u64, u64)> {
+        self.space.active_actuation_ceiling
+    }
+
+    /// Installs or clears a kernel-enforced pre-execution physical actuation ceiling.
+    ///
+    /// When `Some((max_meter_value, reported_limit))` is active, `lo-kernel` aborts any base
+    /// `MountedPackage` `ActPort` invocation **before** execution once
+    /// `meter.physical_actuations >= max_meter_value`.
+    pub fn set_raw_actuation_ceiling(&mut self, ceiling: Option<(u64, u64)>) {
+        self.space.active_actuation_ceiling = ceiling;
+    }
+
+    /// Convenience helper setting the kernel pre-execution ceiling to `remaining_actuations`
+    /// above the current `physical_actuations_used()` meter.
+    pub fn set_remaining_actuation_budget(
+        &mut self,
+        remaining_actuations: Option<usize>,
+        reported_limit: usize,
+    ) {
+        self.space.active_actuation_ceiling = remaining_actuations.map(|rem| {
+            (
+                self.space
+                    .meter
+                    .physical_actuations
+                    .saturating_add(rem as u64),
+                reported_limit as u64,
+            )
+        });
+    }
+
     pub fn refresh_view(&mut self) -> Result<JunctionView, LoError> {
         self.space
             .build_junction_view(self.caller, self.fiber, self.junction_id)
     }
 
-    /// Takes an isolated `ShadowSpace` checkpoint so exploratory candidate actions (such as
-    /// Parsimony Level-0 open-loop trials) can be tested for `Promise` violations and rolled back
-    /// cleanly without ever corrupting live co-resident owners' state!
-    pub fn begin_shadow_trial(&mut self) -> SpaceSnapshot {
+    /// Takes an isolated, opaque `ShadowSpace` checkpoint token so exploratory candidate actions
+    /// (such as Parsimony Level-0 open-loop trials) can be tested for `Promise` violations and
+    /// rolled back cleanly without ever corrupting live co-resident owners' state or leaking
+    /// private neighbor cells to the constructor.
+    pub fn begin_shadow_trial(&mut self) -> ShadowTrialToken {
         let snap = self.space.checkpoint();
         self.space.shadow_trial_depth += 1;
-        snap
+        ShadowTrialToken(snap)
     }
 
     /// Restores the pre-trial checkpoint while preserving accumulated `adaptation_ops`,
-    /// `shadow_probes`, and `physical_actuations` metering.
-    pub fn rollback_shadow_trial(&mut self, snap: SpaceSnapshot) {
+    /// `shadow_probes`, `physical_actuations`, and any active actuation ceiling.
+    pub fn rollback_shadow_trial(&mut self, token: ShadowTrialToken) {
         let adapt_ops = self.space.meter.adaptation_ops;
         let probes = self.space.meter.shadow_probes + 1;
         let phys_acts = self.space.meter.physical_actuations;
-        self.space.restore_checkpoint(snap);
+        let ceiling = self.space.active_actuation_ceiling;
+        self.space.restore_checkpoint(token.0);
         self.space.meter.adaptation_ops = adapt_ops;
         self.space.meter.shadow_probes = probes;
         self.space.meter.physical_actuations = phys_acts;
+        self.space.active_actuation_ceiling = ceiling;
     }
 
     pub fn alloc_local_state(
@@ -199,5 +249,6 @@ impl<'a> ConstructCap<'a> {
 impl Drop for ConstructCap<'_> {
     fn drop(&mut self) {
         self.space.shadow_trial_depth = 0;
+        self.space.active_actuation_ceiling = None;
     }
 }

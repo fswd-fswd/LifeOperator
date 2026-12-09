@@ -2,6 +2,21 @@
 
 All notable changes to **LifeOperator** are documented in this file.
 
+## [0.3.2-alpha.1] - 2026-12-09
+
+### Hardened & Added (Pre-Launch Release, Capability Opacity & Interdisciplinary Governance)
+- **Compile-Time Opaque `ShadowTrialToken` (`crates/lo-kernel`)**:
+  - Replaced `ConstructCap::begin_shadow_trial(&mut self) -> SpaceSnapshot` with a linear, `#[must_use]` opaque token `ShadowTrialToken` (`SpaceSnapshot` kept `pub(crate)`, non-`Clone`, non-`Serialize`, non-leaking `Debug`), making it a compile-time guarantee that external Rust constructors cannot read `private_cells` or `SpaceSnapshot.fibers` internals via shadow checkpoints.
+- **Kernel-Enforced Pre-Execution Hard Physical Actuation Ceiling (`crates/lo-kernel`, `crates/lo-constructors`, `crates/lo-lang`)**:
+  - Added `Space::active_actuation_ceiling`, checked at the entry of `invoke_act_port_revision` **before** incrementing `meter.physical_actuations` or executing any `UnitOrigin::MountedPackage` base `ActPort` statement.
+  - Added `SynthesisBudget::issue_probe_counted`, hardened `SynthesisBudget::eval_observer_counted`, and added `run_local_constructor` so a `0`-remaining budget call aborts with `Err(LoError::QuotaExceeded)` while emitting **`0` physical actuations** (`probes_used == 0`, `delta(physical_actuations) == 0`), halting even rogue custom constructors that call `ConstructCap` directly.
+- **Regime B Cold-Start Cost Quantification, Regime D Dual Clock-Wiring Proof & `07_independent_follower.lo` (`crates/lo-cli`, `packages/facilitated_two_day/`)**:
+  - Recorded measured unconstrained Cold-Start physical actuation cost (`regime_b_cold_start_actuations_required = 22–25` across seeds vs. `12–16 <= 16` for Day-2 `L1b` spatial tap exaptation).
+  - Framed Regime D with full information-theoretic precision: verified both that `DevelopmentalConstructor`'s sensor-edge grammar (`L1a/L1b/L1c` clocked on `safe_window_sense` transitions) honestly refuses (`Err(LoError::CalibrationFailed)`), *and* that a 1-bit public `b_slot_in`-clocked observer achieves `100.0%` yield (`regime_d_slot_clocked_public_observer_yield = 1.0`), establishing **Open Constructor Challenge #1**.
+  - Added [`packages/facilitated_two_day/07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo) and [`docs/quickstart_first_lo_program.md`](docs/quickstart_first_lo_program.md) ("Your First 15 Minutes on LifeOperator").
+- **Interdisciplinary Open-Source Governance & Complete Legal Hygiene**:
+  - Added [`GOVERNANCE.md`](GOVERNANCE.md) (Three-Ring stability model), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`SECURITY.md`](SECURITY.md), [`.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md`](.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md), [`.github/ISSUE_TEMPLATE/config.yml`](.github/ISSUE_TEMPLATE/config.yml), [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md), expanded [`CONTRIBUTING.md`](CONTRIBUTING.md) (`DCO 1.1 Signed-off-by` + `MIT OR Apache-2.0` inbound=outbound declaration), and replaced the `LICENSE-APACHE` stub with the complete official Apache License 2.0 text.
+
 ## [0.3.1-alpha.1] - 2026-12-09
 
 ### Added & Hardened

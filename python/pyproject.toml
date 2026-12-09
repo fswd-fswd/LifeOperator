@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lifeoperator"
-version = "0.3.1a1"
+version = "0.3.2a1"
 description = "Zero-dependency Python SDK and Tutor FFI bridge for the LifeOperator Runtime"
 readme = "README.md"
 requires-python = ">=3.9"

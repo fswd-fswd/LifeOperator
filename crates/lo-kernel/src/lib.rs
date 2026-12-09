@@ -9,6 +9,7 @@ pub mod unit;
 
 pub use construct::{
     ConstructCap, JunctionView, ProbeObservation, PublicActPortSummary, PublicObservePortSummary,
+    ShadowTrialToken,
 };
 pub use device::{BoundaryDevice, ExactRegisterDevice};
 pub use governance::{

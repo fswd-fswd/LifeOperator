@@ -268,6 +268,9 @@ pub struct Space {
     pub is_shadow: bool,
     pub(crate) shadow_trial_depth: usize,
     pub(crate) live_tx_depth: usize,
+    /// Optional kernel-enforced pre-execution ceiling `(max_physical_actuations_meter, reported_budget_limit)`
+    /// active while a `ConstructCap` / `SynthesisBudget` operation is executing.
+    pub(crate) active_actuation_ceiling: Option<(u64, u64)>,
     pub(crate) next_cell_id: u32,
     pub(crate) next_op_id: u32,
     pub(crate) next_promise_id: u32,
@@ -307,6 +310,7 @@ impl Space {
             is_shadow: false,
             shadow_trial_depth: 0,
             live_tx_depth: 0,
+            active_actuation_ceiling: None,
             next_cell_id: 0,
             next_op_id: 0,
             next_promise_id: 0,

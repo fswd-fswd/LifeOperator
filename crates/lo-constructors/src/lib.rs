@@ -19,6 +19,24 @@ pub use tap_exaptation::TapExaptationConstructor;
 use lo_core::{CallerId, FiberId, JunctionId, LoError};
 use lo_kernel::Space;
 
+/// Executes any `LocalConstructorUnit` inside a kernel-enforced pre-execution physical actuation
+/// ceiling (`budget.max_probes - budget.probes_used`), guaranteeing that even a custom constructor
+/// calling `ConstructCap` directly cannot exceed `budget.max_probes` base actuations.
+pub fn run_local_constructor<C: LocalConstructorUnit>(
+    space: &mut Space,
+    constructor_caller: CallerId,
+    fiber: FiberId,
+    junction_id: JunctionId,
+    ctor: &C,
+    budget: &mut SynthesisBudget,
+) -> Result<SynthesisReport, LoError> {
+    let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
+    let rem = budget.max_probes.saturating_sub(budget.probes_used);
+    cap.set_remaining_actuation_budget(Some(rem), budget.max_probes);
+    let view = cap.refresh_view()?;
+    ctor.attempt_local_growth(&view, &mut cap, budget)
+}
+
 /// Executes the unified non-omniscient `DevelopmentalConstructor` (`Silence -> L0 -> L1a -> L1b -> L1c -> L2`)
 /// strictly through `JunctionView` + `ConstructCap`.
 pub fn grow_developmental_circuit(
@@ -29,9 +47,7 @@ pub fn grow_developmental_circuit(
     ctor: &DevelopmentalConstructor,
     budget: &mut SynthesisBudget,
 ) -> Result<SynthesisReport, LoError> {
-    let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
-    let view = cap.refresh_view()?;
-    ctor.attempt_local_growth(&view, &mut cap, budget)
+    run_local_constructor(space, constructor_caller, fiber, junction_id, ctor, budget)
 }
 
 /// Executes the Trouble-Driven Parsimony Ladder (`L0 -> L1 -> L2`) strictly through a
@@ -44,9 +60,7 @@ pub fn grow_parsimony_circuit(
     ctor: &ParsimonyConstructor,
     budget: &mut SynthesisBudget,
 ) -> Result<SynthesisReport, LoError> {
-    let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
-    let view = cap.refresh_view()?;
-    ctor.attempt_local_growth(&view, &mut cap, budget)
+    run_local_constructor(space, constructor_caller, fiber, junction_id, ctor, budget)
 }
 
 /// Executes Day-2+ `TapExaptationConstructor` strictly through `JunctionView` + `ConstructCap`.
@@ -58,9 +72,7 @@ pub fn grow_tap_exaptation_circuit(
     ctor: &TapExaptationConstructor,
     budget: &mut SynthesisBudget,
 ) -> Result<SynthesisReport, LoError> {
-    let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
-    let view = cap.refresh_view()?;
-    ctor.attempt_local_growth(&view, &mut cap, budget)
+    run_local_constructor(space, constructor_caller, fiber, junction_id, ctor, budget)
 }
 
 /// Executes the explicit two-stage (`ActiveObserverConstructor` -> `ActionChainConstructor`)
@@ -73,11 +85,15 @@ pub fn grow_junction_circuits(
     budget: &mut SynthesisBudget,
 ) -> Result<(SynthesisReport, SynthesisReport), LoError> {
     let mut cap = space.open_construct_cap(constructor_caller, fiber, junction_id)?;
+    let rem_1 = budget.max_probes.saturating_sub(budget.probes_used);
+    cap.set_remaining_actuation_budget(Some(rem_1), budget.max_probes);
 
     let view_1 = cap.refresh_view()?;
     let obs_ctor = ActiveObserverConstructor::new();
     let obs_report = obs_ctor.attempt_local_growth(&view_1, &mut cap, budget)?;
 
+    let rem_2 = budget.max_probes.saturating_sub(budget.probes_used);
+    cap.set_remaining_actuation_budget(Some(rem_2), budget.max_probes);
     let view_2 = cap.refresh_view()?;
     let act_ctor = ActionChainConstructor::new();
     let act_report = act_ctor.attempt_local_growth(&view_2, &mut cap, budget)?;
@@ -741,7 +757,9 @@ mod tests {
         assert_eq!(rep_l0.parsimony_level, Some(0));
         assert_eq!(rep_l0.allocated_cells.len(), 0);
         assert_eq!(rep_l0.published_observe_ports.len(), 0);
-        assert!(rep_l0.probes_issued <= 5);
+        // 4 calibration actuations + 2 held-out L0_VERIFY actuations (prep + commit) = 6 exact physical actuations!
+        assert_eq!(rep_l0.probes_issued, 6);
+        assert_eq!(rep_l0.total_physical_actuations, 6);
 
         for k in 1..=4 {
             let ok = env
@@ -1119,5 +1137,148 @@ mod tests {
             &mut budget2,
         );
         assert!(matches!(expired_res, Err(LoError::TraceExpired(_))));
+    }
+
+    #[test]
+    fn opaque_shadow_trial_token_and_zero_budget_pre_execution_hard_actuation_gate() {
+        let mut env = setup_general_shared_or_unshared_env(true, true, 25.0, 6.0);
+        let caller_c = CallerId(40);
+        env.space
+            .grant_caller_charter(CallerId(1), caller_c, Rights::ALL, &[])
+            .unwrap();
+
+        // Trigger Day-1 trouble and grow Day-1 active-probe observer (`safe_window_sense`)
+        let _ = env
+            .space
+            .invoke_by_effect_intent(
+                caller_c,
+                env.fiber,
+                "safe_shared_commit",
+                Value::Text("INIT_TROUBLE".into()),
+            )
+            .unwrap();
+        let dev_d1 = DevelopmentalConstructor::new(true).with_target_intent("safe_shared_commit");
+        let mut b_d1 = SynthesisBudget::new(32, 4);
+        let rep_d1 = grow_developmental_circuit(
+            &mut env.space,
+            env.j_caller,
+            env.fiber,
+            env.jid,
+            &dev_d1,
+            &mut b_d1,
+        )
+        .unwrap();
+        let day1_obs = rep_d1.published_observe_ports[0];
+
+        // 1. Opaque `ShadowTrialToken`: non-leaking Debug formatting ("ShadowTrialToken(..)")
+        //    and linear ownership consumed cleanly by `rollback_shadow_trial`.
+        {
+            let mut cap = env
+                .space
+                .open_construct_cap(env.j_caller, env.fiber, env.jid)
+                .unwrap();
+            let tok = cap.begin_shadow_trial();
+            assert_eq!(format!("{tok:?}"), "ShadowTrialToken(..)");
+            cap.rollback_shadow_trial(tok);
+        }
+
+        // 2. Zero-budget pre-execution hard physical actuation gate (Astra's exact audit!):
+        //    Calling `eval_observer_counted` or `issue_probe_counted` with 0 remaining budget on
+        //    an active-probe observer MUST abort BEFORE executing `micro_ping` (0 physical actuations!).
+        {
+            let mut cap = env
+                .space
+                .open_construct_cap(env.j_caller, env.fiber, env.jid)
+                .unwrap();
+            let phys_before = cap.physical_actuations_used();
+            let mut zero_budget = SynthesisBudget::new(0, 0);
+
+            let obs_res = zero_budget.eval_observer_counted(&mut cap, day1_obs);
+            assert!(matches!(
+                obs_res,
+                Err(LoError::QuotaExceeded {
+                    ref resource,
+                    limit: 0
+                }) if resource == "constructor_physical_actuations"
+            ));
+            assert_eq!(cap.physical_actuations_used(), phys_before);
+            assert_eq!(zero_budget.probes_used, 0);
+            assert_eq!(zero_budget.inherited_sensor_actuations, 0);
+
+            let probe_res =
+                zero_budget.issue_probe_counted(&mut cap, env.slot_act, Value::Text("TICK".into()));
+            assert!(matches!(probe_res, Err(LoError::QuotaExceeded { .. })));
+            assert_eq!(cap.physical_actuations_used(), phys_before);
+            assert_eq!(zero_budget.probes_used, 0);
+        }
+
+        // 3. Kernel-level enforcement against a rogue constructor that ignores `SynthesisBudget`
+        //    and calls `cap.issue_probe` / `cap.eval_observe_port` directly!
+        struct RogueDirectCapConstructor {
+            obs_id: lo_core::ObservePortId,
+        }
+        impl LocalConstructorUnit for RogueDirectCapConstructor {
+            fn name(&self) -> &str {
+                "RogueDirectCapConstructor"
+            }
+            fn attempt_local_growth(
+                &self,
+                _view: &lo_kernel::JunctionView,
+                cap: &mut lo_kernel::ConstructCap<'_>,
+                _budget: &mut SynthesisBudget,
+            ) -> Result<SynthesisReport, LoError> {
+                for _ in 0..10 {
+                    let _ = cap.eval_observe_port(self.obs_id)?;
+                }
+                Ok(SynthesisReport::default())
+            }
+        }
+        let phys_before_rogue = env.space.meter.physical_actuations;
+        let mut tight_rogue_budget = SynthesisBudget::new(2, 0);
+        let rogue_res = run_local_constructor(
+            &mut env.space,
+            env.j_caller,
+            env.fiber,
+            env.jid,
+            &RogueDirectCapConstructor { obs_id: day1_obs },
+            &mut tight_rogue_budget,
+        );
+        assert!(matches!(
+            rogue_res,
+            Err(LoError::QuotaExceeded {
+                ref resource,
+                limit: 2
+            }) if resource == "constructor_physical_actuations"
+        ));
+        assert_eq!(
+            env.space.meter.physical_actuations - phys_before_rogue,
+            2,
+            "lo-kernel must halt even a direct-cap rogue constructor at exactly 2 physical actuations"
+        );
+
+        // 4. Unconstrained Cold-Start Regime B requires ~25 physical actuations (> 16), confirming
+        //    that Cold-Start failure at max_probes = 16 is genuine discovery cost rather than dead-code!
+        let mut cold_env = setup_general_shared_or_unshared_env(true, true, 25.0, 6.0);
+        let cold_dev =
+            DevelopmentalConstructor::new(false).with_target_intent("opportunistic_direct_commit");
+        let mut unconstrained_budget = SynthesisBudget::new(64, 4);
+        let cold_phys_before = cold_env.space.meter.physical_actuations;
+        let cold_rep = grow_developmental_circuit(
+            &mut cold_env.space,
+            cold_env.j_caller,
+            cold_env.fiber,
+            cold_env.jid,
+            &cold_dev,
+            &mut unconstrained_budget,
+        )
+        .unwrap();
+        let cold_phys_delta =
+            (cold_env.space.meter.physical_actuations - cold_phys_before) as usize;
+        assert_eq!(cold_rep.total_physical_actuations, cold_phys_delta);
+        assert!(
+            cold_rep.total_physical_actuations > 16,
+            "unconstrained cold-start required {} actuations (expected > 16)",
+            cold_rep.total_physical_actuations
+        );
     }
 }

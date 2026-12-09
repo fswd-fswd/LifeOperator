@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LifeOperator Visual Inspector — v0.3.1-alpha.1</title>
+  <title>LifeOperator Visual Inspector — v0.3.2-alpha.1</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -244,10 +244,10 @@
     <div class="brand">
       <h1>
         LifeOperator Visual Inspector
-        <span class="badge" id="ver-badge">v0.3.1-alpha.1</span>
-        <span class="badge ok" id="inv-badge">Four-Regime Development + Transactional Promise Gate + 6 Rulers: PASS</span>
+        <span class="badge" id="ver-badge">v0.3.2-alpha.1</span>
+        <span class="badge ok" id="inv-badge">Four-Regime Development + Pre-Exec Quota Gate + Tx Promise Gate: PASS</span>
       </h1>
-      <p>Living Target Machine &amp; Governance Runtime — Unified develop() · Exact Cold Snapshot · Spatial Tap &amp; Temporal EdgeToggle · In-Vocab 0-Clobber Trap · .lo Freeze</p>
+      <p>Living Target Machine &amp; Governance Runtime — Unified develop() · Opaque ShadowTrialToken · Pre-Exec Actuation Gate · Spatial Tap &amp; EdgeToggle · .lo Freeze</p>
     </div>
     <div>
       <label class="btn" style="display:inline-block;">
@@ -258,7 +258,7 @@
   </header>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="tab-twoday">00 · Flagship v0.3.1 Four-Regime Development &amp; Governance</button>
+    <button class="tab-btn active" data-tab="tab-twoday">00 · Flagship v0.3.2 Four-Regime Development &amp; Governance</button>
     <button class="tab-btn" data-tab="tab-flagship">01 · Encounter, Delay d &gt; W &amp; Surgical Lesion</button>
     <button class="tab-btn" data-tab="tab-tools">02 · Living Tools (Shadow → Detach)</button>
     <button class="tab-btn" data-tab="tab-promise">03 · Promise Nullspace &amp; Speciation</button>
@@ -290,7 +290,7 @@
               <option value="regime_b">Regime B — L1b Spatial `TapExaptation` (PRIMED vs COLD · Unified ≤ 16 Physical Acts)</option>
               <option value="regime_c">Regime C — L1c Temporal `EdgeToggle` Behind Day-1 Sensor (100% Cool Precision)</option>
               <option value="regime_a">Regime A — L1a 0-Order Direct Reuse of Day-1 Safe Window (`0` New Trials)</option>
-              <option value="regime_d">Regime D — Coprime Private Entropy (Honest `CalibrationFailed` · 0% Fake Gain)</option>
+              <option value="regime_d">Regime D — Sensor-Edge Grammar Refusal vs. Slot-Clocked Public Observability (Challenge #1)</option>
             </select>
           </div>
 
@@ -533,7 +533,7 @@
 
   <script>
     const DEFAULT_REPORT = {
-      runtime_version: "0.3.1-alpha.1",
+      runtime_version: "0.3.2-alpha.1",
       kernel_solver_backend: "Rust-Dense-Jacobi-f64+Exact-i128",
       batch_accelerator_backend: "NVIDIA-CUDA-sm_80",
       seed: 20261209,
@@ -570,7 +570,7 @@
           seed: 20261209,
           untroubled_zero_probes_verified: true,
           unshared_selected_parsimony_l0: true,
-          unshared_l0_probes_used: 5,
+          unshared_l0_probes_used: 6,
           astra_open_loop_clobbers_on_shared: 6,
           open_loop_live_promise_faults_with_gate: 6,
           lifeop_l2_clobbers_on_shared: 0,
@@ -582,16 +582,19 @@
           regime_a_direct_reuse_probes: 0,
           regime_a_direct_reuse_yield: 1.0,
           regime_b_cold_start_succeeded_within_budget: false,
+          regime_b_cold_start_actuations_required: 25,
           regime_b_one_bit_cache_false_commit_rate: 0.5,
           regime_b_exploratory_trials: 9,
           regime_b_inherited_sensor_actuations: 5,
           regime_b_tap_exaptation_probes_used: 14,
           regime_b_tap_exaptation_primed_precision: 1.0,
           regime_b_day1_worker_unbroken_yield: 1.0,
+          late_mounted_independent_follower_verified: true,
           regime_c_spatial_only_rejected: true,
           regime_c_temporal_edge_toggle_actuations: 31,
           regime_c_temporal_edge_toggle_cool_precision: 1.0,
           regime_d_uncorrelated_honest_zero_shortcut: true,
+          regime_d_slot_clocked_public_observer_yield: 1.0,
           in_vocab_swap_pin_invalidated_zero_clobber: true,
           in_vocab_swap_follow_healed_yield: 1.0,
           live_flip_pin_raised_assumption_invalidated: true,
@@ -688,10 +691,11 @@
       } else if (regime === "regime_b") {
         const expT = td.regime_b_exploratory_trials !== undefined ? td.regime_b_exploratory_trials : 9;
         const inhT = td.regime_b_inherited_sensor_actuations !== undefined ? td.regime_b_inherited_sensor_actuations : 5;
+        const coldReq = td.regime_b_cold_start_actuations_required !== undefined ? td.regime_b_cold_start_actuations_required : 25;
         day2Html = `
-          <div class="kv-line"><span>Day-2 Cold-Start (Unified ≤ ${td.day2_tight_probe_budget} Physical Acts)</span><span class="status-fail">QuotaExceeded (Needs 24-30 physical actuations from scratch)</span></div>
+          <div class="kv-line"><span>Day-2 Cold-Start (Unified ≤ ${td.day2_tight_probe_budget} Physical Acts)</span><span class="status-fail">QuotaExceeded (Measured ${coldReq} physical actuations from scratch!)</span></div>
           <div class="kv-line"><span>Day-2 1-Bit / Flat Log Cache Baseline</span><span class="status-fail">${(td.regime_b_one_bit_cache_false_commit_rate*100).toFixed(1)}% False Cold-Miss Rate (1-bit merged COLD &amp; PRIMED!)</span></div>
-          <div class="kv-line"><span>Day-2 L1b Spatial <code>TapExaptation</code></span><span class="status-consent">${td.regime_b_tap_exaptation_probes_used} acts (${expT} exp + ${inhT} inherited ≤ ${td.day2_tight_probe_budget}) · ${(td.regime_b_tap_exaptation_primed_precision*100).toFixed(1)}% PRIMED precision</span></div>
+          <div class="kv-line"><span>Day-2 L1b Spatial <code>TapExaptation</code></span><span class="status-consent">${td.regime_b_tap_exaptation_probes_used} acts (${expT} exp + ${inhT} inherited ≤ ${td.day2_tight_probe_budget}) · ${(td.regime_b_tap_exaptation_primed_precision*100).toFixed(1)}% PRIMED precision (GuestFollower=0,0,1)</span></div>
         `;
       } else if (regime === "regime_c") {
         const cActs = td.regime_c_temporal_edge_toggle_actuations !== undefined ? td.regime_c_temporal_edge_toggle_actuations : 31;
@@ -701,8 +705,10 @@
           <div class="kv-line"><span>Day-2 L1c Temporal <code>EdgeToggle</code></span><span class="status-consent">1-bit falling-edge flip-flop behind <code>safe_window_sense</code> (${cActs} acts) → ${(cPrec*100).toFixed(1)}% Cool Precision (0 hot misses!)</span></div>
         `;
       } else {
+        const slotPub = td.regime_d_slot_clocked_public_observer_yield !== undefined ? td.regime_d_slot_clocked_public_observer_yield : 1.0;
         day2Html = `
-          <div class="kv-line"><span>Day-2 Regime D (Coprime Private Entropy)</span><span class="status-hesitate">Honest <code>LoError::CalibrationFailed</code> (0% fake shortcut — both spatial tap &amp; 1-bit EdgeToggle refuted)</span></div>
+          <div class="kv-line"><span>Built-In Sensor-Edge <code>develop(...)</code></span><span class="status-hesitate">Honest <code>LoError::CalibrationFailed</code> (0% fake shortcut — transitions occur mid-cycle with 0 sensor edges)</span></div>
+          <div class="kv-line"><span>Public <code>b_slot_in</code>-Clocked 1-Bit Proof</span><span class="status-consent">${(slotPub*100).toFixed(1)}% aligned free-window yield (Open Constructor Challenge #1: Multi-Wire Clock Discovery)</span></div>
         `;
       }
 

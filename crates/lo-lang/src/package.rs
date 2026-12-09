@@ -764,6 +764,8 @@ impl SpaceSession {
         let mut cell_map = self.cells.clone();
 
         let mut cap = self.space.open_construct_cap(j_caller, self.fiber, jid)?;
+        let rem = budget.max_probes.saturating_sub(budget.probes_used);
+        cap.set_remaining_actuation_budget(Some(rem), budget.max_probes);
         let view = cap.refresh_view()?;
         let mut report = SynthesisReport {
             constructor_name: cname.to_string(),

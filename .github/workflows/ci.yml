@@ -42,8 +42,12 @@ jobs:
       - name: Run standalone Three-Author Capability Inheritance example
         run: cargo run -p lo-evolve --example three_author_inheritance
 
-      - name: Execute modular .lo Unit packages, sessions & blueprints via lifeop CLI
+      - name: Execute modular .lo Unit packages, Two-Day sessions, inspect/freeze export & blueprints
         run: |
+          cargo run --release --bin lifeop -- run packages/facilitated_two_day
+          cargo run --release --bin lifeop -- run packages/facilitated_two_day/07_independent_follower.lo
+          cargo run --release --bin lifeop -- inspect packages/facilitated_two_day
+          cargo run --release --bin lifeop -- freeze packages/facilitated_two_day J_SHARED --out target/frozen_j_shared.lo
           cargo run --release --bin lifeop -- run packages/flagship_emergence
           cargo run --release --bin lifeop -- run packages/flagship_emergence/session_inverted_partner.lo
           cargo run --release --bin lifeop -- run packages/classic_regressions/exact_above_2pow53_stride.lo

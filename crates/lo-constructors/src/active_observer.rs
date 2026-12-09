@@ -129,14 +129,24 @@ impl LocalConstructorUnit for ActiveObserverConstructor {
 
                 let snap = cap.begin_shadow_trial();
 
-                budget.consume_probe()?;
-                let mod_obs_a = cap.issue_probe(mod_act.id, arg_a.clone())?;
+                let mod_obs_a = match budget.issue_probe_counted(cap, mod_act.id, arg_a.clone()) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                };
                 if mod_obs_a.violated_promise {
                     cap.rollback_shadow_trial(snap);
                     continue;
                 }
-                budget.consume_probe()?;
-                let obs_a = cap.issue_probe(probe_act.id, probe_arg.clone())?;
+                let obs_a = match budget.issue_probe_counted(cap, probe_act.id, probe_arg.clone()) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                };
                 if obs_a.violated_promise {
                     cap.rollback_shadow_trial(snap);
                     continue;
@@ -150,14 +160,24 @@ impl LocalConstructorUnit for ActiveObserverConstructor {
                     )));
                 }
 
-                budget.consume_probe()?;
-                let mod_obs_b = cap.issue_probe(mod_act.id, arg_b.clone())?;
+                let mod_obs_b = match budget.issue_probe_counted(cap, mod_act.id, arg_b.clone()) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                };
                 if mod_obs_b.violated_promise {
                     cap.rollback_shadow_trial(snap);
                     continue;
                 }
-                budget.consume_probe()?;
-                let obs_b = cap.issue_probe(probe_act.id, probe_arg.clone())?;
+                let obs_b = match budget.issue_probe_counted(cap, probe_act.id, probe_arg.clone()) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                };
                 if obs_b.violated_promise {
                     cap.rollback_shadow_trial(snap);
                     continue;
@@ -193,10 +213,21 @@ impl LocalConstructorUnit for ActiveObserverConstructor {
                 let (positive_echo, anchor) = if let Some(eff) = &effector_with_witness {
                     let ec = eff.effect_contract.as_ref().unwrap();
 
-                    budget.consume_probe()?;
-                    let _ = cap.issue_probe(mod_act.id, arg_a.clone())?;
-                    budget.consume_probe()?;
-                    let eff_a = cap.issue_probe(eff.id, Value::Text("WITNESS_CALIB_A".into()))?;
+                    if let Err(e) = budget.issue_probe_counted(cap, mod_act.id, arg_a.clone()) {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                    let eff_a = match budget.issue_probe_counted(
+                        cap,
+                        eff.id,
+                        Value::Text("WITNESS_CALIB_A".into()),
+                    ) {
+                        Ok(o) => o,
+                        Err(e) => {
+                            cap.rollback_shadow_trial(snap);
+                            return Err(e);
+                        }
+                    };
                     let wit_a = eff_a
                         .arrived_cells
                         .iter()
@@ -204,10 +235,21 @@ impl LocalConstructorUnit for ActiveObserverConstructor {
                         .map(|(_, v)| v.clone())
                         .unwrap_or(Value::Unbound);
 
-                    budget.consume_probe()?;
-                    let _ = cap.issue_probe(mod_act.id, arg_b.clone())?;
-                    budget.consume_probe()?;
-                    let eff_b = cap.issue_probe(eff.id, Value::Text("WITNESS_CALIB_B".into()))?;
+                    if let Err(e) = budget.issue_probe_counted(cap, mod_act.id, arg_b.clone()) {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                    let eff_b = match budget.issue_probe_counted(
+                        cap,
+                        eff.id,
+                        Value::Text("WITNESS_CALIB_B".into()),
+                    ) {
+                        Ok(o) => o,
+                        Err(e) => {
+                            cap.rollback_shadow_trial(snap);
+                            return Err(e);
+                        }
+                    };
                     let wit_b = eff_b
                         .arrived_cells
                         .iter()
@@ -285,11 +327,10 @@ impl LocalConstructorUnit for ActiveObserverConstructor {
 
                 // Post-synthesis held-out separation check inside ShadowSpace
                 let verify_snap = cap.begin_shadow_trial();
-                if let Err(e) = budget.consume_probe() {
+                if let Err(e) = budget.issue_probe_counted(cap, mod_act.id, arg_a.clone()) {
                     cap.rollback_shadow_trial(verify_snap);
                     return Err(e);
                 }
-                let _ = cap.issue_probe(mod_act.id, arg_a.clone())?;
                 let read_a = match budget.eval_observer_counted(cap, obs_id) {
                     Ok(v) => v,
                     Err(e) => {
@@ -297,11 +338,10 @@ impl LocalConstructorUnit for ActiveObserverConstructor {
                         return Err(e);
                     }
                 };
-                if let Err(e) = budget.consume_probe() {
+                if let Err(e) = budget.issue_probe_counted(cap, mod_act.id, arg_b.clone()) {
                     cap.rollback_shadow_trial(verify_snap);
                     return Err(e);
                 }
-                let _ = cap.issue_probe(mod_act.id, arg_b.clone())?;
                 let read_b = match budget.eval_observer_counted(cap, obs_id) {
                     Ok(v) => v,
                     Err(e) => {

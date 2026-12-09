@@ -1,5 +1,5 @@
-// Flagship v0.3.1 Two-Day Hierarchical Developmental Variation, Four Epistemic Regimes,
-// Unified Physical Actuation Metering & Transactional `Promise` Governance Session
+// Flagship v0.3.2 Two-Day Hierarchical Developmental Variation, Four Epistemic Regimes,
+// Unified Pre-Execution Physical Actuation Metering & Transactional `Promise` Governance Session
 // Run via: `cargo run --release -p lo-cli -- run packages/facilitated_two_day`
 // Inspect grown .lo organs via: `cargo run --release -p lo-cli -- inspect packages/facilitated_two_day`
 
@@ -85,8 +85,9 @@ session facilitated_two_day {
   invoke_follow "day2_thermal_routed" by owner_e arg = "DAY2_COOL_PRIMED_HIT" expect_verified = true
   assert_cell_eq(b_clobber_count, 0)
 
-  // Regime D (True Causal Unobservability): period-2 private sequence coprime to 3-slot bus fails
-  // both spatial tap and 1-bit temporal EdgeToggle -> honest `CalibrationFailed` (`expect_fail = true`)!
+  // Regime D (Sensor-Edge Grammar Refusal vs. Slot-Clocked Observability): period-2 private
+  // sequence coprime to 3-slot bus fails both spatial tap and sensor-edge EdgeToggle -> honest
+  // `CalibrationFailed` (`expect_fail = true`), grounding Open Constructor Challenge #1!
   constructor Day2RegimeDUncorrelated for J_SHARED (
     require_trouble = false,
     expect_fail = true,
@@ -95,6 +96,20 @@ session facilitated_two_day {
   ) {
     develop(intent = "uncorrelated_entropy_commit")
   }
+
+  // Late-Mounted Guest Program (`07_independent_follower.lo`): zero knowledge of `PulseSource`
+  // or `SharedOrgan`, binds solely to `"opportunistic_direct_commit"` across `BUSY -> COLD -> PRIMED`!
+  mount "07_independent_follower.lo"
+  invoke_act await_next_slot by root arg = "TICK"
+  invoke_follow "guest_reader_order_done" by guest_reader arg = "GUEST_TRY_BUSY" expect_verified = false
+  assert_cell_eq(reader_orders_completed, 0)
+  invoke_act await_next_slot by root arg = "TICK"
+  invoke_follow "guest_reader_order_done" by guest_reader arg = "GUEST_TRY_COLD" expect_verified = false
+  assert_cell_eq(reader_orders_completed, 0)
+  invoke_act await_next_slot by root arg = "TICK"
+  invoke_follow "guest_reader_order_done" by guest_reader arg = "GUEST_TRY_PRIMED" expect_verified = true
+  assert_cell_eq(reader_orders_completed, 1)
+  assert_cell_eq(b_clobber_count, 0)
 
   // =========================================================================
   // LIVE DRIFT GOVERNANCE: In-Vocabulary Swap + Out-of-Vocabulary Polarity Flip

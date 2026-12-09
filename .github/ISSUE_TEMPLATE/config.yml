@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "Security & Capability-Boundary Disclosure"
+    url: "https://github.com/gehuaweng/LifeOperator/blob/main/SECURITY.md"
+    about: "Report private memory-safety or capability-isolation bypasses responsibly (wenggehua@westlake.edu.cn)."
+  - name: "Governance & Three-Ring Contribution Guide"
+    url: "https://github.com/gehuaweng/LifeOperator/blob/main/GOVERNANCE.md"
+    about: "Read how Ring 0 (Kernel), Ring 1 (Constructors/FFI), and Ring 2 (.lo Packages/Organisms) are managed."

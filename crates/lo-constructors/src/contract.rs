@@ -1,13 +1,14 @@
 use lo_core::{ActPortId, CellId, LoError, ObservePortId, Value};
 use lo_ir::SemanticAnchor;
-use lo_kernel::{ConstructCap, JunctionView};
+use lo_kernel::{ConstructCap, JunctionView, ProbeObservation};
 use serde::{Deserialize, Serialize};
 
 /// Bounded exploratory resource budget for local circuit growth at a `Junction`.
 ///
-/// Enforces a single unified physical actuation ceiling (`max_probes`): both direct exploratory
-/// trials (`cap.issue_probe`) and physical probes triggered indirectly inside inherited
-/// `ObservePort` evaluations (`eval_observer_counted`) are charged transparently against
+/// Enforces a single unified, kernel-gated physical actuation ceiling (`max_probes`): both direct
+/// exploratory trials (`issue_probe_counted`) and physical probes triggered indirectly inside
+/// inherited `ObservePort` evaluations (`eval_observer_counted`) install a pre-execution ceiling
+/// in `lo-kernel` and charge every executed base `MountedPackage` actuation against
 /// `probes_used = exploratory_trials + inherited_sensor_actuations`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SynthesisBudget {
@@ -43,26 +44,79 @@ impl SynthesisBudget {
         Ok(())
     }
 
-    /// Evaluates an existing `ObservePort` while charging any underlying base `ActPort` physical
-    /// actuations (such as active `micro_ping` pulses) to `inherited_sensor_actuations` and
-    /// `probes_used`.
+    /// Issues an exploratory `ActPort` probe under a kernel-enforced pre-execution actuation
+    /// ceiling, charging the exact delta of executed base `MountedPackage` actuations to
+    /// `exploratory_trials` and `probes_used`. When remaining budget is `0`, `0` physical
+    /// actuations are emitted.
+    pub fn issue_probe_counted(
+        &mut self,
+        cap: &mut ConstructCap<'_>,
+        act_port: ActPortId,
+        payload: Value,
+    ) -> Result<ProbeObservation, LoError> {
+        let rem = self.max_probes.saturating_sub(self.probes_used);
+        if rem == 0 {
+            return Err(LoError::QuotaExceeded {
+                resource: "constructor_physical_actuations".into(),
+                limit: self.max_probes as u64,
+            });
+        }
+        let prev_ceiling = cap.actuation_ceiling();
+        let phys_before = cap.physical_actuations_used();
+        let local_ceiling = (
+            phys_before.saturating_add(rem as u64),
+            self.max_probes as u64,
+        );
+        let effective = match prev_ceiling {
+            Some((c, l)) if c <= local_ceiling.0 => (c, l),
+            _ => local_ceiling,
+        };
+        cap.set_raw_actuation_ceiling(Some(effective));
+        let res = cap.issue_probe(act_port, payload);
+        cap.set_raw_actuation_ceiling(prev_ceiling);
+        let delta = cap.physical_actuations_used().saturating_sub(phys_before) as usize;
+        if delta > 0 {
+            self.probes_used += delta;
+            self.exploratory_trials += delta;
+        }
+        res
+    }
+
+    /// Evaluates an existing `ObservePort` under a kernel-enforced pre-execution actuation ceiling,
+    /// charging any underlying base `ActPort` physical actuations (such as active `micro_ping`
+    /// pulses) to `inherited_sensor_actuations` and `probes_used`. When remaining budget is `0`
+    /// and the observer requires a physical actuation, `lo-kernel` aborts **before** executing the
+    /// probe (`0` physical actuations emitted).
     pub fn eval_observer_counted(
         &mut self,
         cap: &mut ConstructCap<'_>,
         obs_id: ObservePortId,
     ) -> Result<Value, LoError> {
+        let rem = self.max_probes.saturating_sub(self.probes_used);
+        let prev_ceiling = cap.actuation_ceiling();
         let phys_before = cap.physical_actuations_used();
-        let val = cap.eval_observe_port(obs_id)?;
+        let local_ceiling = (
+            phys_before.saturating_add(rem as u64),
+            self.max_probes as u64,
+        );
+        let effective = match prev_ceiling {
+            Some((c, l)) if c <= local_ceiling.0 => (c, l),
+            _ => local_ceiling,
+        };
+        cap.set_raw_actuation_ceiling(Some(effective));
+        let res = cap.eval_observe_port(obs_id);
+        cap.set_raw_actuation_ceiling(prev_ceiling);
         let delta = cap.physical_actuations_used().saturating_sub(phys_before) as usize;
         if delta > 0 {
             self.probes_used += delta;
             self.inherited_sensor_actuations += delta;
-            if self.probes_used > self.max_probes {
-                return Err(LoError::QuotaExceeded {
-                    resource: "constructor_physical_actuations".into(),
-                    limit: self.max_probes as u64,
-                });
-            }
+        }
+        let val = res?;
+        if self.probes_used > self.max_probes {
+            return Err(LoError::QuotaExceeded {
+                resource: "constructor_physical_actuations".into(),
+                limit: self.max_probes as u64,
+            });
         }
         Ok(val)
     }

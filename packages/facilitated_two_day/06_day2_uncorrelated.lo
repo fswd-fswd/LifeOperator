@@ -1,7 +1,9 @@
-// Day-2 Package 06: Uncorrelated Private Entropy Consumer (`Day2EntropyProbe`)
-// Honest Negative Control (Regime D): asks about `b_entropy_bit`, driven by a period-2 private
-// sequence coprime to the 3-slot bus cycle. Both spatial `raw_echo_tap` (`L1b`) and 1-bit
-// temporal `EdgeToggle` (`L1c`) fail held-out cycle verification -> honest `CalibrationFailed`!
+// Day-2 Package 06: Coprime Slot-Clocked Parity Consumer (`Day2EntropyProbe`)
+// Honest Grammar-Boundary Control (Regime D): asks about `b_entropy_bit`, which toggles on every
+// `b_slot_in` bus tick (period 2, coprime to the 3-slot `BUSY/COLD/PRIMED` cycle). Both spatial
+// `raw_echo_tap` (`L1b`) and sensor-edge `EdgeToggle` (`L1c`, clocked on `safe_window_sense`
+// transitions) fail held-out cycle verification -> honest `CalibrationFailed` rather than a fake
+// shortcut! Discovering public `b_slot_in` as an auxiliary clock wire is Open Constructor Challenge #1.
 
 unit Day2EntropyProbe (owner = owner_f) {
   cell f_entropy_jobs : Int = 0

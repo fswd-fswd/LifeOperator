@@ -91,11 +91,13 @@ impl LocalConstructorUnit for ActionChainConstructor {
         for prep in &prep_candidates {
             for cand_arg in &prep.accepted_args_hint {
                 let snap = cap.begin_shadow_trial();
-                if let Err(e) = budget.consume_probe() {
-                    cap.rollback_shadow_trial(snap);
-                    return Err(e);
-                }
-                let p_obs = cap.issue_probe(prep.id, cand_arg.clone())?;
+                let p_obs = match budget.issue_probe_counted(cap, prep.id, cand_arg.clone()) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                };
                 if p_obs.violated_promise {
                     cap.rollback_shadow_trial(snap);
                     continue;
@@ -129,18 +131,23 @@ impl LocalConstructorUnit for ActionChainConstructor {
                         .iter()
                         .find(|a| !values_agree(a, cand_arg, 1e-9))
                     {
-                        if let Err(e) = budget.consume_probe() {
+                        if let Err(e) = budget.issue_probe_counted(cap, prep.id, other_arg.clone())
+                        {
                             cap.rollback_shadow_trial(verify_snap);
                             return Err(e);
                         }
-                        let _ = cap.issue_probe(prep.id, other_arg.clone())?;
                     }
-                    if let Err(e) = budget.consume_probe() {
-                        cap.rollback_shadow_trial(verify_snap);
-                        return Err(e);
-                    }
-                    let verify_obs =
-                        cap.issue_probe(act_id, Value::Text("VERIFY_CLOSED_LOOP".into()))?;
+                    let verify_obs = match budget.issue_probe_counted(
+                        cap,
+                        act_id,
+                        Value::Text("VERIFY_CLOSED_LOOP".into()),
+                    ) {
+                        Ok(o) => o,
+                        Err(e) => {
+                            cap.rollback_shadow_trial(verify_snap);
+                            return Err(e);
+                        }
+                    };
                     cap.rollback_shadow_trial(verify_snap);
 
                     let witness_hit = !verify_obs.violated_promise

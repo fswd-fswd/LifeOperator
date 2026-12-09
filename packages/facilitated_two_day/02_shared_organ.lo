@@ -12,9 +12,11 @@
 //    semantic swap (`b_vocab_swap = 1`, swapping `"ECHO_BUSY" <-> "ECHO_COLD"`).
 // 3. `b_thermal_grade` toggles on every phase wrap into `BUSY` (Regime C: `0` bits in
 //    instantaneous echo, `1` bit in falling-edge temporal composition behind `safe_window_sense`).
-// 4. `b_entropy_bit` toggles on every bus slot tick (period 2, coprime to the 3-slot bus cycle —
-//    Regime D: every spatial tap token inverts between consecutive 3-slot cycles and outcomes
-//    flip mid-cycle while `safe_window_sense` has 0 edges -> honest `CalibrationFailed`).
+// 4. `b_entropy_bit` toggles on every `b_slot_in` bus tick (period 2, coprime to the 3-slot bus
+//    cycle — Regime D: unobservable to `DevelopmentalConstructor`'s built-in sensor-edge grammar
+//    because outcomes flip mid-cycle while `safe_window_sense` has 0 edges -> honest
+//    `CalibrationFailed`; yet 100% predictable by a 1-bit flip-flop clocked directly on public
+//    `b_slot_in` ticks, grounding Open Constructor Challenge #1!).
 
 unit SharedOrgan (owner = owner_b) {
   private cell b_slot_phase : Int = 1

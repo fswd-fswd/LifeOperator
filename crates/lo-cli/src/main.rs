@@ -30,7 +30,7 @@ fn print_banner() {
 fn print_flagship_summary(f: &FlagshipEmergenceSummary) {
     let td = &f.v03_two_day_facilitated_variation;
     println!(
-        "\n[Flagship v0.3.1: Two-Day Hierarchical Development, 4 Epistemic Regimes & Transactional Promise Safety]"
+        "\n[Flagship v0.3.2: Two-Day Hierarchical Development, 4 Epistemic Regimes & Transactional Promise Safety]"
     );
     println!(
         "  Parsimony & Silence  : Untroubled 0-Act={} | Unshared L0 Open-Loop={} ({} physical acts, 0 cells)",
@@ -51,23 +51,26 @@ fn print_flagship_summary(f: &FlagshipEmergenceSummary) {
         td.mid_flight_snapshot_in_flight_msgs, td.mid_flight_cold_restore_bit_exact
     );
     println!(
-        "  Day-2 Regimes A & B  : A Reuse ({} trials, {:>5.1}%) | B Spatial Tap ({}={}exp+{}inh <= {} vs ColdStart={} & 1BitFalse={:>4.1}%) -> {:>5.1}%",
+        "  Day-2 Regimes A & B  : A Reuse ({} trials, {:>5.1}%) | B Spatial Tap ({}={}exp+{}inh <= {} vs ColdStart={} acts [ok@16={}] & 1BitFalse={:>4.1}%) -> {:>5.1}% (GuestFollower={})",
         td.regime_a_direct_reuse_probes,
         td.regime_a_direct_reuse_yield * 100.0,
         td.regime_b_tap_exaptation_probes_used,
         td.regime_b_exploratory_trials,
         td.regime_b_inherited_sensor_actuations,
         td.day2_tight_probe_budget,
+        td.regime_b_cold_start_actuations_required,
         td.regime_b_cold_start_succeeded_within_budget,
         td.regime_b_one_bit_cache_false_commit_rate * 100.0,
-        td.regime_b_tap_exaptation_primed_precision * 100.0
+        td.regime_b_tap_exaptation_primed_precision * 100.0,
+        td.late_mounted_independent_follower_verified
     );
     println!(
-        "  Day-2 Regimes C & D  : C Temporal EdgeToggle ({} acts, {:>5.1}% Cool vs SpatialRejected={}) | D Coprime Honest 0-Shortcut={}",
+        "  Day-2 Regimes C & D  : C EdgeToggle ({} acts, {:>5.1}% Cool vs SpatialRejected={}) | D SensorEdgeRefused={} vs SlotClockedPublic={:>5.1}%",
         td.regime_c_temporal_edge_toggle_actuations,
         td.regime_c_temporal_edge_toggle_cool_precision * 100.0,
         td.regime_c_spatial_only_rejected,
-        td.regime_d_uncorrelated_honest_zero_shortcut
+        td.regime_d_uncorrelated_honest_zero_shortcut,
+        td.regime_d_slot_clocked_public_observer_yield * 100.0
     );
     println!(
         "  Live Drift Guardrails: In-Vocab Swap 0-Clobber Trap={} (Healed={:>5.1}%) | Out-Vocab PinInvalid={} (FollowRev2={:>5.1}%) | Tape={} | Freeze={}",

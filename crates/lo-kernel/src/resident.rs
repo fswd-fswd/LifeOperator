@@ -1113,11 +1113,7 @@ impl Space {
             )));
         }
 
-        if let Some(o_mut) = self.observe_ports.get_mut(&obs_id) {
-            o_mut.invocations += 1;
-        }
-
-        match &obs.body {
+        let res = match &obs.body {
             ReactiveObserveIr::GraphEval { graph } => {
                 self.eval_unit_graph(fiber, obs.unit_id, &Value::Unbound, graph)
             }
@@ -1313,7 +1309,13 @@ impl Space {
                 self.meter.steady_eval_ops += 4;
                 Ok(sensed)
             }
+        };
+        if res.is_ok() {
+            if let Some(o_mut) = self.observe_ports.get_mut(&obs_id) {
+                o_mut.invocations += 1;
+            }
         }
+        res
     }
 
     fn verify_effect_contract(
@@ -1477,6 +1479,14 @@ impl Space {
             .clock_ms;
 
         if matches!(unit_origin, UnitOrigin::MountedPackage { .. }) {
+            if let Some((ceiling, reported_limit)) = self.active_actuation_ceiling {
+                if self.meter.physical_actuations >= ceiling {
+                    return Err(LoError::QuotaExceeded {
+                        resource: "constructor_physical_actuations".into(),
+                        limit: reported_limit,
+                    });
+                }
+            }
             self.meter.physical_actuations += 1;
         }
         if let Some(ap_mut) = self.act_ports.get_mut(&act_id) {
@@ -1687,6 +1697,11 @@ impl Space {
                 prep_act,
                 commit_act,
             } => match self.eval_observe_port(caller, fiber, *window_obs) {
+                Err(LoError::QuotaExceeded { resource, limit })
+                    if resource == "constructor_physical_actuations" =>
+                {
+                    return Err(LoError::QuotaExceeded { resource, limit });
+                }
                 Err(e) => {
                     let ticket = self.governance.mint_ticket();
                     ActReceipt::Hesitated {
@@ -1780,6 +1795,11 @@ impl Space {
                                 reason: "shared unit reserved by co-resident owner; non-clobbering brake engaged".into(),
                             });
                         }
+                        Err(LoError::QuotaExceeded { resource, limit })
+                            if resource == "constructor_physical_actuations" =>
+                        {
+                            return Err(LoError::QuotaExceeded { resource, limit });
+                        }
                         Err(e) => {
                             let ticket = self.governance.mint_ticket();
                             blocked_receipt = Some(ActReceipt::Hesitated {
@@ -1795,6 +1815,11 @@ impl Space {
                     h
                 } else {
                     match self.eval_observe_port(caller, fiber, *readiness_obs) {
+                        Err(LoError::QuotaExceeded { resource, limit })
+                            if resource == "constructor_physical_actuations" =>
+                        {
+                            return Err(LoError::QuotaExceeded { resource, limit });
+                        }
                         Err(e) => {
                             let ticket = self.governance.mint_ticket();
                             ActReceipt::Hesitated {
@@ -1822,6 +1847,15 @@ impl Space {
                                         {
                                             Ok(v2) => {
                                                 ready_ok = values_agree(&v2, ready_value, 1e-9);
+                                            }
+                                            Err(LoError::QuotaExceeded { resource, limit })
+                                                if resource
+                                                    == "constructor_physical_actuations" =>
+                                            {
+                                                return Err(LoError::QuotaExceeded {
+                                                    resource,
+                                                    limit,
+                                                });
                                             }
                                             Err(e) => {
                                                 let ticket = self.governance.mint_ticket();
@@ -1998,6 +2032,7 @@ impl Space {
             .clone();
         let saved_meter = self.meter;
         let saved_log_len = self.event_log.len();
+        let saved_ceiling = self.active_actuation_ceiling.take();
 
         let promises: Vec<ResponsivenessPromise> =
             self.responsiveness_promises.values().cloned().collect();
@@ -2005,10 +2040,18 @@ impl Space {
 
         'outer: for rp in promises {
             for target in &rp.test_setpoints {
-                let _ = self.invoke_act_port(rp.owner, fiber, rp.setpoint_act, target.clone())?;
+                if let Err(e) =
+                    self.invoke_act_port(rp.owner, fiber, rp.setpoint_act, target.clone())
+                {
+                    check_res = Err(e);
+                    break 'outer;
+                }
                 let cur_t = self.fibers[&fiber].clock_ms;
                 if rp.max_settling_ms > 0.0 {
-                    self.advance_until(fiber, cur_t + rp.max_settling_ms)?;
+                    if let Err(e) = self.advance_until(fiber, cur_t + rp.max_settling_ms) {
+                        check_res = Err(e);
+                        break 'outer;
+                    }
                 }
                 let observed = self.read_cell_raw(fiber, rp.readout_cell);
                 if !values_agree(&observed, target, rp.tolerance) {
@@ -2028,6 +2071,7 @@ impl Space {
         self.meter = saved_meter;
         self.meter.adaptation_ops += 6;
         self.event_log.truncate(saved_log_len);
+        self.active_actuation_ceiling = saved_ceiling;
         check_res
     }
 

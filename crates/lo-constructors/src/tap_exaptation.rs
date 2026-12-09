@@ -151,11 +151,13 @@ impl LocalConstructorUnit for TapExaptationConstructor {
                 .cloned()
                 .unwrap_or_else(|| Value::Text("TICK".into()));
             let snap = cap.begin_shadow_trial();
-            if let Err(e) = budget.consume_probe() {
-                cap.rollback_shadow_trial(snap);
-                return Err(e);
-            }
-            let obs = cap.issue_probe(cand.id, arg)?;
+            let obs = match budget.issue_probe_counted(cap, cand.id, arg) {
+                Ok(o) => o,
+                Err(e) => {
+                    cap.rollback_shadow_trial(snap);
+                    return Err(e);
+                }
+            };
             cap.rollback_shadow_trial(snap);
             let touched_stim = obs
                 .arrived_cells
@@ -181,11 +183,10 @@ impl LocalConstructorUnit for TapExaptationConstructor {
                     .first()
                     .cloned()
                     .unwrap_or_else(|| Value::Text("TICK".into()));
-                if let Err(e) = budget.consume_probe() {
+                if let Err(e) = budget.issue_probe_counted(cap, st.id, s_arg) {
                     cap.rollback_shadow_trial(outer_snap);
                     return Err(e);
                 }
-                let _ = cap.issue_probe(st.id, s_arg)?;
             }
 
             // Use Day-1's already-verified safe observer while transparently charging its
@@ -221,12 +222,18 @@ impl LocalConstructorUnit for TapExaptationConstructor {
 
             // Shadow-test `commit_act` on this free window
             let sub_snap = cap.begin_shadow_trial();
-            if let Err(e) = budget.consume_probe() {
-                cap.rollback_shadow_trial(sub_snap);
-                cap.rollback_shadow_trial(outer_snap);
-                return Err(e);
-            }
-            let c_obs = cap.issue_probe(commit_act.id, Value::Text("TAP_EXAPT_TRIAL".into()))?;
+            let c_obs = match budget.issue_probe_counted(
+                cap,
+                commit_act.id,
+                Value::Text("TAP_EXAPT_TRIAL".into()),
+            ) {
+                Ok(o) => o,
+                Err(e) => {
+                    cap.rollback_shadow_trial(sub_snap);
+                    cap.rollback_shadow_trial(outer_snap);
+                    return Err(e);
+                }
+            };
             cap.rollback_shadow_trial(sub_snap);
 
             if c_obs.violated_promise {

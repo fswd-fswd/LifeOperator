@@ -33,6 +33,8 @@ const TD_05_ORTH: &str =
     include_str!("../../../packages/facilitated_two_day/05_day2_orthogonal.lo");
 const TD_06_ENTROPY: &str =
     include_str!("../../../packages/facilitated_two_day/06_day2_uncorrelated.lo");
+const TD_07_FOLLOWER: &str =
+    include_str!("../../../packages/facilitated_two_day/07_independent_follower.lo");
 
 #[derive(Clone, Copy)]
 struct SplitMix64(u64);
@@ -72,7 +74,7 @@ pub struct TwoDayFacilitatedVariationSummary {
     pub seed: u64,
     /// Trouble-driven silence: deleting trouble leaves `0` probes & `0` grown organs.
     pub untroubled_zero_probes_verified: bool,
-    /// Unshared Parsimony L0: selects `OpenLoopCalibratedSequence` (`0` cells, `<= 5` actuations).
+    /// Unshared Parsimony L0: selects `OpenLoopCalibratedSequence` (`0` cells, `<= 6` actuations).
     pub unshared_selected_parsimony_l0: bool,
     pub unshared_l0_probes_used: usize,
     /// Shared Day-1 non-clobbering & transactional kernel `Promise` gate comparison:
@@ -89,16 +91,19 @@ pub struct TwoDayFacilitatedVariationSummary {
     pub regime_a_direct_reuse_probes: usize,
     pub regime_a_direct_reuse_yield: f64,
     pub regime_b_cold_start_succeeded_within_budget: bool,
+    pub regime_b_cold_start_actuations_required: usize,
     pub regime_b_one_bit_cache_false_commit_rate: f64,
     pub regime_b_exploratory_trials: usize,
     pub regime_b_inherited_sensor_actuations: usize,
     pub regime_b_tap_exaptation_probes_used: usize,
     pub regime_b_tap_exaptation_primed_precision: f64,
     pub regime_b_day1_worker_unbroken_yield: f64,
+    pub late_mounted_independent_follower_verified: bool,
     pub regime_c_spatial_only_rejected: bool,
     pub regime_c_temporal_edge_toggle_actuations: usize,
     pub regime_c_temporal_edge_toggle_cool_precision: f64,
     pub regime_d_uncorrelated_honest_zero_shortcut: bool,
+    pub regime_d_slot_clocked_public_observer_yield: f64,
     /// Same-Space Live Drift Governance: In-Vocabulary `"ECHO_BUSY" <-> "ECHO_COLD"` Swap + Out-of-Vocab Flip:
     pub in_vocab_swap_pin_invalidated_zero_clobber: bool,
     pub in_vocab_swap_follow_healed_yield: f64,
@@ -722,6 +727,22 @@ pub fn run_two_day_facilitated_variation_suite(
         )
         .is_ok()
     };
+    let regime_b_cold_start_actuations_required = {
+        let (mut cold_s, cold_jid) = mount_two_day_shared_env(true, init_ticks, init_polarity)?;
+        let cold_jc = cold_s.space.junctions[&cold_jid].constructor_caller;
+        let cold_ctor =
+            DevelopmentalConstructor::new(false).with_target_intent("opportunistic_direct_commit");
+        let mut b_unconstrained = SynthesisBudget::new(64, 4);
+        grow_developmental_circuit(
+            &mut cold_s.space,
+            cold_jc,
+            cold_s.fiber,
+            cold_jid,
+            &cold_ctor,
+            &mut b_unconstrained,
+        )?
+        .total_physical_actuations
+    };
 
     //    (2b) Fair 1-Bit Boolean / Flat Day-1 I/O Cache Baseline:
     let regime_b_one_bit_cache_false_commit_rate = {
@@ -838,6 +859,69 @@ pub fn run_two_day_facilitated_variation_suite(
     };
     let regime_b_day1_worker_unbroken_yield = (d1_still_ok as f64) / (d1_still_free.max(1) as f64);
 
+    //    (2d) Late-Mounted Independent Guest Program (`07_independent_follower.lo`):
+    //         Knows ONLY `"opportunistic_direct_commit"` -> verified `0, 0, 1` across `BUSY, COLD, PRIMED`!
+    let late_mounted_independent_follower_verified = {
+        let mut guest_sess_space = day1_sess.space.clone_via_snapshot();
+        let mut guest_sess = SpaceSession::new("guest_follower_check");
+        guest_sess.space = guest_sess_space;
+        guest_sess.fiber = day1_sess.fiber;
+        guest_sess.root_caller = day1_sess.root_caller;
+        guest_sess.rebuild_indices_from_space();
+        guest_sess
+            .mount_unit_str(TD_07_FOLLOWER, Some("07_independent_follower.lo".into()))
+            .map_err(LoError::DeviceError)?;
+        guest_sess_space = guest_sess.space;
+        let guest_caller = guest_sess.callers["guest_reader"];
+        let orders_cid = guest_sess.cells["reader_orders_completed"];
+        let mut busy_unchanged = true;
+        let mut cold_unchanged = true;
+        let mut primed_incremented = 0usize;
+        for step in 0..6 {
+            let before = guest_sess_space
+                .read_cell(guest_sess.root_caller, guest_sess.fiber, orders_cid)?
+                .as_exact_int()
+                .unwrap_or(0);
+            let is_busy = guest_sess_space.fibers[&guest_sess.fiber].traces[&res_priv_cid]
+                .current()
+                .unwrap()
+                .value
+                == Value::ExactInt(1);
+            let is_primed = !is_busy
+                && guest_sess_space.fibers[&guest_sess.fiber].traces[&mode_priv_cid]
+                    .current()
+                    .unwrap()
+                    .value
+                    == Value::ExactInt(init_polarity);
+            let r = guest_sess_space.invoke_by_effect_intent(
+                guest_caller,
+                guest_sess.fiber,
+                "guest_reader_order_done",
+                Value::Text(format!("GUEST_{step}")),
+            )?;
+            let after = guest_sess_space
+                .read_cell(guest_sess.root_caller, guest_sess.fiber, orders_cid)?
+                .as_exact_int()
+                .unwrap_or(0);
+            if is_busy {
+                busy_unchanged &= !r.is_verified() && after == before;
+            } else if is_primed {
+                if r.is_verified() && after == before + 1 {
+                    primed_incremented += 1;
+                }
+            } else {
+                cold_unchanged &= !r.is_verified() && after == before;
+            }
+            let _ = guest_sess_space.invoke_act_port(
+                guest_sess.root_caller,
+                guest_sess.fiber,
+                slot_act,
+                Value::Text("TICK".into()),
+            )?;
+        }
+        busy_unchanged && cold_unchanged && primed_incremented == 2
+    };
+
     // 3. Regime C (Hierarchical Temporal Composition: 0-memory spatial tap rejects `thermal_grade_commit`,
     //    while unified `DevelopmentalConstructor` climbs to `L1c_temporal_edge_toggle` behind `safe_window_sense`!)
     let spatial_only_c = TapExaptationConstructor::new("thermal_grade_commit");
@@ -920,8 +1004,9 @@ pub fn run_two_day_facilitated_variation_suite(
             0.0
         };
 
-    // 4. Regime D (True Causal Unobservability: period-2 private sequence coprime to 3-slot bus
-    //    honestly fails both spatial tap and 1-bit EdgeToggle -> `Err(CalibrationFailed)`)
+    // 4. Regime D (Sensor-Edge Grammar Refusal vs. Slot-Clocked Public Observability):
+    //    (4a) Built-in `DevelopmentalConstructor` (`L1a/L1b/L1c` clocked on `safe_window_sense` edges)
+    //         honestly refuses to fabricate a broken shortcut (`Err(CalibrationFailed)`).
     let dev_ctor_d =
         DevelopmentalConstructor::new(false).with_target_intent("uncorrelated_entropy_commit");
     let mut budget_d = SynthesisBudget::new(36, 4);
@@ -935,6 +1020,95 @@ pub fn run_two_day_facilitated_variation_suite(
     );
     let regime_d_uncorrelated_honest_zero_shortcut =
         matches!(res_d, Err(LoError::CalibrationFailed(_)));
+
+    //    (4b) Public-Only 1-Bit Slot-Clocked Proof (Open Constructor Challenge #1 Target):
+    //         Using ONLY public `safe_window_sense`, public `await_next_slot` (`b_slot_in`) tick parity,
+    //         and 1 shadow witness sample on `b_entropy_witness` (`0` private cell reads!), a 1-bit
+    //         slot-clocked predictor hits 100% of aligned free windows with 0 misses and 0 clobbers.
+    let regime_d_slot_clocked_public_observer_yield = {
+        let mut slot_space = day1_sess.space.clone_via_snapshot();
+        let obs_d1 = d1_rep.published_observe_ports[0];
+        let entropy_act = day1_sess.act_ports["entropy_commit"];
+        let entropy_wit_cid = day1_sess.cells["b_entropy_witness"];
+        let entropy_priv_cid = slot_space.units[&unit_b]
+            .owned_cells
+            .iter()
+            .copied()
+            .find(|c| slot_space.cells[c].name == "b_entropy_bit")
+            .unwrap();
+
+        let mut slot_parity: usize = 0;
+        // Align onto a publicly observable FREE window (`safe_window_sense == 1`) before 1-shot calibration
+        while slot_space.eval_observe_port(j_caller, day1_sess.fiber, obs_d1)? != Value::ExactInt(1)
+        {
+            let _ = slot_space.invoke_act_port(
+                day1_sess.root_caller,
+                day1_sess.fiber,
+                slot_act,
+                Value::Text("TICK".into()),
+            )?;
+            slot_parity ^= 1;
+        }
+        let cal_snap = slot_space.checkpoint();
+        let _ = slot_space.invoke_act_port(
+            j_caller,
+            day1_sess.fiber,
+            entropy_act,
+            Value::Text("CALIB_PARITY".into()),
+        )?;
+        let cal_wit =
+            slot_space.read_cell(day1_sess.root_caller, day1_sess.fiber, entropy_wit_cid)?;
+        slot_space.restore_checkpoint(cal_snap);
+        let aligned_parity = if cal_wit == Value::Text("ENTROPY_ALIGNED".into()) {
+            slot_parity
+        } else {
+            slot_parity ^ 1
+        };
+
+        let mut true_aligned_free = 0usize;
+        let mut predicted_hits = 0usize;
+        let mut false_attempts = 0usize;
+        for s in 0..18 {
+            let free_bit = slot_space.eval_observe_port(j_caller, day1_sess.fiber, obs_d1)?;
+            let is_free = free_bit == Value::ExactInt(1);
+            let true_ent = slot_space.fibers[&day1_sess.fiber].traces[&entropy_priv_cid]
+                .current()
+                .unwrap()
+                .value
+                == Value::ExactInt(1);
+            if is_free && true_ent {
+                true_aligned_free += 1;
+            }
+            if is_free && slot_parity == aligned_parity {
+                let rec = slot_space.invoke_act_port(
+                    day1_sess.root_caller,
+                    day1_sess.fiber,
+                    entropy_act,
+                    Value::Text(format!("SLOT_CLOCKED_{s}")),
+                )?;
+                if rec.is_verified() {
+                    predicted_hits += 1;
+                } else {
+                    false_attempts += 1;
+                }
+            }
+            let _ = slot_space.invoke_act_port(
+                day1_sess.root_caller,
+                day1_sess.fiber,
+                slot_act,
+                Value::Text("TICK".into()),
+            )?;
+            slot_parity ^= 1;
+        }
+        let zero_clobbers =
+            slot_space.read_cell(day1_sess.root_caller, day1_sess.fiber, clobber_cid)?
+                == Value::ExactInt(0);
+        if false_attempts == 0 && zero_clobbers && true_aligned_free > 0 {
+            (predicted_hits as f64) / (true_aligned_free as f64)
+        } else {
+            0.0
+        }
+    };
 
     // =========================================================================
     // E. Static `.lo` Freeze Round-Trip (Including `active_probe` + `tap_exapt` + `edge_toggle`!)
@@ -1268,16 +1442,19 @@ pub fn run_two_day_facilitated_variation_suite(
         regime_a_direct_reuse_probes,
         regime_a_direct_reuse_yield,
         regime_b_cold_start_succeeded_within_budget,
+        regime_b_cold_start_actuations_required,
         regime_b_one_bit_cache_false_commit_rate,
         regime_b_exploratory_trials,
         regime_b_inherited_sensor_actuations,
         regime_b_tap_exaptation_probes_used,
         regime_b_tap_exaptation_primed_precision,
         regime_b_day1_worker_unbroken_yield,
+        late_mounted_independent_follower_verified,
         regime_c_spatial_only_rejected,
         regime_c_temporal_edge_toggle_actuations,
         regime_c_temporal_edge_toggle_cool_precision,
         regime_d_uncorrelated_honest_zero_shortcut,
+        regime_d_slot_clocked_public_observer_yield,
         in_vocab_swap_pin_invalidated_zero_clobber,
         in_vocab_swap_follow_healed_yield,
         live_flip_pin_raised_assumption_invalidated,

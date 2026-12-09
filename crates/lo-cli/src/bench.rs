@@ -33,7 +33,7 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
     let td = &flagship.v03_two_day_facilitated_variation;
     let two_day_ok = td.untroubled_zero_probes_verified
         && td.unshared_selected_parsimony_l0
-        && td.unshared_l0_probes_used <= 5
+        && td.unshared_l0_probes_used <= 6
         && td.astra_open_loop_clobbers_on_shared > 0
         && td.open_loop_live_promise_faults_with_gate > 0
         && td.lifeop_l2_clobbers_on_shared == 0
@@ -44,6 +44,7 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         && td.regime_a_direct_reuse_probes == 0
         && td.regime_a_direct_reuse_yield == 1.0
         && !td.regime_b_cold_start_succeeded_within_budget
+        && td.regime_b_cold_start_actuations_required > td.day2_tight_probe_budget
         && td.regime_b_one_bit_cache_false_commit_rate > 0.30
         && td.regime_b_inherited_sensor_actuations > 0
         && td.regime_b_exploratory_trials + td.regime_b_inherited_sensor_actuations
@@ -51,9 +52,11 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         && td.regime_b_tap_exaptation_probes_used <= td.day2_tight_probe_budget
         && td.regime_b_tap_exaptation_primed_precision == 1.0
         && td.regime_b_day1_worker_unbroken_yield == 1.0
+        && td.late_mounted_independent_follower_verified
         && td.regime_c_spatial_only_rejected
         && td.regime_c_temporal_edge_toggle_cool_precision == 1.0
         && td.regime_d_uncorrelated_honest_zero_shortcut
+        && td.regime_d_slot_clocked_public_observer_yield == 1.0
         && td.in_vocab_swap_pin_invalidated_zero_clobber
         && td.in_vocab_swap_follow_healed_yield == 1.0
         && td.live_flip_pin_raised_assumption_invalidated

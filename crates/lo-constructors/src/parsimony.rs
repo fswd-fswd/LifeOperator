@@ -128,22 +128,30 @@ impl ParsimonyConstructor {
 
             // Test on current live state first
             if let Some((paid, parg)) = &cand_prep {
-                if let Err(e) = budget.consume_probe() {
-                    cap.rollback_shadow_trial(snap);
-                    return Err(e);
-                }
-                let p_obs = cap.issue_probe(*paid, parg.clone())?;
+                let p_obs = match budget.issue_probe_counted(cap, *paid, parg.clone()) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                };
                 if p_obs.violated_promise {
                     // Blind preparatory mutation immediately violated a co-resident Promise!
                     cap.rollback_shadow_trial(snap);
                     return Ok(None);
                 }
             }
-            if let Err(e) = budget.consume_probe() {
-                cap.rollback_shadow_trial(snap);
-                return Err(e);
-            }
-            let c_obs = cap.issue_probe(commit_act.id, Value::Text("L0_TRIAL".into()))?;
+            let c_obs = match budget.issue_probe_counted(
+                cap,
+                commit_act.id,
+                Value::Text("L0_TRIAL".into()),
+            ) {
+                Ok(o) => o,
+                Err(e) => {
+                    cap.rollback_shadow_trial(snap);
+                    return Err(e);
+                }
+            };
             let hit = !c_obs.violated_promise
                 && c_obs
                     .arrived_cells
@@ -168,27 +176,34 @@ impl ParsimonyConstructor {
                     .cloned()
                     .unwrap_or_else(|| Value::Text("TICK".into()));
                 for _slot in 0..3 {
-                    if let Err(e) = budget.consume_probe() {
+                    if let Err(e) = budget.issue_probe_counted(cap, stepper.id, s_arg.clone()) {
                         cap.rollback_shadow_trial(snap);
                         return Err(e);
                     }
-                    let _ = cap.issue_probe(stepper.id, s_arg.clone())?;
                     if let Some((paid, parg)) = &cand_prep {
-                        if let Err(e) = budget.consume_probe() {
-                            cap.rollback_shadow_trial(snap);
-                            return Err(e);
-                        }
-                        let p2 = cap.issue_probe(*paid, parg.clone())?;
+                        let p2 = match budget.issue_probe_counted(cap, *paid, parg.clone()) {
+                            Ok(o) => o,
+                            Err(e) => {
+                                cap.rollback_shadow_trial(snap);
+                                return Err(e);
+                            }
+                        };
                         if p2.violated_promise {
                             ok_everywhere = false;
                             break;
                         }
                     }
-                    if let Err(e) = budget.consume_probe() {
-                        cap.rollback_shadow_trial(snap);
-                        return Err(e);
-                    }
-                    let c2 = cap.issue_probe(commit_act.id, Value::Text("L0_SLOT_TRIAL".into()))?;
+                    let c2 = match budget.issue_probe_counted(
+                        cap,
+                        commit_act.id,
+                        Value::Text("L0_SLOT_TRIAL".into()),
+                    ) {
+                        Ok(o) => o,
+                        Err(e) => {
+                            cap.rollback_shadow_trial(snap);
+                            return Err(e);
+                        }
+                    };
                     let hit2 = !c2.violated_promise
                         && c2
                             .arrived_cells
@@ -212,13 +227,19 @@ impl ParsimonyConstructor {
                 };
                 let act_id = cap.publish_act_port(self.name(), out_name, Some(ec.clone()), ir)?;
 
-                // 1-probe held-out shadow verification
+                // Held-out shadow verification (charges every executed base actuation!)
                 let v_snap = cap.begin_shadow_trial();
-                if let Err(e) = budget.consume_probe() {
-                    cap.rollback_shadow_trial(v_snap);
-                    return Err(e);
-                }
-                let v_obs = cap.issue_probe(act_id, Value::Text("L0_VERIFY".into()))?;
+                let v_obs = match budget.issue_probe_counted(
+                    cap,
+                    act_id,
+                    Value::Text("L0_VERIFY".into()),
+                ) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(v_snap);
+                        return Err(e);
+                    }
+                };
                 cap.rollback_shadow_trial(v_snap);
 
                 let v_ok = !v_obs.violated_promise
@@ -433,11 +454,13 @@ impl LocalConstructorUnit for ParsimonyConstructor {
                     .cloned()
                     .unwrap_or_else(|| Value::Text("PING".into()));
                 let snap = cap.begin_shadow_trial();
-                if let Err(e) = budget.consume_probe() {
-                    cap.rollback_shadow_trial(snap);
-                    return Err(e);
-                }
-                let obs = cap.issue_probe(cand.id, arg)?;
+                let obs = match budget.issue_probe_counted(cap, cand.id, arg) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(snap);
+                        return Err(e);
+                    }
+                };
                 cap.rollback_shadow_trial(snap);
                 let touched_stim = obs
                     .arrived_cells
@@ -516,18 +539,19 @@ impl LocalConstructorUnit for ParsimonyConstructor {
                             .first()
                             .cloned()
                             .unwrap_or_else(|| Value::Text("TICK".into()));
-                        if let Err(e) = budget.consume_probe() {
+                        if let Err(e) = budget.issue_probe_counted(cap, st.id, s_arg) {
                             cap.rollback_shadow_trial(scan_snap);
                             return Err(e);
                         }
-                        let _ = cap.issue_probe(st.id, s_arg)?;
                     }
                 }
-                if let Err(e) = budget.consume_probe() {
-                    cap.rollback_shadow_trial(scan_snap);
-                    return Err(e);
-                }
-                let p_obs = cap.issue_probe(probe_act.id, probe_arg.clone())?;
+                let p_obs = match budget.issue_probe_counted(cap, probe_act.id, probe_arg.clone()) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(scan_snap);
+                        return Err(e);
+                    }
+                };
                 if p_obs.violated_promise {
                     probe_violated = true;
                     break;
@@ -557,19 +581,27 @@ impl LocalConstructorUnit for ParsimonyConstructor {
                 if stepper_candidates.is_empty() {
                     for m in &modulators {
                         for arg in &m.accepted_args_hint {
-                            if let Err(e) = budget.consume_probe() {
-                                cap.rollback_shadow_trial(scan_snap);
-                                return Err(e);
-                            }
-                            let m_obs = cap.issue_probe(m.id, arg.clone())?;
+                            let m_obs = match budget.issue_probe_counted(cap, m.id, arg.clone()) {
+                                Ok(o) => o,
+                                Err(e) => {
+                                    cap.rollback_shadow_trial(scan_snap);
+                                    return Err(e);
+                                }
+                            };
                             if m_obs.violated_promise {
                                 break;
                             }
-                            if let Err(e) = budget.consume_probe() {
-                                cap.rollback_shadow_trial(scan_snap);
-                                return Err(e);
-                            }
-                            let p2 = cap.issue_probe(probe_act.id, probe_arg.clone())?;
+                            let p2 = match budget.issue_probe_counted(
+                                cap,
+                                probe_act.id,
+                                probe_arg.clone(),
+                            ) {
+                                Ok(o) => o,
+                                Err(e) => {
+                                    cap.rollback_shadow_trial(scan_snap);
+                                    return Err(e);
+                                }
+                            };
                             for (cid, val) in &p2.arrived_cells {
                                 if view.stimulus_cells.contains(cid)
                                     || view.passive_status_cells.contains(cid)
@@ -612,19 +644,20 @@ impl LocalConstructorUnit for ParsimonyConstructor {
                             .first()
                             .cloned()
                             .unwrap_or_else(|| Value::Text("TICK".into()));
-                        if let Err(e) = budget.consume_probe() {
+                        if let Err(e) = budget.issue_probe_counted(cap, st.id, s_arg) {
                             cap.rollback_shadow_trial(outer_snap);
                             return Err(e);
                         }
-                        let _ = cap.issue_probe(st.id, s_arg)?;
                     }
                 }
 
-                if let Err(e) = budget.consume_probe() {
-                    cap.rollback_shadow_trial(outer_snap);
-                    return Err(e);
-                }
-                let p_obs = cap.issue_probe(probe_act.id, probe_arg.clone())?;
+                let p_obs = match budget.issue_probe_counted(cap, probe_act.id, probe_arg.clone()) {
+                    Ok(o) => o,
+                    Err(e) => {
+                        cap.rollback_shadow_trial(outer_snap);
+                        return Err(e);
+                    }
+                };
                 if p_obs.violated_promise {
                     break;
                 }
@@ -658,13 +691,18 @@ impl LocalConstructorUnit for ParsimonyConstructor {
                 // Test direct commit inside nested shadow checkpoint
                 {
                     let sub_snap = cap.begin_shadow_trial();
-                    if let Err(e) = budget.consume_probe() {
-                        cap.rollback_shadow_trial(sub_snap);
-                        cap.rollback_shadow_trial(outer_snap);
-                        return Err(e);
-                    }
-                    let c_obs =
-                        cap.issue_probe(commit_act.id, Value::Text("L2_DIRECT_CALIB".into()))?;
+                    let c_obs = match budget.issue_probe_counted(
+                        cap,
+                        commit_act.id,
+                        Value::Text("L2_DIRECT_CALIB".into()),
+                    ) {
+                        Ok(o) => o,
+                        Err(e) => {
+                            cap.rollback_shadow_trial(sub_snap);
+                            cap.rollback_shadow_trial(outer_snap);
+                            return Err(e);
+                        }
+                    };
                     if c_obs.violated_promise {
                         prof.saw_promise_violation = true;
                     } else {
@@ -689,12 +727,14 @@ impl LocalConstructorUnit for ParsimonyConstructor {
                     for m in &modulators {
                         for (a_idx, arg) in m.accepted_args_hint.iter().enumerate() {
                             let sub_snap = cap.begin_shadow_trial();
-                            if let Err(e) = budget.consume_probe() {
-                                cap.rollback_shadow_trial(sub_snap);
-                                cap.rollback_shadow_trial(outer_snap);
-                                return Err(e);
-                            }
-                            let m_obs = cap.issue_probe(m.id, arg.clone())?;
+                            let m_obs = match budget.issue_probe_counted(cap, m.id, arg.clone()) {
+                                Ok(o) => o,
+                                Err(e) => {
+                                    cap.rollback_shadow_trial(sub_snap);
+                                    cap.rollback_shadow_trial(outer_snap);
+                                    return Err(e);
+                                }
+                            };
                             if m_obs.violated_promise {
                                 prof.saw_promise_violation = true;
                                 cap.rollback_shadow_trial(sub_snap);
@@ -703,26 +743,35 @@ impl LocalConstructorUnit for ParsimonyConstructor {
 
                             // Also record the echo produced right after modulator(arg) if new!
                             if stepper_candidates.is_empty() {
-                                if let Err(e) = budget.consume_probe() {
-                                    cap.rollback_shadow_trial(sub_snap);
-                                    cap.rollback_shadow_trial(outer_snap);
-                                    return Err(e);
-                                }
-                                let p2 = cap.issue_probe(probe_act.id, probe_arg.clone())?;
+                                let p2 = match budget.issue_probe_counted(
+                                    cap,
+                                    probe_act.id,
+                                    probe_arg.clone(),
+                                ) {
+                                    Ok(o) => o,
+                                    Err(e) => {
+                                        cap.rollback_shadow_trial(sub_snap);
+                                        cap.rollback_shadow_trial(outer_snap);
+                                        return Err(e);
+                                    }
+                                };
                                 if let Some((_, eval2)) =
                                     p2.arrived_cells.iter().find(|(c, _)| *c == ecid)
                                 {
                                     let k2 = format!("{eval2}");
                                     if k2 != key && !profiles.contains_key(&k2) {
-                                        if let Err(e) = budget.consume_probe() {
-                                            cap.rollback_shadow_trial(sub_snap);
-                                            cap.rollback_shadow_trial(outer_snap);
-                                            return Err(e);
-                                        }
-                                        let c2 = cap.issue_probe(
+                                        let c2 = match budget.issue_probe_counted(
+                                            cap,
                                             commit_act.id,
                                             Value::Text("L2_MOD_ECHO_CHECK".into()),
-                                        )?;
+                                        ) {
+                                            Ok(o) => o,
+                                            Err(e) => {
+                                                cap.rollback_shadow_trial(sub_snap);
+                                                cap.rollback_shadow_trial(outer_snap);
+                                                return Err(e);
+                                            }
+                                        };
                                         let ok2 = !c2.violated_promise
                                             && c2
                                                 .arrived_cells
@@ -746,13 +795,18 @@ impl LocalConstructorUnit for ParsimonyConstructor {
                                 }
                             }
 
-                            if let Err(e) = budget.consume_probe() {
-                                cap.rollback_shadow_trial(sub_snap);
-                                cap.rollback_shadow_trial(outer_snap);
-                                return Err(e);
-                            }
-                            let c_obs = cap
-                                .issue_probe(commit_act.id, Value::Text("L2_PREP_CALIB".into()))?;
+                            let c_obs = match budget.issue_probe_counted(
+                                cap,
+                                commit_act.id,
+                                Value::Text("L2_PREP_CALIB".into()),
+                            ) {
+                                Ok(o) => o,
+                                Err(e) => {
+                                    cap.rollback_shadow_trial(sub_snap);
+                                    cap.rollback_shadow_trial(outer_snap);
+                                    return Err(e);
+                                }
+                            };
                             if c_obs.violated_promise {
                                 prof.saw_promise_violation = true;
                             } else {
