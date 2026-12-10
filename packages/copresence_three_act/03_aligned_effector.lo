@@ -1,0 +1,44 @@
+// Downstream Effector & Coupled Gain Stage (`y = gain_a * gain_b * signal_u`):
+// Enforces two live pinned `Promise` invariants:
+// 1. `wrong_sign_faults == 0`: sign-inverted actuation is never allowed to commit onto live state.
+// 2. `coupled_y == signal_u`: coupled gain stages `(gain_a, gain_b)` cannot cross `(1, 1) -> (2, 0.5)`
+//    via single-unit serial updates without a transitional `BudPocket`.
+unit AlignedEffector (owner = effector_owner) {
+  private cell world_x : Int = 1
+  cell aligned_witness : Int = 0
+  cell wrong_sign_faults : Int = 0
+
+  cell gain_a : Float = 1.0
+  cell gain_b : Float = 1.0
+  cell signal_u : Float = 4.0
+  cell coupled_y : Float = 4.0
+
+  operator coupled_pipeline -> coupled_y {
+    gain_a * gain_b * signal_u
+  }
+
+  promise no_inverted_commit {
+    wrong_sign_faults == 0
+  }
+
+  promise unity_pipeline_gain (tolerance = 1e-8) {
+    coupled_y - signal_u == 0.0
+  }
+
+  act set_world_x (probe_safe = true, args = [-1, 1]) {
+    set world_x = arg
+  }
+
+  act set_gain_a_direct {
+    set gain_a = arg
+  }
+
+  act apply_drive (effect_intent = "apply_signed_drive", witness = aligned_witness, expected = 1) {
+    if arg == world_x {
+      set aligned_witness = 1
+    } else {
+      set wrong_sign_faults = wrong_sign_faults + 1
+      set aligned_witness = -1
+    }
+  }
+}

@@ -1,14 +1,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use lo_core::{
-    ActPortId, CallerId, CellId, Charter, FiberId, JunctionId, LoError, MeterLedger, ObservePortId,
-    OpId, PortId, PromiseId, ProvenanceCone, Rights, SideEffectClass, TemporalTrace, UnitId, Value,
+    ActPortId, BudId, CallerId, CellId, Charter, FiberId, JunctionId, LoError, MeterLedger,
+    ObservePortId, OpId, PortId, PromiseId, ProvenanceCone, Rights, SideEffectClass, TemporalTrace,
+    UnitId, Value,
 };
 use lo_ir::{
     CoordRef, CrystallizedTree, DenseMat, GuardedEvalResult, IrEnv, OpGraph, SemanticAnchor,
 };
 use serde::{Deserialize, Serialize};
 
+use crate::bud::BudPocket;
 use crate::device::BoundaryDevice;
 use crate::governance::{
     ActionDecision, CandidateDrive, GovernanceGate, HesitationReason, HesitationReport,
@@ -83,6 +85,16 @@ pub struct EmergentPort {
     pub promises_preserved: Vec<PromiseId>,
 }
 
+/// Cached active-probe echo stored per `(FiberId, ObservePortId)` for concurrent active-`observe()`
+/// echo-window arbitration without firing colliding duplicate physical probes.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CachedActiveObserve {
+    pub settled_at_ms: f64,
+    pub non_observer_epoch_marker: u64,
+    pub raw_echo: Value,
+    pub sensed: Value,
+}
+
 /// Per-experience isolated dynamic wave state. Multiple concurrent `Fiber`s share slow
 /// structural operators and promises with `0.0%` cross-fiber temporal trace leakage.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -91,10 +103,22 @@ pub struct FiberState {
     pub owner: CallerId,
     pub charter: Charter,
     pub epoch: u64,
+    /// Monotonic counter incremented whenever a non-observer-tap/sense cell is mutated, ensuring
+    /// active-`observe()` echo caches invalidate immediately on any partner or world state write.
+    #[serde(default)]
+    pub non_observer_epoch: u64,
     pub clock_ms: f64,
     pub traces: BTreeMap<CellId, TemporalTrace>,
     pub pending_messages: Vec<ScheduledMessage>,
     pub last_act_invoked: Option<(ActPortId, Value)>,
+    /// Optional coalescing micro-window (in ms) for active-probe `ObservePort`s; `0.0` (default)
+    /// coalesces only within explicit concurrent waves (`Space::eval_concurrent_observe_ports`).
+    #[serde(default)]
+    pub active_observe_coalesce_ms: f64,
+    #[serde(default)]
+    pub in_concurrent_observe_wave: bool,
+    #[serde(default)]
+    pub active_observe_cache: BTreeMap<ObservePortId, CachedActiveObserve>,
 }
 
 /// Structured audit & visualization trace event emitted by `Space` operations.
@@ -194,6 +218,31 @@ pub enum TraceEvent {
         name: String,
         active: bool,
     },
+    ActiveObserveCoalesced {
+        fiber: FiberId,
+        caller: CallerId,
+        port: ObservePortId,
+        value: Value,
+    },
+    BudPocketOpened {
+        bud: BudId,
+        name: String,
+        parent_units: Vec<UnitId>,
+    },
+    BudPocketPromoted {
+        bud: BudId,
+        applied_cells: usize,
+        activated_units: Vec<UnitId>,
+        retired_units: Vec<UnitId>,
+    },
+    BudPocketRejected {
+        bud: BudId,
+        violated_promise: PromiseId,
+        residual: String,
+    },
+    BudPocketDiscarded {
+        bud: BudId,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -256,6 +305,7 @@ pub struct Space {
     pub act_ports: BTreeMap<ActPortId, ActPort>,
     pub responsiveness_promises: BTreeMap<PromiseId, ResponsivenessPromise>,
     pub junctions: BTreeMap<JunctionId, Junction>,
+    pub bud_pockets: BTreeMap<BudId, BudPocket>,
     pub fibers: BTreeMap<FiberId, FiberState>,
     pub devices: BTreeMap<String, Box<dyn BoundaryDevice>>,
     pub governance: GovernanceGate,
@@ -279,6 +329,7 @@ pub struct Space {
     pub(crate) next_obs_port_id: u32,
     pub(crate) next_act_port_id: u32,
     pub(crate) next_junction_id: u32,
+    pub(crate) next_bud_id: u32,
     pub(crate) next_msg_seq: u64,
     pub(crate) next_fiber_id: u64,
 }
@@ -301,6 +352,7 @@ impl Space {
             act_ports: BTreeMap::new(),
             responsiveness_promises: BTreeMap::new(),
             junctions: BTreeMap::new(),
+            bud_pockets: BTreeMap::new(),
             fibers: BTreeMap::new(),
             devices: BTreeMap::new(),
             governance: GovernanceGate::new(0.15, thresh.max(0.55)),
@@ -319,6 +371,7 @@ impl Space {
             next_obs_port_id: 0,
             next_act_port_id: 0,
             next_junction_id: 0,
+            next_bud_id: 0,
             next_msg_seq: 1,
             next_fiber_id: 1,
         }
@@ -418,10 +471,14 @@ impl Space {
                 owner: caller,
                 charter,
                 epoch: 0,
+                non_observer_epoch: 0,
                 clock_ms: 0.0,
                 traces,
                 pending_messages: Vec::new(),
                 last_act_invoked: None,
+                active_observe_coalesce_ms: 0.0,
+                in_concurrent_observe_wave: false,
+                active_observe_cache: BTreeMap::new(),
             },
         );
         id
@@ -488,6 +545,7 @@ impl Space {
             return Err(LoError::SealedCellAccess { caller, cell });
         }
         f.epoch += 1;
+        f.non_observer_epoch += 1;
         let prov = ProvenanceCone::from_cell(cell, f.epoch);
         f.traces
             .entry(cell)
@@ -731,6 +789,7 @@ impl Space {
         let mut logged_outputs = Vec::new();
         let f_mut = self.fibers.get_mut(&fiber).unwrap();
         f_mut.epoch += 1;
+        f_mut.non_observer_epoch += 1;
 
         for (cell_id, out_val) in op_entry.output_cells.iter().zip(outs.iter()) {
             let trace = f_mut

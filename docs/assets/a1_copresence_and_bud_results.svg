@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 382" width="960" height="382">
+  <rect x="1.5" y="1.5" width="957" height="379" rx="10" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.2"/>
+  <text x="26" y="30" font-family="Georgia, serif" font-size="14.2" font-weight="700" fill="#192129">First Empirical Benchmarks (n = 64 Seeds, Pure GraphEval + RuleProgram IR — 0 New Organ Enums)</text>
+  <text x="26" y="47" font-family="sans-serif" font-size="10.8" fill="#616B78">Generated directly from crates/lo-cli/src/copresence_bench.rs (viz/traces/04_a1_copresence_and_bud.json)</text>
+  <line x1="24" y1="57" x2="936" y2="57" stroke="#E6E1D6"/>
+  <rect x="24" y="68" width="290" height="294" rx="8" fill="#FFFFFF" stroke="#D8D2C5" stroke-width="1.1"/>
+  <text x="38" y="89" font-family="monospace" font-size="9.8" font-weight="700" fill="#165B56">A · CO-PRESENCE CALIBRATION (z = sigma * x)</text>
+  <text x="38" y="104" font-family="sans-serif" font-size="10.3" fill="#5D6673">Post-lesion sign accuracy (scaffold removed)</text>
+  <line x1="68.0" y1="268.0" x2="296.0" y2="268.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="62.0" y="271.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">0%</text>
+  <line x1="68.0" y1="196.0" x2="296.0" y2="196.0" stroke="#C5BFB2" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="62.0" y="199.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">50%</text>
+  <line x1="68.0" y1="124.0" x2="296.0" y2="124.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="62.0" y="127.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">100%</text>
+  <line x1="82.0" y1="268.0" x2="82.0" y2="272.0" stroke="#9D9688"/>
+  <text x="82.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">10</text>
+  <line x1="132.0" y1="268.0" x2="132.0" y2="272.0" stroke="#9D9688"/>
+  <text x="132.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">25</text>
+  <line x1="182.0" y1="268.0" x2="182.0" y2="272.0" stroke="#9D9688"/>
+  <text x="182.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">50</text>
+  <line x1="232.0" y1="268.0" x2="232.0" y2="272.0" stroke="#9D9688"/>
+  <text x="232.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">100</text>
+  <line x1="282.0" y1="268.0" x2="282.0" y2="272.0" stroke="#9D9688"/>
+  <text x="282.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">200</text>
+  <text x="182.0" y="297.0" text-anchor="middle" font-family="sans-serif" font-size="9.6" fill="#5D6673">Observations T alone (I(sigma; z) = 0 bits)</text>
+  <line x1="82.0" y1="124.0" x2="282.0" y2="124.0" stroke="#165B56" stroke-width="2.3"/>
+  <circle cx="82.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <circle cx="132.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <circle cx="182.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <circle cx="232.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <circle cx="282.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <polygon points="82.0,184.7 132.0,198.3 182.0,202.9 232.0,180.2 282.0,182.4 282.0,200.6 232.0,198.3 182.0,220.6 132.0,216.2 82.0,202.8" fill="#9C4A22" fill-opacity="0.13"/>
+  <polyline points="82.0,193.8 132.0,207.2 182.0,211.8 232.0,189.2 282.0,191.5" fill="none" stroke="#9C4A22" stroke-width="2" stroke-dasharray="4,2.5"/>
+  <circle cx="82.0" cy="193.8" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <circle cx="132.0" cy="207.2" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <circle cx="182.0" cy="211.8" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <circle cx="232.0" cy="189.2" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <circle cx="282.0" cy="191.5" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <rect x="36" y="304" width="266" height="48" rx="5" fill="#F6F4EE" stroke="#E4DFD3"/>
+  <circle cx="47" cy="317" r="3.2" fill="#165B56"/>
+  <text x="56" y="320.5" font-family="sans-serif" font-size="9.5" font-weight="600" fill="#144540">k=1 Co-presence → Lesion &amp; .lo Freeze: 100%</text>
+  <circle cx="47" cy="332" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.7"/>
+  <text x="56" y="335.5" font-family="sans-serif" font-size="9.4" fill="#7A3819">Alone (T=200): 53.1% ± 6.3% (chance)</text>
+  <text x="44" y="347.5" font-family="monospace" font-size="8.5" fill="#5B6470">15% noise: k=1:81% → k=3:95% → k=5:94% → k=9:100%</text>
+  <rect x="328" y="68" width="304" height="294" rx="8" fill="#FFFFFF" stroke="#D8D2C5" stroke-width="1.1"/>
+  <text x="342" y="89" font-family="monospace" font-size="9.8" font-weight="700" fill="#165B56">B · THREE LEGACIES UNDER HOST FLIP (pL &gt; c)</text>
+  <text x="342" y="104" font-family="sans-serif" font-size="10.3" fill="#5D6673">Mean transplant cost (L = 10, probe cost c = 2)</text>
+  <line x1="368.0" y1="268.0" x2="614.0" y2="268.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="362.0" y="271.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">0</text>
+  <line x1="368.0" y1="244.0" x2="614.0" y2="244.0" stroke="#CFE0DC" stroke-width="1"/>
+  <text x="362.0" y="247.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">2</text>
+  <line x1="368.0" y1="196.0" x2="614.0" y2="196.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="362.0" y="199.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">6</text>
+  <line x1="368.0" y1="148.0" x2="614.0" y2="148.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="362.0" y="151.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">10</text>
+  <line x1="368.0" y1="268.0" x2="368.0" y2="272.0" stroke="#9D9688"/>
+  <text x="368.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">0.0</text>
+  <line x1="417.2" y1="268.0" x2="417.2" y2="272.0" stroke="#9D9688"/>
+  <text x="417.2" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" font-weight="700" fill="#165B56">0.2*</text>
+  <line x1="491.0" y1="268.0" x2="491.0" y2="272.0" stroke="#9D9688"/>
+  <text x="491.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">0.5</text>
+  <line x1="564.8" y1="268.0" x2="564.8" y2="272.0" stroke="#9D9688"/>
+  <text x="564.8" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">0.8</text>
+  <line x1="614.0" y1="268.0" x2="614.0" y2="272.0" stroke="#9D9688"/>
+  <text x="614.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">1.0</text>
+  <text x="491.0" y="297.0" text-anchor="middle" font-family="sans-serif" font-size="9.6" fill="#5D6673">Partner polarity flip probability p (p* = c/L = 0.20)</text>
+  <line x1="417.2" y1="124.0" x2="417.2" y2="268.0" stroke="#165B56" stroke-width="1.1" stroke-dasharray="3,3"/>
+  <polyline points="368.0,253.6 392.6,251.7 417.2,229.2 441.8,227.4 466.4,204.9 491.0,174.9 515.6,176.7 540.2,174.9 564.8,150.5 589.4,139.2 614.0,133.6" fill="none" stroke="#7A8494" stroke-width="1.7" stroke-dasharray="3,2.5"/>
+  <polyline points="368.0,268.0 392.6,266.1 417.2,243.6 441.8,241.8 466.4,219.2 491.0,189.2 515.6,191.1 540.2,189.2 564.8,164.9 589.4,153.6 614.0,148.0" fill="none" stroke="#9C4A22" stroke-width="2.1"/>
+  <circle cx="368.0" cy="268.0" r="2.7" fill="#9C4A22"/>
+  <circle cx="417.2" cy="243.6" r="2.7" fill="#9C4A22"/>
+  <circle cx="466.4" cy="219.2" r="2.7" fill="#9C4A22"/>
+  <circle cx="515.6" cy="191.1" r="2.7" fill="#9C4A22"/>
+  <circle cx="564.8" cy="164.9" r="2.7" fill="#9C4A22"/>
+  <circle cx="614.0" cy="148.0" r="2.7" fill="#9C4A22"/>
+  <polyline points="368.0,244.0 392.6,244.0 417.2,244.0 441.8,244.0 466.4,244.0 491.0,244.0 515.6,244.0 540.2,244.0 564.8,244.0 589.4,244.0 614.0,244.0" fill="none" stroke="#165B56" stroke-width="2.4"/>
+  <circle cx="417.2" cy="244.0" r="4.2" fill="#FFFFFF" stroke="#165B56" stroke-width="2"/>
+  <rect x="340" y="304" width="280" height="48" rx="5" fill="#F6F4EE" stroke="#E4DFD3"/>
+  <line x1="346" y1="316" x2="360" y2="316" stroke="#165B56" stroke-width="2.4"/>
+  <text x="363" y="319.5" font-family="sans-serif" font-size="9.1" font-weight="600" fill="#144540">Inherited Question (.lo + companion): 2.0 (100% acc)</text>
+  <line x1="346" y1="331" x2="359" y2="331" stroke="#9C4A22" stroke-width="2.1"/>
+  <text x="363" y="334.5" font-family="sans-serif" font-size="9.1" fill="#7A3819">Frozen Answer: cost ≈ pL (wins p &lt; 0.2; 0% on flip)</text>
+  <line x1="346" y1="345" x2="359" y2="345" stroke="#7A8494" stroke-width="1.7" stroke-dasharray="3,2"/>
+  <text x="363" y="348.5" font-family="sans-serif" font-size="9.0" fill="#596270">Pre-flip raw trace replay: 1.2 + pL (dominated)</text>
+  <rect x="646" y="68" width="290" height="294" rx="8" fill="#FFFFFF" stroke="#D8D2C5" stroke-width="1.1"/>
+  <text x="660" y="89" font-family="monospace" font-size="9.8" font-weight="700" fill="#165B56">C · OVERLAY OS KERNEL ARBITRATION</text>
+  <text x="660" y="104" font-family="sans-serif" font-size="10.3" fill="#5D6673">Coupled y = a*b*u swap &amp; concurrent observe()</text>
+  <text x="660" y="124" font-family="sans-serif" font-size="10.2" font-weight="700" fill="#192129">1. Coupled Swap (1, 1) → (2, 0.5) under y == u</text>
+  <text x="660" y="146" font-family="sans-serif" font-size="9.3" fill="#5C453B">Serial 1-by-1</text>
+  <rect x="740" y="135" width="180.0" height="15" rx="3" fill="#FBF0EA" stroke="#DFB5A1"/>
+  <text x="746" y="146" font-family="monospace" font-size="8.6" font-weight="700" fill="#9C4A22">0% pass (blocked, 0 corrupt)</text>
+  <text x="660" y="170" font-family="sans-serif" font-size="9.3" fill="#46525E">Half-staged</text>
+  <rect x="740" y="159" width="180.0" height="15" rx="3" fill="#EEF3F7" stroke="#A6B7C6"/>
+  <text x="746" y="170" font-family="monospace" font-size="8.6" font-weight="600" fill="#334554">100% held maturing (0 faults)</text>
+  <text x="660" y="194" font-family="sans-serif" font-size="9.3" font-weight="600" fill="#144540">Co-present</text>
+  <rect x="740" y="183" width="180.0" height="15" rx="3" fill="#EAF3F1" stroke="#165B56" stroke-width="1.2"/>
+  <text x="746" y="194" font-family="monospace" font-size="8.6" font-weight="700" fill="#144540">100% atomic promote (0 faults)</text>
+  <line x1="660" y1="212" x2="922" y2="212" stroke="#ECE8DF"/>
+  <text x="660" y="231" font-family="sans-serif" font-size="10.2" font-weight="700" fill="#192129">2. Concurrent Active-observe() Wave (12 Readers)</text>
+  <text x="660" y="254" font-family="sans-serif" font-size="9.5" fill="#5C453B">Uncoalesced</text>
+  <rect x="740" y="243" width="180.0" height="15" rx="3" fill="#FBF0EA" stroke="#DFB5A1"/>
+  <text x="746" y="254" font-family="monospace" font-size="8.9" font-weight="600" fill="#9C4A22">12 colliding physical probes</text>
+  <text x="660" y="278" font-family="sans-serif" font-size="9.5" font-weight="600" fill="#144540">Kernel wave</text>
+  <rect x="740" y="267" width="16.0" height="15" rx="3" fill="#165B56"/>
+  <text x="763.0" y="278" font-family="monospace" font-size="8.9" font-weight="700" fill="#144540">1 probe (11 coalesced)</text>
+  <rect x="658" y="304" width="266" height="48" rx="5" fill="#F6F4EE" stroke="#E4DFD3"/>
+  <text x="666" y="320" font-family="sans-serif" font-size="9.3" font-weight="600" fill="#192129">Why self-constructing code requires an OS:</text>
+  <text x="666" y="334" font-family="sans-serif" font-size="9.1" fill="#4E5865">Active sensing perturbs shared state; coupled</text>
+  <text x="666" y="346.5" font-family="sans-serif" font-size="9.1" fill="#4E5865">live replacements cannot step one unit alone.</text>
+</svg>

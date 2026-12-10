@@ -1,3 +1,4 @@
+pub mod bud;
 pub mod construct;
 pub mod device;
 pub mod governance;
@@ -7,6 +8,7 @@ pub mod snapshot;
 pub mod space;
 pub mod unit;
 
+pub use bud::{BudPocket, BudPromoteOutcome, BudStatus};
 pub use construct::{
     ConstructCap, JunctionView, ProbeObservation, PublicActPortSummary, PublicObservePortSummary,
     ShadowTrialToken,
@@ -20,8 +22,8 @@ pub use scheduler::{
 };
 pub use snapshot::{RecordedStep, ReplayTape, SpaceSnapshot};
 pub use space::{
-    CellSpec, EmergentPort, FiberState, Maturity, OperatorBody, OperatorEntry, PromiseEntry, Space,
-    SteerOutcome, TraceEvent,
+    CachedActiveObserve, CellSpec, EmergentPort, FiberState, Maturity, OperatorBody, OperatorEntry,
+    PromiseEntry, Space, SteerOutcome, TraceEvent,
 };
 pub use unit::{
     ActPort, ActReceipt, DependencyLink, ObservePort, ResponsivenessPromise, Unit, UnitOrigin,
@@ -30,7 +32,7 @@ pub use unit::{
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lo_core::{CallerId, Charter, Rights, Value};
+    use lo_core::{CallerId, Charter, LoError, Rights, Value};
     use lo_ir::{OpGraph, RuleStmt, SignalTrigger};
     use std::collections::BTreeSet;
 
@@ -618,5 +620,414 @@ mod tests {
             Value::ExactInt(0)
         );
         assert_eq!(space.meter.live_promise_faults, 2);
+    }
+
+    #[test]
+    fn bud_pocket_resolves_coupled_y_eq_abu_serial_swap_with_zero_promise_faults() {
+        let root = CallerId(1);
+        let owner_a = CallerId(11);
+        let owner_b = CallerId(12);
+        let mut space = Space::new("coupled_abu_bud_test", Charter::root(root));
+        space
+            .grant_caller_charter(root, owner_a, Rights::ALL, &[])
+            .unwrap();
+        space
+            .grant_caller_charter(root, owner_b, Rights::ALL, &[])
+            .unwrap();
+
+        let cell_a = space.register_cell("gain_a", false, 8).unwrap();
+        let cell_b = space.register_cell("gain_b", false, 8).unwrap();
+        let cell_u = space.register_cell("signal_u", false, 8).unwrap();
+        let cell_y = space.register_cell("output_y", false, 8).unwrap();
+
+        // Derived operator `output_y = gain_a * gain_b * signal_u`
+        let g_abu = {
+            let mut g = OpGraph::new("y_eq_abu");
+            let na = g.push(lo_ir::IrOp::Input(lo_ir::CoordRef::current(cell_a)));
+            let nb = g.push(lo_ir::IrOp::Input(lo_ir::CoordRef::current(cell_b)));
+            let nu = g.push(lo_ir::IrOp::Input(lo_ir::CoordRef::current(cell_u)));
+            let ab = g.push(lo_ir::IrOp::Mul(na, nb));
+            let abu = g.push(lo_ir::IrOp::Mul(ab, nu));
+            g.set_outputs(vec![abu]);
+            g
+        };
+        let op_y = space
+            .register_operator(
+                root,
+                "compute_y",
+                Maturity::Rigid,
+                OperatorBody::Graph(g_abu),
+                vec![cell_y],
+                vec![],
+            )
+            .unwrap();
+
+        // Pinned Promise: `output_y - signal_u == 0.0` (must hold continuously while live!)
+        let g_res = {
+            let mut g = OpGraph::new("y_minus_u");
+            let ny = g.push(lo_ir::IrOp::Input(lo_ir::CoordRef::current(cell_y)));
+            let nu = g.push(lo_ir::IrOp::Input(lo_ir::CoordRef::current(cell_u)));
+            let diff = g.push(lo_ir::IrOp::Sub(ny, nu));
+            g.set_outputs(vec![diff]);
+            g
+        };
+        space
+            .commit_promise(root, "unity_gain_invariant", g_res, vec![0.0], 1e-9)
+            .unwrap();
+
+        let unit_a = space
+            .mount_unit(
+                owner_a,
+                "StageA",
+                UnitOrigin::MountedPackage { source_path: None },
+                vec![cell_a, cell_y],
+                BTreeSet::new(),
+            )
+            .unwrap();
+        let unit_b = space
+            .mount_unit(
+                owner_b,
+                "StageB",
+                UnitOrigin::MountedPackage { source_path: None },
+                vec![cell_b, cell_y],
+                BTreeSet::new(),
+            )
+            .unwrap();
+
+        let set_a_act = space
+            .register_unit_act_port(
+                unit_a,
+                "set_gain_a",
+                false,
+                vec![Value::Float(2.0)],
+                None,
+                lo_ir::ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::SetCell {
+                        target: cell_a,
+                        expr: OpGraph::arg_val(),
+                    }],
+                },
+                0.0,
+            )
+            .unwrap();
+        let set_b_act = space
+            .register_unit_act_port(
+                unit_b,
+                "set_gain_b",
+                false,
+                vec![Value::Float(0.5)],
+                None,
+                lo_ir::ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::SetCell {
+                        target: cell_b,
+                        expr: OpGraph::arg_val(),
+                    }],
+                },
+                0.0,
+            )
+            .unwrap();
+
+        let fiber = space.open_fiber(root, Charter::root(root));
+        space
+            .inject(root, fiber, cell_a, Value::Float(1.0), 0.0)
+            .unwrap();
+        space
+            .inject(root, fiber, cell_b, Value::Float(1.0), 0.0)
+            .unwrap();
+        space
+            .inject(root, fiber, cell_u, Value::Float(3.5), 0.0)
+            .unwrap();
+        space.fire_operator(fiber, op_y, 0.0).unwrap();
+        assert!(space.check_pinned_promises_ok(fiber).is_ok());
+
+        // 1. Single-unit serial replacement fails in both orders (`(2.0, 1.0)` and `(1.0, 0.5)`)!
+        let r_a_alone = space
+            .invoke_act_port(owner_a, fiber, set_a_act, Value::Float(2.0))
+            .unwrap();
+        assert!(r_a_alone.is_promise_fault());
+        assert_eq!(
+            space.read_cell(root, fiber, cell_a).unwrap(),
+            Value::Float(1.0)
+        );
+
+        let r_b_alone = space
+            .invoke_act_port(owner_b, fiber, set_b_act, Value::Float(0.5))
+            .unwrap();
+        assert!(r_b_alone.is_promise_fault());
+        assert_eq!(
+            space.read_cell(root, fiber, cell_b).unwrap(),
+            Value::Float(1.0)
+        );
+        assert_eq!(space.meter.live_promise_faults, 2);
+
+        // 2. Transitional `BudPocket`: stage `a = 2.0` first; premature promotion is rejected
+        //    INSIDE the pocket trial with 0 additional `live_promise_faults`!
+        let faults_before_bud = space.meter.live_promise_faults;
+        let bud = space
+            .open_bud_pocket(root, fiber, "coupled_gain_swap", vec![unit_a, unit_b])
+            .unwrap();
+        space
+            .stage_bud_cell(owner_a, bud, cell_a, Value::Float(2.0))
+            .unwrap();
+        let early_try = space.verify_and_promote_bud(root, bud).unwrap();
+        assert!(matches!(
+            early_try,
+            BudPromoteOutcome::RejectedKeepMaturing { .. }
+        ));
+        assert_eq!(space.meter.live_promise_faults, faults_before_bud);
+        assert_eq!(
+            space.read_cell(root, fiber, cell_a).unwrap(),
+            Value::Float(1.0)
+        );
+        assert_eq!(
+            space.read_cell(root, fiber, cell_y).unwrap(),
+            Value::Float(3.5)
+        );
+
+        // 3. Stage partner `b = 0.5` asynchronously into the same `BudPocket` and promote atomically!
+        space
+            .stage_bud_cell(owner_b, bud, cell_b, Value::Float(0.5))
+            .unwrap();
+        let promoted = space.verify_and_promote_bud(root, bud).unwrap();
+        assert!(matches!(
+            promoted,
+            BudPromoteOutcome::Promoted {
+                applied_cells: 2,
+                ..
+            }
+        ));
+        assert_eq!(space.meter.live_promise_faults, faults_before_bud);
+        assert_eq!(
+            space.read_cell(root, fiber, cell_a).unwrap(),
+            Value::Float(2.0)
+        );
+        assert_eq!(
+            space.read_cell(root, fiber, cell_b).unwrap(),
+            Value::Float(0.5)
+        );
+        assert_eq!(
+            space.read_cell(root, fiber, cell_y).unwrap(),
+            Value::Float(3.5)
+        );
+        assert!(space.check_pinned_promises_ok(fiber).is_ok());
+    }
+
+    #[test]
+    fn concurrent_active_observe_arbitration_coalesces_wave_and_invalidates_on_state_change() {
+        let root = CallerId(1);
+        let mut space = Space::new("observe_arbitration_test", Charter::root(root));
+        let probe_cell = space.register_cell("probe_bus", false, 8).unwrap();
+        let echo_cell = space.register_cell("echo_bus", false, 8).unwrap();
+        let mode_cell = space.register_cell("partner_mode", false, 8).unwrap();
+        let tap_cell = space.register_cell("raw_tap", false, 8).unwrap();
+        let sense_base = space.register_cell("sense_base", false, 8).unwrap();
+        let sense_exapt_1 = space.register_cell("sense_exapt_1", false, 8).unwrap();
+        let sense_exapt_2 = space.register_cell("sense_exapt_2", false, 8).unwrap();
+
+        let partner_u = space
+            .mount_unit(
+                root,
+                "Partner",
+                UnitOrigin::MountedPackage { source_path: None },
+                vec![probe_cell, echo_cell, mode_cell],
+                BTreeSet::new(),
+            )
+            .unwrap();
+        space
+            .register_unit_signal_trigger(
+                partner_u,
+                SignalTrigger {
+                    name: "on_probe".into(),
+                    watch_cell: probe_cell,
+                    ignore_values: vec![Value::Unbound],
+                    program: vec![RuleStmt::If {
+                        cond: OpGraph::cell_eq_val(mode_cell, Value::ExactInt(1)),
+                        then_branch: vec![RuleStmt::SetCell {
+                            target: echo_cell,
+                            expr: OpGraph::const_val(Value::Text("ECHO_PRIMED".into())),
+                        }],
+                        else_branch: vec![RuleStmt::SetCell {
+                            target: echo_cell,
+                            expr: OpGraph::const_val(Value::Text("ECHO_COLD".into())),
+                        }],
+                    }],
+                },
+            )
+            .unwrap();
+        let ping_act = space
+            .register_unit_act_port(
+                partner_u,
+                "ping",
+                true,
+                vec![Value::Text("PING".into())],
+                None,
+                lo_ir::ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::SetCell {
+                        target: probe_cell,
+                        expr: OpGraph::const_val(Value::Text("PING".into())),
+                    }],
+                },
+                0.0,
+            )
+            .unwrap();
+
+        let organ_u = space
+            .mount_unit(
+                root,
+                "ObserverOrgan",
+                UnitOrigin::MountedPackage { source_path: None },
+                vec![tap_cell, sense_base, sense_exapt_1, sense_exapt_2],
+                BTreeSet::new(),
+            )
+            .unwrap();
+        let obs_base = space
+            .register_unit_observe_port(
+                organ_u,
+                "safe_sense",
+                lo_ir::SemanticAnchor::DistinguishableUnanchored {
+                    separation_gain: 1.0,
+                },
+                lo_ir::ReactiveObserveIr::ActiveProbeEcho {
+                    probe_act: ping_act,
+                    probe_payload: Value::Text("PING".into()),
+                    echo_cell,
+                    raw_echo_tap_cell: tap_cell,
+                    positive_echoes: vec![
+                        Value::Text("ECHO_COLD".into()),
+                        Value::Text("ECHO_PRIMED".into()),
+                    ],
+                    allocated_sense_cell: sense_base,
+                },
+            )
+            .unwrap();
+        let obs_ex1 = space
+            .register_unit_observe_port(
+                organ_u,
+                "primed_tap_1",
+                lo_ir::SemanticAnchor::DistinguishableUnanchored {
+                    separation_gain: 1.0,
+                },
+                lo_ir::ReactiveObserveIr::TapExaptation {
+                    upstream_obs: obs_base,
+                    raw_echo_tap_cell: tap_cell,
+                    positive_echoes: vec![Value::Text("ECHO_PRIMED".into())],
+                    allocated_sense_cell: sense_exapt_1,
+                },
+            )
+            .unwrap();
+        let obs_ex2 = space
+            .register_unit_observe_port(
+                organ_u,
+                "cold_tap_2",
+                lo_ir::SemanticAnchor::DistinguishableUnanchored {
+                    separation_gain: 1.0,
+                },
+                lo_ir::ReactiveObserveIr::TapExaptation {
+                    upstream_obs: obs_base,
+                    raw_echo_tap_cell: tap_cell,
+                    positive_echoes: vec![Value::Text("ECHO_COLD".into())],
+                    allocated_sense_cell: sense_exapt_2,
+                },
+            )
+            .unwrap();
+
+        let fiber = space.open_fiber(root, Charter::root(root));
+        space
+            .inject(root, fiber, mode_cell, Value::ExactInt(1), 0.0)
+            .unwrap();
+
+        // 8 direct concurrent callers + 2 exapted tap readers = 10 active observations in 1 wave!
+        let mut reqs = Vec::new();
+        for k in 0..8 {
+            reqs.push((CallerId(100 + k), obs_base));
+        }
+        reqs.push((CallerId(201), obs_ex1));
+        reqs.push((CallerId(202), obs_ex2));
+
+        let phys_before = space.meter.physical_actuations;
+        let outs = space.eval_concurrent_observe_ports(fiber, &reqs).unwrap();
+        assert_eq!(outs.len(), 10);
+        for v in &outs[0..8] {
+            assert_eq!(*v, Value::ExactInt(1));
+        }
+        assert_eq!(outs[8], Value::ExactInt(1)); // PRIMED == 1
+        assert_eq!(outs[9], Value::ExactInt(0)); // COLD == 0
+        assert_eq!(
+            space.meter.physical_actuations - phys_before,
+            1,
+            "entire 10-reader concurrent wave must fire exactly 1 physical probe"
+        );
+        assert_eq!(space.meter.coalesced_active_observes, 9);
+
+        // Now mutate partner_mode = 0 (`ECHO_COLD`) and verify cache invalidates immediately!
+        space
+            .inject(root, fiber, mode_cell, Value::ExactInt(0), 1.0)
+            .unwrap();
+        let outs_after = space
+            .eval_concurrent_observe_ports(
+                fiber,
+                &[(CallerId(201), obs_ex1), (CallerId(202), obs_ex2)],
+            )
+            .unwrap();
+        assert_eq!(outs_after, vec![Value::ExactInt(0), Value::ExactInt(1)]);
+        assert_eq!(space.meter.physical_actuations - phys_before, 2);
+    }
+
+    #[test]
+    fn junction_publish_act_port_enforces_rule_program_cell_and_port_locality() {
+        let root = CallerId(1);
+        let owner_b = CallerId(20);
+        let j_caller = CallerId(30);
+        let mut space = Space::new("rule_locality_test", Charter::root(root));
+        space
+            .grant_caller_charter(
+                root,
+                j_caller,
+                Rights::OBSERVE | Rights::CONSTRUCT | Rights::INJECT,
+                &[],
+            )
+            .unwrap();
+
+        let vis_cell = space.register_cell("vis_cell", false, 4).unwrap();
+        let priv_cell = space.register_cell("priv_secret", false, 4).unwrap();
+        let mut privs = BTreeSet::new();
+        privs.insert(priv_cell);
+        let unit_b = space
+            .mount_unit(
+                owner_b,
+                "UnitB",
+                UnitOrigin::MountedPackage { source_path: None },
+                vec![vis_cell, priv_cell],
+                privs,
+            )
+            .unwrap();
+        let jid = space
+            .register_junction(
+                "J_LOC",
+                j_caller,
+                vec![unit_b],
+                vec![vis_cell],
+                vec![],
+                vec![],
+                vec![vis_cell],
+                vec![],
+                vec![],
+                vec![],
+                20.0,
+                1.0,
+            )
+            .unwrap();
+        let fiber = space.open_fiber(root, Charter::root(root));
+        let mut cap = space.open_construct_cap(j_caller, fiber, jid).unwrap();
+
+        // Attempting to publish a RuleProgram reading `priv_cell` must be rejected by the kernel!
+        let bad_ir = lo_ir::ClosedLoopActionIr::RuleProgram {
+            stmts: vec![RuleStmt::SetCell {
+                target: vis_cell,
+                expr: OpGraph::read_cell(priv_cell),
+            }],
+        };
+        let err = cap.publish_act_port("RogueCtor", "steal_priv", None, bad_ir);
+        assert!(matches!(err, Err(LoError::SealedCellAccess { .. })));
     }
 }

@@ -1,5 +1,6 @@
 pub mod bench;
 pub mod blueprint;
+pub mod copresence_bench;
 pub mod flagship;
 pub mod organisms;
 
@@ -11,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use bench::run_falsification_suite;
+use copresence_bench::{run_a1_copresence_and_bud_suite, A1CoPresenceBenchmarkSummary};
 use flagship::{run_flagship_emergence_suite, FlagshipEmergenceSummary};
 use lo_lang::LoExecutionOutcome;
 use organisms::{
@@ -119,6 +121,47 @@ fn print_flagship_summary(f: &FlagshipEmergenceSummary) {
     );
 }
 
+fn print_a1_summary(a1: &A1CoPresenceBenchmarkSummary) {
+    let alone_200 = a1
+        .alone_horizon_curve
+        .last()
+        .map(|p| p.alone_mean_accuracy * 100.0)
+        .unwrap_or(0.0);
+    let p10 = a1.legacy_crossover_curve.last().unwrap();
+    println!(
+        "\n[Branch A1 + Stratum-0 BudPocket & Active-Observe Arbitration ({} Seeds)]",
+        a1.num_seeds
+    );
+    println!(
+        "  Enum Zero-Growth IR  : Verified={} | Alone@200 {:>5.1}% vs k=1 Co-Presence+Lesion {:>5.1}% | Frozen .lo Remount {:>5.1}%",
+        a1.enum_zero_growth_verified,
+        alone_200,
+        a1.noiseless_k1_post_lesion_accuracy * 100.0,
+        a1.scaffold_free_frozen_lo_remount_accuracy * 100.0
+    );
+    println!(
+        "  Three Legacies (p=1) : Frozen Cost={:.2} | Pre-Flip Replay Cost={:.2} | Companion Cost={:.2} (p*={:.2}, Acc={:>5.1}%)",
+        p10.frozen_answer_mean_cost,
+        p10.raw_trace_replay_mean_cost,
+        p10.inherited_question_companion_mean_cost,
+        a1.theoretical_crossover_p_star,
+        p10.inherited_question_accuracy_all * 100.0
+    );
+    println!(
+        "  Coupled y=abu Bud    : Serial Pass={:>4.1}% (0 Corrupt) | Half-Bud CleanReject={:>5.1}% | Co-Present Atomic={:>5.1}% (0 Faults)",
+        a1.coupled_bud_swap.serial_single_unit_pass_rate * 100.0,
+        a1.coupled_bud_swap.premature_half_bud_rejected_cleanly_rate * 100.0,
+        a1.coupled_bud_swap.copresent_bud_atomic_promote_rate * 100.0
+    );
+    println!(
+        "  Observe Arbitration  : {} Concurrent Readers -> {} Physical Probe ({} Coalesced, Invalidation={})",
+        a1.concurrent_observe_arbitration.concurrent_readers,
+        a1.concurrent_observe_arbitration.physical_probes_emitted,
+        a1.concurrent_observe_arbitration.coalesced_active_observes,
+        a1.concurrent_observe_arbitration.post_mutation_cache_invalidation_verified
+    );
+}
+
 fn export_traces(trace_dir: &Path, seed: u64) -> std::io::Result<()> {
     fs::create_dir_all(trace_dir)?;
     let report = run_falsification_suite(seed).expect("falsification suite execution failed");
@@ -141,6 +184,10 @@ fn export_traces(trace_dir: &Path, seed: u64) -> std::io::Result<()> {
     fs::write(
         trace_dir.join("03_species_ladder.json"),
         serde_json::to_string_pretty(&report.organism_03_species_ladder).unwrap(),
+    )?;
+    fs::write(
+        trace_dir.join("04_a1_copresence_and_bud.json"),
+        serde_json::to_string_pretty(&report.a1_copresence_and_bud).unwrap(),
     )?;
     Ok(())
 }
@@ -300,6 +347,11 @@ fn main() {
                 }
             }
 
+            if target == "all" || target == "copresence" || target == "a1" {
+                let a1 = run_a1_copresence_and_bud_suite(seed).expect("a1_copresence failed");
+                print_a1_summary(&a1);
+            }
+
             if let Some(dir) = trace_dir {
                 export_traces(&dir, seed).expect("failed to export traces");
                 println!("\nExported visualization traces to {}", dir.display());
@@ -341,6 +393,7 @@ fn main() {
             let elapsed = t0.elapsed();
 
             print_flagship_summary(&report.flagship_v02_emergence);
+            print_a1_summary(&report.a1_copresence_and_bud);
             println!("\nSeed                 : {seed}");
             println!("Elapsed              : {elapsed:.2?}");
             println!("All Invariants Passed: {}", report.all_invariants_passed);

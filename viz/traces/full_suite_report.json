@@ -1,7 +1,7 @@
 {
   "runtime_version": "0.3.2-alpha.1",
   "kernel_solver_backend": "Rust-Dense-Jacobi-f64+Exact-i128",
-  "batch_accelerator_backend": "NVIDIA-CUDA-sm_80",
+  "batch_accelerator_backend": "CPU-Reference",
   "seed": 20261209,
   "flagship_v02_emergence": {
     "pre_growth_blind_yield": 0.0,
@@ -4617,6 +4617,189 @@
         }
       }
     ]
+  },
+  "a1_copresence_and_bud": {
+    "seed": 20261209,
+    "num_seeds": 64,
+    "enum_zero_growth_verified": true,
+    "package_three_act_assertions_passed": 15,
+    "alone_horizon_curve": [
+      {
+        "horizon_steps": 10,
+        "alone_mean_accuracy": 0.515625,
+        "alone_std_err": 0.06296331249416676
+      },
+      {
+        "horizon_steps": 25,
+        "alone_mean_accuracy": 0.421875,
+        "alone_std_err": 0.06222035653913551
+      },
+      {
+        "horizon_steps": 50,
+        "alone_mean_accuracy": 0.390625,
+        "alone_std_err": 0.06146842128667525
+      },
+      {
+        "horizon_steps": 100,
+        "alone_mean_accuracy": 0.546875,
+        "alone_std_err": 0.06271663843120986
+      },
+      {
+        "horizon_steps": 200,
+        "alone_mean_accuracy": 0.53125,
+        "alone_std_err": 0.06287092313773097
+      }
+    ],
+    "noiseless_k1_post_lesion_accuracy": 1.0,
+    "scaffold_free_frozen_lo_remount_accuracy": 1.0,
+    "expired_window_honest_refusal_verified": true,
+    "noisy_copresence_curve": [
+      {
+        "shared_events_k": 1,
+        "reference_noise_rate": 0.15,
+        "post_lesion_mean_accuracy": 0.8125
+      },
+      {
+        "shared_events_k": 3,
+        "reference_noise_rate": 0.15,
+        "post_lesion_mean_accuracy": 0.953125
+      },
+      {
+        "shared_events_k": 5,
+        "reference_noise_rate": 0.15,
+        "post_lesion_mean_accuracy": 0.9375
+      },
+      {
+        "shared_events_k": 9,
+        "reference_noise_rate": 0.15,
+        "post_lesion_mean_accuracy": 1.0
+      }
+    ],
+    "wrong_sign_loss_l": 10.0,
+    "calibration_probe_cost_c": 2.0,
+    "raw_trace_replay_overhead": 1.2,
+    "theoretical_crossover_p_star": 0.2,
+    "legacy_crossover_curve": [
+      {
+        "flip_probability_p": 0.0,
+        "frozen_answer_mean_cost": 0.0,
+        "frozen_answer_accuracy_on_flipped": 1.0,
+        "raw_trace_replay_mean_cost": 1.2000000000000015,
+        "raw_trace_replay_accuracy_on_flipped": 1.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 0.1,
+        "frozen_answer_mean_cost": 0.15625,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 1.3562500000000017,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 0.2,
+        "frozen_answer_mean_cost": 2.03125,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 3.2312499999999966,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 0.3,
+        "frozen_answer_mean_cost": 2.1875,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 3.3874999999999957,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 0.4,
+        "frozen_answer_mean_cost": 4.0625,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 5.262499999999993,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 0.5,
+        "frozen_answer_mean_cost": 6.5625,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 7.762499999999992,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 0.6,
+        "frozen_answer_mean_cost": 6.40625,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 7.606249999999992,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 0.7,
+        "frozen_answer_mean_cost": 6.5625,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 7.762499999999992,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 0.8,
+        "frozen_answer_mean_cost": 8.59375,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 9.79375,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 0.9,
+        "frozen_answer_mean_cost": 9.53125,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 10.731250000000006,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      },
+      {
+        "flip_probability_p": 1.0,
+        "frozen_answer_mean_cost": 10.0,
+        "frozen_answer_accuracy_on_flipped": 0.0,
+        "raw_trace_replay_mean_cost": 11.200000000000006,
+        "raw_trace_replay_accuracy_on_flipped": 0.0,
+        "inherited_question_companion_mean_cost": 2.0,
+        "inherited_question_accuracy_all": 1.0
+      }
+    ],
+    "coupled_bud_swap": {
+      "num_seeds": 64,
+      "serial_single_unit_pass_rate": 0.0,
+      "serial_single_unit_blocked_by_promise_rate": 1.0,
+      "serial_live_corruptions": 0,
+      "premature_half_bud_rejected_cleanly_rate": 1.0,
+      "premature_half_bud_live_faults": 0,
+      "copresent_bud_atomic_promote_rate": 1.0,
+      "copresent_bud_live_faults": 0,
+      "max_post_promote_invariant_residual": 0.0
+    },
+    "concurrent_observe_arbitration": {
+      "concurrent_readers": 12,
+      "direct_readers": 8,
+      "exapted_tap_readers": 4,
+      "physical_probes_emitted": 1,
+      "coalesced_active_observes": 11,
+      "post_mutation_cache_invalidation_verified": true
+    },
+    "frozen_calibrated_organ_lo": "// Runtime-Grown Organ Unit `J_CAL_grown_unit` at junction:0 via `junction_alloc` (parents=[unit(0), unit(1), unit(2)], active=true)\nunit J_CAL_grown_unit (owner = caller_13) {\n  cell J_CAL__sigma_hat : Int = 1\n  cell J_CAL__calibrated_x : Int = -1\n  observe calibrated_x_obs = (J_CAL__sigma_hat * raw_z)\n  act invalidate_calibration (/* rev=1 */) {\n    set J_CAL__sigma_hat = 0\n  }\n  act recalibrate_polarity (/* rev=1 */) {\n    hesitate_if arg == 0 \"nonzero_reference_witness_required\"\n    set J_CAL__sigma_hat = (raw_z * arg)\n  }\n  act act_aligned (/* rev=1 */ effect_intent = \"commit_aligned\", witness = aligned_witness, expected = 1) {\n    hesitate_if J_CAL__sigma_hat == 0 \"polarity_uncalibrated_companion_required\"\n    set J_CAL__calibrated_x = (J_CAL__sigma_hat * raw_z)\n    invoke follow(\"apply_signed_drive\", (J_CAL__sigma_hat * raw_z))\n  }\n}"
   },
   "all_invariants_passed": true
 }

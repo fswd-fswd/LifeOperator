@@ -419,4 +419,56 @@ mod tests {
         let srep = static_sess.execute_session_str(static_check, None).unwrap();
         assert_eq!(srep.assertions_passed, 1);
     }
+
+    #[test]
+    fn copresence_three_act_package_freezes_to_scaffold_free_lo_with_executable_companion() {
+        let pkg_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../packages/copresence_three_act");
+        let rep = execute_session_file(&pkg_dir).unwrap();
+        assert!(rep.assertions_passed >= 10);
+
+        // Freeze `J_CAL` to standalone `.lo` source text (`lifeop freeze`)
+        let frozen_lo = freeze_lo_unit(&pkg_dir, "J_CAL").unwrap();
+        assert!(frozen_lo.contains("observe calibrated_x_obs ="));
+        assert!(frozen_lo.contains("act invalidate_calibration"));
+        assert!(frozen_lo.contains("act recalibrate_polarity"));
+        assert!(frozen_lo.contains("act act_aligned"));
+        assert!(
+            !frozen_lo.contains("ref_x"),
+            "frozen .lo organ and calibration companion must have zero dependency on scaffold cell ref_x"
+        );
+
+        // Mount into a fresh host Space with ONLY `02_uncalibrated_sensor.lo` + `03_aligned_effector.lo`
+        // (NO `01_reference_scaffold.lo` and ZERO constructors!), flip polarity, and recalibrate via companion!
+        let mut host = SpaceSession::new("scaffold_free_transplant_host");
+        host.mount_unit_file(&pkg_dir.join("02_uncalibrated_sensor.lo"))
+            .unwrap();
+        host.mount_unit_file(&pkg_dir.join("03_aligned_effector.lo"))
+            .unwrap();
+        host.mount_unit_str(&frozen_lo, None).unwrap();
+
+        // Note: `frozen_lo` was exported at the end of `session.lo` after `sigma_hat` re-calibrated to `+1`,
+        // while fresh `02_uncalibrated_sensor.lo` boots with `true_sigma = -1` (an inverted transplant host!).
+        // Verify the frozen `.lo` companion brakes safely via `invalidate_calibration` and re-grounds via `recalibrate_polarity`!
+        let transplant_session = r#"
+        session verify_transplant_companion {
+          invoke_act set_world_x by root arg = 1
+          invoke_act sense_world_event by root arg = 1
+
+          invoke_act invalidate_calibration by carol arg = 0
+          invoke_follow "commit_aligned" by carol arg = 0 expect_verified = false
+          assert_cell_eq(wrong_sign_faults, 0)
+
+          invoke_act recalibrate_polarity by carol arg = 1
+          invoke_follow "commit_aligned" by carol arg = 0 expect_verified = true
+
+          invoke_act set_world_x by root arg = -1
+          invoke_act sense_world_event by root arg = -1
+          invoke_follow "commit_aligned" by carol arg = 0 expect_verified = true
+          assert_cell_eq(wrong_sign_faults, 0)
+        }
+        "#;
+        let trep = host.execute_session_str(transplant_session, None).unwrap();
+        assert_eq!(trep.assertions_passed, 5);
+    }
 }

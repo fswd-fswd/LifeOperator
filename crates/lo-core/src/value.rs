@@ -35,6 +35,7 @@ define_id!(UnitId, u32, "unit");
 define_id!(ObservePortId, u32, "obs_port");
 define_id!(ActPortId, u32, "act_port");
 define_id!(JunctionId, u32, "junction");
+define_id!(BudId, u32, "bud");
 
 /// A single competing claim when multiple pathways assert incompatible values into a cell.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

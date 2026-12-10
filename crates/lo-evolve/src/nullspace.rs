@@ -142,7 +142,7 @@ fn project_and_register_ports(
 }
 
 /// Discovers and registers new `EmergentPort`s inside `space` by projecting consequence
-/// Jacobian `J_Y` onto the joint commitment nullspace `ker(J_P)` (`J_P v = 0, J_Y v != 0`).
+/// Jacobian `J_Y` onto the combined commitment nullspace `ker(J_P)` (`J_P v = 0, J_Y v != 0`).
 ///
 /// Evaluates `consequence_graph` inside `fiber`'s live capability-attenuated environment so
 /// non-steered context parameters (e.g., calibration gains or flags) take their true live values.

@@ -9,12 +9,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use lo_constructors::{
-    grow_developmental_circuit, grow_junction_circuits, grow_parsimony_circuit,
-    grow_tap_exaptation_circuit, DevelopmentalConstructor, ParsimonyConstructor, SynthesisBudget,
-    SynthesisReport, TapExaptationConstructor,
+    grow_copresence_calibrated_organ, grow_developmental_circuit, grow_junction_circuits,
+    grow_parsimony_circuit, grow_tap_exaptation_circuit, CoPresenceConstructor,
+    DevelopmentalConstructor, ParsimonyConstructor, SynthesisBudget, SynthesisReport,
+    TapExaptationConstructor,
 };
 use lo_core::{
-    values_agree, ActPortId, CallerId, CellId, Charter, FiberId, JunctionId, LoError,
+    values_agree, ActPortId, BudId, CallerId, CellId, Charter, FiberId, JunctionId, LoError,
     ObservePortId, Rights, UnitId, Value,
 };
 use lo_ir::{
@@ -22,7 +23,8 @@ use lo_ir::{
     SemanticAnchor, SignalTrigger,
 };
 use lo_kernel::{
-    ActReceipt, ContactCoupling, Maturity, OperatorBody, Space, SpaceSnapshot, UnitOrigin,
+    ActReceipt, BudPromoteOutcome, ContactCoupling, Maturity, OperatorBody, Space, SpaceSnapshot,
+    UnitOrigin,
 };
 use serde::{Deserialize, Serialize};
 
@@ -65,6 +67,7 @@ pub struct SpaceSession {
     pub act_ports: BTreeMap<String, ActPortId>,
     pub observe_ports: BTreeMap<String, ObservePortId>,
     pub junctions: BTreeMap<String, JunctionId>,
+    pub buds: BTreeMap<String, BudId>,
     pub checkpoints: BTreeMap<String, SpaceSnapshot>,
 }
 
@@ -86,6 +89,7 @@ impl SpaceSession {
             act_ports: BTreeMap::new(),
             observe_ports: BTreeMap::new(),
             junctions: BTreeMap::new(),
+            buds: BTreeMap::new(),
             checkpoints: BTreeMap::new(),
         }
     }
@@ -145,6 +149,14 @@ impl SpaceSession {
         p: &mut Parser,
         visible_cells: &BTreeMap<String, CellId>,
     ) -> Result<Vec<RuleStmt>, String> {
+        Self::parse_rule_stmts_with_acts(p, visible_cells, &self.act_ports)
+    }
+
+    fn parse_rule_stmts_with_acts(
+        p: &mut Parser,
+        visible_cells: &BTreeMap<String, CellId>,
+        act_ports: &BTreeMap<String, ActPortId>,
+    ) -> Result<Vec<RuleStmt>, String> {
         let mut stmts = Vec::new();
         while !matches!(p.peek(), Some(Tok::RBrace) | None) {
             p.eat_semi_if_present();
@@ -195,17 +207,19 @@ impl SpaceSession {
                     let out = p.parse_cond_or_expr(&mut g, visible_cells)?;
                     g.set_outputs(vec![out]);
                     p.expect(&Tok::LBrace)?;
-                    let then_branch = self.parse_rule_stmts(p, visible_cells)?;
+                    let then_branch =
+                        Self::parse_rule_stmts_with_acts(p, visible_cells, act_ports)?;
                     p.expect(&Tok::RBrace)?;
                     let else_branch = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "else") {
                         p.next()?;
                         if matches!(p.peek(), Some(Tok::Ident(s)) if s == "if") {
                             // Support `else if ... { ... }` chaining cleanly!
-                            let nested = self.parse_single_if_stmt(p, visible_cells)?;
+                            let nested =
+                                Self::parse_single_if_stmt_with_acts(p, visible_cells, act_ports)?;
                             vec![nested]
                         } else {
                             p.expect(&Tok::LBrace)?;
-                            let eb = self.parse_rule_stmts(p, visible_cells)?;
+                            let eb = Self::parse_rule_stmts_with_acts(p, visible_cells, act_ports)?;
                             p.expect(&Tok::RBrace)?;
                             eb
                         }
@@ -252,7 +266,7 @@ impl SpaceSession {
                         "pin" => {
                             p.expect(&Tok::LParen)?;
                             let act_name = p.expect_ident()?;
-                            let &target_port = self.act_ports.get(&act_name).ok_or_else(|| {
+                            let &target_port = act_ports.get(&act_name).ok_or_else(|| {
                                 format!("unknown pinned act port `{act_name}` in `invoke pin`")
                             })?;
                             p.expect(&Tok::Comma)?;
@@ -290,7 +304,7 @@ impl SpaceSession {
                     let (_, i_opt) = p.parse_signed_number()?;
                     let count = i_opt.ok_or("expected integer count in `repeat <n>`")? as usize;
                     p.expect(&Tok::LBrace)?;
-                    let body = self.parse_rule_stmts(p, visible_cells)?;
+                    let body = Self::parse_rule_stmts_with_acts(p, visible_cells, act_ports)?;
                     p.expect(&Tok::RBrace)?;
                     stmts.push(RuleStmt::Repeat { count, body });
                 }
@@ -300,10 +314,10 @@ impl SpaceSession {
         Ok(stmts)
     }
 
-    fn parse_single_if_stmt(
-        &self,
+    fn parse_single_if_stmt_with_acts(
         p: &mut Parser,
         visible_cells: &BTreeMap<String, CellId>,
+        act_ports: &BTreeMap<String, ActPortId>,
     ) -> Result<RuleStmt, String> {
         let kw = p.expect_ident()?;
         if kw != "if" {
@@ -313,15 +327,19 @@ impl SpaceSession {
         let out = p.parse_cond_or_expr(&mut g, visible_cells)?;
         g.set_outputs(vec![out]);
         p.expect(&Tok::LBrace)?;
-        let then_branch = self.parse_rule_stmts(p, visible_cells)?;
+        let then_branch = Self::parse_rule_stmts_with_acts(p, visible_cells, act_ports)?;
         p.expect(&Tok::RBrace)?;
         let else_branch = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "else") {
             p.next()?;
             if matches!(p.peek(), Some(Tok::Ident(s)) if s == "if") {
-                vec![self.parse_single_if_stmt(p, visible_cells)?]
+                vec![Self::parse_single_if_stmt_with_acts(
+                    p,
+                    visible_cells,
+                    act_ports,
+                )?]
             } else {
                 p.expect(&Tok::LBrace)?;
-                let eb = self.parse_rule_stmts(p, visible_cells)?;
+                let eb = Self::parse_rule_stmts_with_acts(p, visible_cells, act_ports)?;
                 p.expect(&Tok::RBrace)?;
                 eb
             }
@@ -892,13 +910,26 @@ impl SpaceSession {
                         });
                     }
                     p.expect(&Tok::LBrace).map_err(LoError::DeviceError)?;
-                    let form_kw = p.expect_ident().map_err(LoError::DeviceError)?;
-                    let kv = Self::parse_kv_args(p).map_err(LoError::DeviceError)?;
-                    p.eat_semi_if_present();
+                    let act_ir = match p.peek().cloned() {
+                        Some(Tok::Ident(form_kw))
+                            if form_kw == "open_loop_sequence"
+                                || form_kw == "guarded_sequence"
+                                || form_kw == "precondition_chain" =>
+                        {
+                            p.next().map_err(LoError::DeviceError)?;
+                            let kv = Self::parse_kv_args(p).map_err(LoError::DeviceError)?;
+                            p.eat_semi_if_present();
+                            build_action_ir_from_maps(&form_kw, &kv, &obs_map, &act_map)
+                                .map_err(LoError::DeviceError)?
+                        }
+                        _ => {
+                            let stmts = Self::parse_rule_stmts_with_acts(p, &cell_map, &act_map)
+                                .map_err(LoError::DeviceError)?;
+                            ClosedLoopActionIr::RuleProgram { stmts }
+                        }
+                    };
                     p.expect(&Tok::RBrace).map_err(LoError::DeviceError)?;
 
-                    let act_ir = build_action_ir_from_maps(&form_kw, &kv, &obs_map, &act_map)
-                        .map_err(LoError::DeviceError)?;
                     let aid = cap.publish_act_port(cname, &aname, contract, act_ir)?;
                     act_map.insert(aname, aid);
                     report.published_act_ports.push(aid);
@@ -1294,6 +1325,60 @@ impl SpaceSession {
                                 self.record_constructor_outputs(&r1);
                                 Ok(r2)
                             }
+                            "copresence_calibrate" => {
+                                let raw_name = kv
+                                    .get("raw_cell")
+                                    .and_then(|x| x.as_ident())
+                                    .ok_or("`copresence_calibrate` requires `raw_cell = <cell>`")?;
+                                let ref_name =
+                                    kv.get("reference_cell").and_then(|x| x.as_ident()).ok_or(
+                                        "`copresence_calibrate` requires `reference_cell = <cell>`",
+                                    )?;
+                                let downstream_intent = kv
+                                    .get("downstream_intent")
+                                    .and_then(|x| x.as_val())
+                                    .and_then(|v| v.as_str())
+                                    .ok_or("`copresence_calibrate` requires `downstream_intent = \"...\"`")?;
+                                let public_intent = intent_opt.ok_or(
+                                    "`copresence_calibrate` requires `intent = \"<public_intent>\"`",
+                                )?;
+                                let witness_name = kv
+                                    .get("witness")
+                                    .and_then(|x| x.as_ident())
+                                    .ok_or("`copresence_calibrate` requires `witness = <cell>`")?;
+
+                                let mut ctor = CoPresenceConstructor::new(
+                                    raw_name,
+                                    ref_name,
+                                    downstream_intent,
+                                    public_intent,
+                                    witness_name,
+                                )
+                                .with_require_frustration(require_trouble);
+                                if let Some(pn) = pub_name_opt {
+                                    ctor = ctor.with_published_act_name(pn);
+                                }
+                                if let Some(probe_name) =
+                                    kv.get("sample_probe").and_then(|x| x.as_ident())
+                                {
+                                    ctor = ctor.with_sample_probe_act(probe_name);
+                                }
+                                if let Some(min_k) = kv
+                                    .get("min_shared_events")
+                                    .and_then(|x| x.as_val())
+                                    .and_then(|v| v.as_exact_int())
+                                {
+                                    ctor = ctor.with_min_shared_events(min_k.max(1) as usize);
+                                }
+                                grow_copresence_calibrated_organ(
+                                    &mut self.space,
+                                    j_caller,
+                                    self.fiber,
+                                    jid,
+                                    &ctor,
+                                    &mut budget,
+                                )
+                            }
                             other => {
                                 return Err(format!("unknown guest constructor strategy `{other}`"))
                             }
@@ -1635,6 +1720,96 @@ impl SpaceSession {
                     self.space
                         .set_unit_active(grown_uid, active)
                         .map_err(|e| format!("{e:?}"))?;
+                }
+                "lesion_unit" => {
+                    let uname = p.expect_ident()?;
+                    let uid = *self
+                        .units
+                        .get(&uname)
+                        .ok_or_else(|| format!("unknown unit `{uname}`"))?;
+                    p.expect(&Tok::LParen)?;
+                    let akw = p.expect_ident()?;
+                    if akw != "active" {
+                        return Err(format!("expected `active`, got `{akw}`"));
+                    }
+                    p.expect(&Tok::Eq)?;
+                    let active = p.parse_bool()?;
+                    p.expect(&Tok::RParen)?;
+                    self.space
+                        .set_unit_active(uid, active)
+                        .map_err(|e| format!("{e:?}"))?;
+                }
+                "open_bud" => {
+                    let bname = p.expect_ident()?;
+                    p.expect(&Tok::LParen)?;
+                    let mut parents = Vec::new();
+                    while !matches!(p.peek(), Some(Tok::RParen)) {
+                        let k = p.expect_ident()?;
+                        p.expect(&Tok::Eq)?;
+                        if k == "parents" {
+                            for m in p.parse_ident_list()? {
+                                let uid = *self
+                                    .units
+                                    .get(&m)
+                                    .ok_or_else(|| format!("unknown parent unit `{m}`"))?;
+                                parents.push(uid);
+                            }
+                        } else {
+                            return Err(format!("unknown `open_bud` attribute `{k}`"));
+                        }
+                        p.eat_semi_or_comma();
+                    }
+                    p.expect(&Tok::RParen)?;
+                    let bid = self
+                        .space
+                        .open_bud_pocket(self.root_caller, self.fiber, &bname, parents)
+                        .map_err(|e| format!("{e:?}"))?;
+                    self.buds.insert(bname, bid);
+                }
+                "stage_bud" => {
+                    let bname = p.expect_ident()?;
+                    let bid = *self
+                        .buds
+                        .get(&bname)
+                        .ok_or_else(|| format!("unknown bud pocket `{bname}`"))?;
+                    p.expect(&Tok::LParen)?;
+                    let cname = p.expect_ident()?;
+                    let cid = *self
+                        .cells
+                        .get(&cname)
+                        .ok_or_else(|| format!("unknown public cell `{cname}` in `stage_bud`"))?;
+                    p.expect(&Tok::Eq)?;
+                    let val = p.parse_value_lit()?;
+                    p.expect(&Tok::RParen)?;
+                    self.space
+                        .stage_bud_cell(self.root_caller, bid, cid, val)
+                        .map_err(|e| format!("{e:?}"))?;
+                }
+                "promote_bud" => {
+                    let bname = p.expect_ident()?;
+                    let bid = *self
+                        .buds
+                        .get(&bname)
+                        .ok_or_else(|| format!("unknown bud pocket `{bname}`"))?;
+                    let mut expect_promoted: Option<bool> = None;
+                    if matches!(p.peek(), Some(Tok::Ident(s)) if s == "expect_promoted") {
+                        p.next()?;
+                        p.expect(&Tok::Eq)?;
+                        expect_promoted = Some(p.parse_bool()?);
+                    }
+                    let outcome = self
+                        .space
+                        .verify_and_promote_bud(self.root_caller, bid)
+                        .map_err(|e| format!("{e:?}"))?;
+                    let did_promote = matches!(outcome, BudPromoteOutcome::Promoted { .. });
+                    if let Some(exp) = expect_promoted {
+                        if did_promote != exp {
+                            return Err(format!(
+                                "promote_bud `{bname}` expected promoted={exp}, got {outcome:?}"
+                            ));
+                        }
+                        assertions_passed += 1;
+                    }
                 }
                 "assert_cell_eq" => {
                     p.expect(&Tok::LParen)?;

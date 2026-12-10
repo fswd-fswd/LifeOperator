@@ -1,0 +1,9 @@
+// Act 1 Developmental Scaffold: temporarily exposes an anchored world reference `ref_x in {-1, +1}`
+// during brief co-presence, then is surgically lesioned (`active = false`) for Acts 2 and 3.
+unit ReferenceScaffold (owner = tutor_ref) {
+  cell ref_x : Int = 0
+
+  act emit_reference (probe_safe = true, args = [-1, 1]) {
+    set ref_x = arg
+  }
+}

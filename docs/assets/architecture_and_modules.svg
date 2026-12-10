@@ -33,14 +33,14 @@
   <text x="622" y="82" text-anchor="end" class="f-mono" font-size="10.2" fill="#5A6872">lo-constructors · lo-evolve</text>
 
   <rect x="46" y="99" width="280" height="68" rx="5" fill="#EAF3F1" stroke="#96BEB7"/>
-  <text x="58" y="117" class="f-sans" font-size="11.2" font-weight="700" fill="#192129">Today: Budgeted Ladder &amp; Nullspace</text>
-  <text x="58" y="134" class="f-sans" font-size="10.5" fill="#37464F">Parsimony search, echo reuse (12–16 tries),</text>
+  <text x="58" y="117" class="f-sans" font-size="11.2" font-weight="700" fill="#192129">Today: Co-Presence, Tap &amp; Nullspace</text>
+  <text x="58" y="134" class="f-sans" font-size="10.5" fill="#37464F">A1 calibration + companion, echo reuse (12–16),</text>
   <text x="58" y="149" class="f-sans" font-size="10.5" fill="#37464F">ker(J_P) ports &amp; 0-cost teacher detachment</text>
 
   <rect x="340" y="99" width="282" height="68" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
   <text x="352" y="117" class="f-sans" font-size="11.2" font-weight="700" fill="#823918">Open: Self-Hosted .lo &amp; Ecology</text>
   <text x="352" y="134" class="f-sans" font-size="10.5" fill="#5F473D">Constructors as .lo units, L* rhythm learner,</text>
-  <text x="352" y="149" class="f-sans" font-size="10.5" fill="#5F473D">calibration companions, liquid &amp; task evolution</text>
+  <text x="352" y="149" class="f-sans" font-size="10.5" fill="#5F473D">learned retention, liquid &amp; task evolution</text>
 
   <!-- STRATUM 1: CHEMISTRY -->
   <rect x="32" y="196" width="604" height="108" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.4"/>
@@ -66,14 +66,14 @@
   <line x1="48" y1="353" x2="622" y2="353" stroke="#CFE0DC"/>
 
   <rect x="46" y="362" width="280" height="62" rx="5" fill="#FFFFFF" stroke="#8CB8B0"/>
-  <text x="58" y="380" class="f-sans" font-size="11.2" font-weight="700" fill="#192129">Today: RuleStmt &amp; Promise Kernel</text>
-  <text x="58" y="396" class="f-sans" font-size="10.5" fill="#37464F">Sealed cells, decaying traces, finite delays,</text>
-  <text x="58" y="411" class="f-sans" font-size="10.5" fill="#37464F">trial caps, atomic rollback, Hesitate &amp; replay</text>
+  <text x="58" y="380" class="f-sans" font-size="11.2" font-weight="700" fill="#192129">Today: BudPocket &amp; Promise Kernel</text>
+  <text x="58" y="396" class="f-sans" font-size="10.5" fill="#37464F">Sealed cells, BudPocket handoffs, observe()</text>
+  <text x="58" y="411" class="f-sans" font-size="10.5" fill="#37464F">wave arbitration, rollback, Hesitate &amp; replay</text>
 
   <rect x="340" y="362" width="282" height="62" rx="5" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
   <text x="352" y="380" class="f-sans" font-size="11.2" font-weight="700" fill="#823918">Open: Reflective Closure (&lt;1k LOC)</text>
-  <text x="352" y="396" class="f-sans" font-size="10.5" fill="#5F473D">grow + quote + trial(discard | replace | bud)</text>
-  <text x="352" y="411" class="f-sans" font-size="10.5" fill="#5F473D">&amp; concurrent active-observe() arbitration</text>
+  <text x="352" y="396" class="f-sans" font-size="10.5" fill="#5F473D">First-class grow + quote reflection in .lo</text>
+  <text x="352" y="411" class="f-sans" font-size="10.5" fill="#5F473D">&amp; shrinking physics core below 1,000 LOC</text>
 
   <!-- Vertical Upward Arrows Between Strata -->
   <line x1="334" y1="322" x2="334" y2="306" stroke="#165B56" stroke-width="1.5" marker-end="url(#st-teal)"/>

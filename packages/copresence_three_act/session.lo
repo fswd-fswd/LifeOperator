@@ -1,0 +1,95 @@
+// Branch A1 Three-Act Co-Presence Calibration, Scaffold Lesion, Executable Companion & BudPocket Demo
+// Run via: `lifeop run packages/copresence_three_act`
+// Freeze grown organ + companion to `.lo` via: `lifeop freeze packages/copresence_three_act J_CAL`
+session copresence_three_act {
+  mount "01_reference_scaffold.lo"
+  mount "02_uncalibrated_sensor.lo"
+  mount "03_aligned_effector.lo"
+
+  form_junction J_CAL (
+    members = [ReferenceScaffold, UncalibratedSensor, AlignedEffector],
+    visible = [ref_x, raw_z, aligned_witness],
+    passive_status = [],
+    stimulus = [raw_z],
+    outcomes = [aligned_witness],
+    callable_acts = [apply_drive],
+    trace_window_ms = 25.0,
+    transport_delay_ms = 2.0
+  )
+
+  // Act 1a: Alone without co-present reference (`ref_x == 0`), `z = sigma * x` is non-identifiable;
+  // `CoPresenceConstructor` honestly refuses to guess polarity!
+  invoke_act set_world_x by root arg = 1
+  invoke_act sense_world_event by root arg = 1
+  constructor TryAlone for J_CAL (require_trouble = false, expect_fail = true, max_probes = 4, max_state_cells = 4) {
+    copresence_calibrate(
+      raw_cell = raw_z,
+      reference_cell = ref_x,
+      downstream_intent = "apply_signed_drive",
+      intent = "commit_aligned",
+      witness = aligned_witness
+    )
+  }
+
+  // Act 1b: Brief co-presence (`k = 1` shared event: `raw_z = -1, ref_x = +1`) breaks the Z_2 symmetry,
+  // growing both `act_aligned` AND its executable calibration companion (`invalidate_calibration` + `recalibrate_polarity`).
+  invoke_act emit_reference by root arg = 1
+  constructor GrowCalibrated for J_CAL (require_trouble = false, max_probes = 4, max_state_cells = 4) {
+    copresence_calibrate(
+      raw_cell = raw_z,
+      reference_cell = ref_x,
+      downstream_intent = "apply_signed_drive",
+      intent = "commit_aligned",
+      witness = aligned_witness
+    )
+  }
+
+  // Surgically lesion ReferenceScaffold (`active = false`) and advance past retention window W = 25ms!
+  lesion_unit ReferenceScaffold (active = false)
+  advance_ms 40.0
+
+  // Act 2: Independent third-party caller `carol` invokes `"commit_aligned"` across +1 and -1 events
+  // after the developmental scaffold is gone (`0` constructors running, `0` inverted commits).
+  invoke_act set_world_x by root arg = 1
+  invoke_act sense_world_event by root arg = 1
+  invoke_follow "commit_aligned" by carol arg = 0 expect_verified = true
+
+  invoke_act set_world_x by root arg = -1
+  invoke_act sense_world_event by root arg = -1
+  invoke_follow "commit_aligned" by carol arg = 0 expect_verified = true
+
+  // Act 3a: Host partner flips hidden polarity `true_sigma: -1 -> +1` live!
+  owner_set UncalibratedSensor.true_sigma = 1 by sensor_host
+  invoke_act set_world_x by root arg = 1
+  invoke_act sense_world_event by root arg = 1
+
+  // Bare Frozen Answer (`Pin@rev1`) catches assumption invalidation at the transactional Promise gate (`0` live corruption):
+  invoke_pin act_aligned rev = 1 by carol arg = 0 expect_invalidated = true
+  assert_cell_eq(wrong_sign_faults, 0)
+
+  // Executable Calibration Companion brakes (`Hesitated`) via `invalidate_calibration`, then re-grounds
+  // via 1 probe witness (`recalibrate_polarity`) with ReferenceScaffold STILL lesioned!
+  invoke_act invalidate_calibration by carol arg = 0
+  invoke_follow "commit_aligned" by carol arg = 0 expect_verified = false
+  invoke_act recalibrate_polarity by carol arg = 1
+  invoke_follow "commit_aligned" by carol arg = 0 expect_verified = true
+
+  invoke_act set_world_x by root arg = -1
+  invoke_act sense_world_event by root arg = -1
+  invoke_follow "commit_aligned" by carol arg = 0 expect_verified = true
+
+  // Act 3b: Coupled `(gain_a, gain_b)` swap `(1.0, 1.0) -> (2.0, 0.5)` under `coupled_y == signal_u`
+  // Single-stage promotion is rejected inside the transitional `BudPocket` with `0` live faults;
+  // co-present two-stage promotion succeeds atomically!
+  open_bud GainSwapPocket (parents = [AlignedEffector])
+  stage_bud GainSwapPocket (gain_a = 2.0)
+  promote_bud GainSwapPocket expect_promoted = false
+  assert_cell_eq(gain_a, 1.0)
+
+  stage_bud GainSwapPocket (gain_b = 0.5)
+  promote_bud GainSwapPocket expect_promoted = true
+  assert_cell_eq(gain_a, 2.0)
+  assert_cell_eq(gain_b, 0.5)
+  assert_cell_eq(coupled_y, 4.0)
+  assert_cell_eq(wrong_sign_faults, 0)
+}

@@ -2,6 +2,7 @@ use lo_core::LoError;
 use lo_cuda::AccelBackend;
 use serde::{Deserialize, Serialize};
 
+use crate::copresence_bench::{run_a1_copresence_and_bud_suite, A1CoPresenceBenchmarkSummary};
 use crate::flagship::{run_flagship_emergence_suite, FlagshipEmergenceSummary};
 use crate::organisms::{
     run_organism_01_living_tools, run_organism_02_promise_growth, run_organism_03_species_ladder,
@@ -20,6 +21,7 @@ pub struct FalsificationBenchmarkReport {
     pub organism_01_living_tools: LivingToolsSummary,
     pub organism_02_promise_growth: PromiseGrowthSummary,
     pub organism_03_species_ladder: SpeciesLadderSummary,
+    pub a1_copresence_and_bud: A1CoPresenceBenchmarkSummary,
     pub all_invariants_passed: bool,
 }
 
@@ -29,6 +31,7 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
     let org1 = run_organism_01_living_tools()?;
     let org2 = run_organism_02_promise_growth()?;
     let org3 = run_organism_03_species_ladder(seed)?;
+    let a1 = run_a1_copresence_and_bud_suite(seed)?;
 
     let td = &flagship.v03_two_day_facilitated_variation;
     let two_day_ok = td.untroubled_zero_probes_verified
@@ -118,6 +121,32 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         && mem_row.tier2_delayed_commit_acc > reflex_row.tier2_delayed_commit_acc + 0.40
         && cog_row.tier3_exact_64bit_handoff_acc > mem_row.tier3_exact_64bit_handoff_acc + 0.40;
 
+    let a1_ok = a1.enum_zero_growth_verified
+        && a1.package_three_act_assertions_passed >= 10
+        && a1
+            .alone_horizon_curve
+            .iter()
+            .all(|pt| (pt.alone_mean_accuracy - 0.50).abs() < 0.12)
+        && a1.noiseless_k1_post_lesion_accuracy == 1.0
+        && a1.scaffold_free_frozen_lo_remount_accuracy == 1.0
+        && a1.expired_window_honest_refusal_verified
+        && a1
+            .legacy_crossover_curve
+            .iter()
+            .all(|pt| pt.inherited_question_accuracy_all == 1.0)
+        && a1.coupled_bud_swap.serial_single_unit_pass_rate == 0.0
+        && a1.coupled_bud_swap.serial_live_corruptions == 0
+        && a1.coupled_bud_swap.premature_half_bud_rejected_cleanly_rate == 1.0
+        && a1.coupled_bud_swap.premature_half_bud_live_faults == 0
+        && a1.coupled_bud_swap.copresent_bud_atomic_promote_rate == 1.0
+        && a1.coupled_bud_swap.copresent_bud_live_faults == 0
+        && a1.coupled_bud_swap.max_post_promote_invariant_residual < 1e-12
+        && a1.concurrent_observe_arbitration.physical_probes_emitted == 1
+        && a1.concurrent_observe_arbitration.coalesced_active_observes == 11
+        && a1
+            .concurrent_observe_arbitration
+            .post_mutation_cache_invalidation_verified;
+
     Ok(FalsificationBenchmarkReport {
         runtime_version: env!("CARGO_PKG_VERSION").to_string(),
         kernel_solver_backend: "Rust-Dense-Jacobi-f64+Exact-i128".to_string(),
@@ -127,6 +156,7 @@ pub fn run_falsification_suite(seed: u64) -> Result<FalsificationBenchmarkReport
         organism_01_living_tools: org1,
         organism_02_promise_growth: org2,
         organism_03_species_ladder: org3,
-        all_invariants_passed: flagship_ok && org1_ok && org2_ok && org3_ok,
+        a1_copresence_and_bud: a1,
+        all_invariants_passed: flagship_ok && org1_ok && org2_ok && org3_ok && a1_ok,
     })
 }

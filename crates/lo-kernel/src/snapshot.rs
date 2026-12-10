@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use lo_core::{
-    ActPortId, CallerId, CellId, Charter, FiberId, JunctionId, LoError, MeterLedger, ObservePortId,
-    OpId, PortId, PromiseId, UnitId, Value,
+    ActPortId, BudId, CallerId, CellId, Charter, FiberId, JunctionId, LoError, MeterLedger,
+    ObservePortId, OpId, PortId, PromiseId, UnitId, Value,
 };
 use lo_ir::{
     format_value_lo, render_act_port_lo, render_observe_ir_comment, render_signal_trigger,
@@ -17,6 +17,7 @@ use lo_ir::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::bud::BudPocket;
 use crate::governance::GovernanceGate;
 use crate::scheduler::Junction;
 use crate::space::{
@@ -40,6 +41,8 @@ pub struct SpaceSnapshot {
     pub act_ports: BTreeMap<ActPortId, ActPort>,
     pub responsiveness_promises: BTreeMap<PromiseId, ResponsivenessPromise>,
     pub junctions: BTreeMap<JunctionId, Junction>,
+    #[serde(default)]
+    pub bud_pockets: BTreeMap<BudId, BudPocket>,
     pub fibers: BTreeMap<FiberId, FiberState>,
     pub governance: GovernanceGate,
     pub meter: MeterLedger,
@@ -55,6 +58,8 @@ pub struct SpaceSnapshot {
     pub next_obs_port_id: u32,
     pub next_act_port_id: u32,
     pub next_junction_id: u32,
+    #[serde(default)]
+    pub next_bud_id: u32,
     pub next_msg_seq: u64,
     pub next_fiber_id: u64,
 }
@@ -107,6 +112,7 @@ impl Space {
             act_ports: self.act_ports.clone(),
             responsiveness_promises: self.responsiveness_promises.clone(),
             junctions: self.junctions.clone(),
+            bud_pockets: self.bud_pockets.clone(),
             fibers: self.fibers.clone(),
             governance: self.governance.clone(),
             meter: self.meter,
@@ -121,6 +127,7 @@ impl Space {
             next_obs_port_id: self.next_obs_port_id,
             next_act_port_id: self.next_act_port_id,
             next_junction_id: self.next_junction_id,
+            next_bud_id: self.next_bud_id,
             next_msg_seq: self.next_msg_seq,
             next_fiber_id: self.next_fiber_id,
         }
@@ -140,6 +147,7 @@ impl Space {
         self.act_ports = snap.act_ports;
         self.responsiveness_promises = snap.responsiveness_promises;
         self.junctions = snap.junctions;
+        self.bud_pockets = snap.bud_pockets;
         self.fibers = snap.fibers;
         self.governance = snap.governance;
         self.meter = snap.meter;
@@ -155,6 +163,7 @@ impl Space {
         self.next_obs_port_id = snap.next_obs_port_id;
         self.next_act_port_id = snap.next_act_port_id;
         self.next_junction_id = snap.next_junction_id;
+        self.next_bud_id = snap.next_bud_id;
         self.next_msg_seq = snap.next_msg_seq;
         self.next_fiber_id = snap.next_fiber_id;
     }

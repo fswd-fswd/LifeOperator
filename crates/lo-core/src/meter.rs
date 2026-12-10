@@ -15,6 +15,10 @@ pub struct MeterLedger {
     /// Total base physical `ActPort` actuations executed across mounted `Unit`s (including
     /// active probes triggered inside inherited `ObservePort` evaluations).
     pub physical_actuations: u64,
+    /// Concurrent active-`observe()` requests coalesced onto an in-window probe echo without
+    /// firing redundant physical probe actuations.
+    #[serde(default)]
+    pub coalesced_active_observes: u64,
     /// Live action transactions aborted and rolled back by the kernel `Promise` gate.
     pub live_promise_faults: u64,
     /// Invocations of heavy Tier-2 `Tutor` / deliberative explorers.

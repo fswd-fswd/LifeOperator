@@ -56,8 +56,8 @@ LifeOperator acts simultaneously as an overlay runtime and an experimental labor
 | `freeze` | Decompile a runtime-grown `Unit` back into standalone, Git-reviewable `.lo` code | `🟢 Running` |
 | `lesion` | Surgically remove or disable a grown unit/port to test causal necessity | `🟢 Running` |
 | `snapshot` / `replay` | Capture consistent-cut `SpaceSnapshot` (with in-flight messages) & deterministic `ReplayTape` | `🟢 Running` |
-| `bud` | Keep a trial structure alive alongside the incumbent for calibration, handoff, or lineage split | `🟡 Active` (`CopyOnConflict` foothold) |
-| `transplant` | Remount a frozen organ into a new host alongside an executable calibration companion | `🟡 Active` (`Roadmap A1`) |
+| `bud` | Stage coupled cell/unit replacements inside an isolated co-presence pocket until atomic `Promise`-safe promotion | `🟢 Running` (`BudPocket`) |
+| `transplant` | Remount a frozen `.lo` organ into a new host alongside an executable calibration companion | `🟢 Running` (bipolar `A1`) / `🟡` |
 | `prune` | Dissolve idle cells and obsolete organs under ongoing metabolic maintenance rent | `🌱 Seed` (`Roadmap Branch #8`) |
 
 ---
@@ -70,10 +70,10 @@ LifeOperator acts simultaneously as an overlay runtime and an experimental labor
 2. **Host-Locked Pre-Execution Physical Actuation Ceiling**:
    - `Space::open_construct_cap_with_actuation_limit` installs an immutable `hard_actuation_ceiling`, while `with_tightened_actuation_limit` allows only monotonic intersection (`min`).
    - Checked at the entry of `Space::invoke_act_port_revision` *before* executing any `MountedPackage` base `ActPort`: `0` remaining budget guarantees **`0` extra physical actuations emitted**, even against an untrusted custom constructor.
-   - **Open OS Arbitration Extension (`Roadmap A1`)**: Because calling `observe()` on an active-probe organ emits a bounded physical pulse into shared matter, `lo-kernel` is being extended to arbitrate concurrent `observe()` invocations so simultaneous callers share echo windows rather than polluting one another's readings.
-3. **Transactional `Promise` Commit Gate (*TxOS* / *Speculator* Model) & Transitional `bud` Handoffs**:
+   - **Concurrent Active-`observe()` Echo-Window Arbitration (`eval_concurrent_observe_ports`)**: Because calling `observe()` on an active-probe organ emits a bounded physical pulse into shared matter, `lo-kernel` arbitrates simultaneous `observe()` waves (across both direct callers and downstream `TapExaptation` / `EdgeToggle` readers) so each upstream active probe fires **at most once per wave** (`0` probe collisions), invalidating automatically on any intervening partner or world state mutation.
+3. **Transactional `Promise` Commit Gate (*TxOS* / *Speculator* Model) & Transitional `BudPocket` Handoffs**:
    - On every outermost live `ActPort` transaction (`shadow_trial_depth == 0`), `lo-kernel` checkpoints `FiberState` and verifies `check_pinned_promises_ok(fiber)` prior to commit. Even under an adversarial echo swap (`"ECHO_BUSY" <-> "ECHO_COLD"`), violations roll back atomically before commit (**`0` clobbers on co-resident owners**).
-   - For coupled asynchronous replacements where no single-unit in-place step preserves invariants (such as $y = a \cdot b \cdot u = u$ moving from $(1,1)$ to $(2, \tfrac{1}{2})$), `bud` co-presence pockets allow candidate replacements to calibrate alongside the live barrier before atomic handoff.
+   - For coupled asynchronous replacements where no single-unit in-place step preserves invariants (such as $y = a \cdot b \cdot u = u$ moving from $(1,1)$ to $(2, \tfrac{1}{2})$), [`BudPocket`](crates/lo-kernel/src/bud.rs) (`open_bud_pocket`, `stage_bud_cell`, `verify_and_promote_bud`) stages co-present candidate updates in isolation, holds premature half-updates in `Maturing` with `0` live faults, and promotes atomically once the coupled invariant holds.
 4. **Consistent-Cut Living Images (`SpaceSnapshot`) & `.lo` Decompilation (`pretty.rs`)**:
    - `save_snapshot_json` / `load_snapshot_json` serialize all `Unit`s, `pinned_revisions`, `GovernanceGate` tickets, un-evicted `TemporalTrace`s, and **in-flight delayed messages (`pending_messages`, $Q_{uv}(K)$)** for bit-exact cold restoration and forkable **Living Images**.
    - `export_unit_as_lo` (`lifeop freeze`) decompiles any grown `Unit` into plain `.lo` source text that mounts and runs identically with all constructors disabled.
@@ -84,7 +84,7 @@ LifeOperator acts simultaneously as an overlay runtime and an experimental labor
 
 1. **Exact Two-Column Actuation Identity (`lo-constructors`)**:
    - `SynthesisBudget` tracks exact deltas of `ConstructCap::physical_actuations_used()`, guaranteeing `probes_used == exploratory_trials + inherited_sensor_actuations == delta(meter.physical_actuations)` across every stage: **Silence** (`0` probes when `frustration_count == 0`), **L0** (`4–6` tries when unshared), **L1a** (direct 1-bit reuse), **L1b** (`TapExaptation`, `12–16` vs. `22–30` cold-start tries across seeds `0–63`), **L1c** (homing-calibrated 1-bit `EdgeToggle`), **L2** (`ActiveProbeEcho`), and **Honest Refusal** (`Err(LoError::CalibrationFailed)` on slot-clocked Regime D, defining [Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md)).
-   - Researchers can already author non-omniscient userland constructors in `.lo` via `alloc_cell`, `publish_observe`, and `publish_act`.
+   - Researchers can author non-omniscient userland constructors in `.lo` via `alloc_cell`, `publish_observe`, and `publish_act` (including general `RuleProgram` bodies), and [`CoPresenceConstructor`](crates/lo-constructors/src/copresence.rs) (`A1`) already obeys the **Enum Zero-Growth Criterion** strictly, synthesizing both calibrated organs and executable calibration companions purely from `GraphEval` + `RuleProgram` (`0` new IR enum variants).
 2. **Local Commitment-Nullspace Diagnosis & Detachable Teachers (`lo-evolve`, `lo-cuda`)**:
    - `lo-evolve` computes local commitment-nullspace directions ($\ker(J_P) \cap \text{supp}(J_Y)$ via Gram-Jacobi SVD, with bit-exact `i128` lattice rationalization above IEEE-754 $2^{53}$), returning `PortsBorn`, `RankDeficientNeedsTopology` (a local first-order heuristic — see [`docs/non_claims.md`](docs/non_claims.md) for nonlinear and asynchronous reachability caveats), or `IrreducibleNoiseApoptosis` (refusing growth on uncorrelated noise).
    - `TutorSession::detach` consumes the external teacher handle in Rust's ownership system after counterfactual `ShadowSpace` guard distillation, guaranteeing **`0` post-detach teacher calls** during routine operation. Optional `--features cuda` (`lo-cuda`) and C-ABI/Python bindings (`lo-ffi`, `python/`) serve strictly as Stratum-3 Jets and external tutor bridges.

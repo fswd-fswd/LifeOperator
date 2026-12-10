@@ -15,7 +15,10 @@ use crate::construct::{
 use crate::scheduler::{
     ContactCoupling, DownwardFeedbackSample, Junction, JunctionEncounter, ScheduledMessage,
 };
-use crate::space::{CellSpec, FiberIrView, FiberState, Maturity, Space, SteerOutcome, TraceEvent};
+use crate::space::{
+    CachedActiveObserve, CellSpec, FiberIrView, FiberState, Maturity, Space, SteerOutcome,
+    TraceEvent,
+};
 use crate::unit::{
     ActPort, ActReceipt, DependencyLink, ObservePort, ResponsivenessPromise, Unit, UnitOrigin,
 };
@@ -621,12 +624,33 @@ impl Space {
         }
     }
 
-    fn write_cell_internal(
+    pub(crate) fn write_cell_internal(
         &mut self,
         fiber: FiberId,
         cell: CellId,
         value: Value,
         timestamp_ms: f64,
+    ) -> Result<(), LoError> {
+        self.write_cell_with_epoch_policy(fiber, cell, value, timestamp_ms, true)
+    }
+
+    fn write_observer_sense_cell_internal(
+        &mut self,
+        fiber: FiberId,
+        cell: CellId,
+        value: Value,
+        timestamp_ms: f64,
+    ) -> Result<(), LoError> {
+        self.write_cell_with_epoch_policy(fiber, cell, value, timestamp_ms, false)
+    }
+
+    fn write_cell_with_epoch_policy(
+        &mut self,
+        fiber: FiberId,
+        cell: CellId,
+        value: Value,
+        timestamp_ms: f64,
+        bump_non_observer_epoch: bool,
     ) -> Result<(), LoError> {
         let spec = self
             .cells
@@ -638,6 +662,9 @@ impl Space {
             .get_mut(&fiber)
             .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
         f.epoch += 1;
+        if bump_non_observer_epoch {
+            f.non_observer_epoch += 1;
+        }
         f.clock_ms = f.clock_ms.max(timestamp_ms);
         let prov = ProvenanceCone::from_cell(cell, f.epoch);
         let tr = f
@@ -1090,6 +1117,56 @@ impl Space {
         Ok(StmtFlow::Continue)
     }
 
+    /// Configures an active-`observe()` coalescing micro-window (`window_ms`) on `fiber`.
+    pub fn set_active_observe_coalesce_window(
+        &mut self,
+        fiber: FiberId,
+        window_ms: f64,
+    ) -> Result<(), LoError> {
+        let f = self
+            .fibers
+            .get_mut(&fiber)
+            .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+        f.active_observe_coalesce_ms = window_ms.max(0.0);
+        Ok(())
+    }
+
+    /// Evaluates a batch of simultaneous `ObservePort` reads arriving in the same concurrent wave
+    /// on `fiber`, arbitrating active-probe organs so each distinct upstream active probe fires at
+    /// most once per wave (zero probe collisions and zero redundant physical actuations).
+    pub fn eval_concurrent_observe_ports(
+        &mut self,
+        fiber: FiberId,
+        requests: &[(CallerId, ObservePortId)],
+    ) -> Result<Vec<Value>, LoError> {
+        {
+            let f = self
+                .fibers
+                .get_mut(&fiber)
+                .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+            f.in_concurrent_observe_wave = true;
+            f.active_observe_cache.clear();
+        }
+        let mut results = Vec::with_capacity(requests.len());
+        let mut err_opt: Option<LoError> = None;
+        for &(caller, obs_id) in requests {
+            match self.eval_observe_port(caller, fiber, obs_id) {
+                Ok(v) => results.push(v),
+                Err(e) => {
+                    err_opt = Some(e);
+                    break;
+                }
+            }
+        }
+        if let Some(f) = self.fibers.get_mut(&fiber) {
+            f.in_concurrent_observe_wave = false;
+        }
+        if let Some(e) = err_opt {
+            return Err(e);
+        }
+        Ok(results)
+    }
+
     /// Evaluates a first-class `ObservePort` on `fiber`.
     pub fn eval_observe_port(
         &mut self,
@@ -1184,6 +1261,43 @@ impl Space {
                 positive_echoes,
                 allocated_sense_cell,
             } => {
+                // Concurrent Active-`observe()` Echo-Window Arbitration:
+                // If an active concurrent observation wave is open (or an explicit coalescing
+                // micro-window is active) and no non-observer state cell has mutated since the
+                // in-window probe settled, share the verified echo instead of colliding probes!
+                let coalesced_hit = {
+                    let f = self
+                        .fibers
+                        .get(&fiber)
+                        .ok_or_else(|| LoError::NotFound(format!("{fiber}")))?;
+                    f.active_observe_cache.get(&obs_id).and_then(|cached| {
+                        let epoch_clean = cached.non_observer_epoch_marker == f.non_observer_epoch;
+                        let within_window = f.in_concurrent_observe_wave
+                            || (f.active_observe_coalesce_ms > 0.0
+                                && (f.clock_ms - cached.settled_at_ms).abs()
+                                    <= f.active_observe_coalesce_ms + 1e-9);
+                        if epoch_clean && within_window {
+                            Some(cached.sensed.clone())
+                        } else {
+                            None
+                        }
+                    })
+                };
+                if let Some(shared_val) = coalesced_hit {
+                    self.meter.coalesced_active_observes += 1;
+                    self.meter.steady_eval_ops += 1;
+                    self.event_log.push(TraceEvent::ActiveObserveCoalesced {
+                        fiber,
+                        caller,
+                        port: obs_id,
+                        value: shared_val.clone(),
+                    });
+                    if let Some(o_mut) = self.observe_ports.get_mut(&obs_id) {
+                        o_mut.invocations += 1;
+                    }
+                    return Ok(shared_val);
+                }
+
                 self.ensure_junction_trace_windows(fiber);
                 let epoch_before = self
                     .fibers
@@ -1236,7 +1350,12 @@ impl Space {
                 };
                 let now = self.fibers[&fiber].clock_ms;
                 // Record raw echo into the accessible intermediate tap cell for future Day-2 exaptation!
-                self.write_cell_internal(fiber, *raw_echo_tap_cell, arrived_echo.clone(), now)?;
+                self.write_observer_sense_cell_internal(
+                    fiber,
+                    *raw_echo_tap_cell,
+                    arrived_echo.clone(),
+                    now,
+                )?;
 
                 let is_pos = positive_echoes
                     .iter()
@@ -1246,7 +1365,24 @@ impl Space {
                 } else {
                     Value::ExactInt(0)
                 };
-                self.write_cell_internal(fiber, *allocated_sense_cell, sensed.clone(), now)?;
+                self.write_observer_sense_cell_internal(
+                    fiber,
+                    *allocated_sense_cell,
+                    sensed.clone(),
+                    now,
+                )?;
+                if let Some(f_mut) = self.fibers.get_mut(&fiber) {
+                    let marker = f_mut.non_observer_epoch;
+                    f_mut.active_observe_cache.insert(
+                        obs_id,
+                        CachedActiveObserve {
+                            settled_at_ms: now,
+                            non_observer_epoch_marker: marker,
+                            raw_echo: arrived_echo,
+                            sensed: sensed.clone(),
+                        },
+                    );
+                }
                 self.meter.steady_eval_ops += 3;
                 Ok(sensed)
             }
@@ -1256,8 +1392,8 @@ impl Space {
                 positive_echoes,
                 allocated_sense_cell,
             } => {
-                // Re-triggers the already-verified safe upstream active probe organ, then classifies
-                // the finer distinction directly from its intermediate `raw_echo_tap_cell`!
+                // Re-triggers (or coalesces onto!) the already-verified safe upstream active probe organ,
+                // then classifies the finer distinction directly from its intermediate `raw_echo_tap_cell`!
                 let _ = self.eval_observe_port(caller, fiber, *upstream_obs)?;
                 let tap_val = self.read_cell_raw(fiber, *raw_echo_tap_cell);
                 let is_pos = positive_echoes
@@ -1269,7 +1405,12 @@ impl Space {
                     Value::ExactInt(0)
                 };
                 let now = self.fibers[&fiber].clock_ms;
-                self.write_cell_internal(fiber, *allocated_sense_cell, sensed.clone(), now)?;
+                self.write_observer_sense_cell_internal(
+                    fiber,
+                    *allocated_sense_cell,
+                    sensed.clone(),
+                    now,
+                )?;
                 self.meter.steady_eval_ops += 2;
                 Ok(sensed)
             }
@@ -1297,15 +1438,30 @@ impl Space {
                     tog = 1 - tog;
                 }
                 let now = self.fibers[&fiber].clock_ms;
-                self.write_cell_internal(fiber, *allocated_prev_cell, cur_up.clone(), now)?;
-                self.write_cell_internal(fiber, *allocated_toggle_cell, Value::ExactInt(tog), now)?;
+                self.write_observer_sense_cell_internal(
+                    fiber,
+                    *allocated_prev_cell,
+                    cur_up.clone(),
+                    now,
+                )?;
+                self.write_observer_sense_cell_internal(
+                    fiber,
+                    *allocated_toggle_cell,
+                    Value::ExactInt(tog),
+                    now,
+                )?;
                 let sensed =
                     if values_agree(&cur_up, pass_upstream, 1e-9) && tog == (*active_phase & 1) {
                         Value::ExactInt(1)
                     } else {
                         Value::ExactInt(0)
                     };
-                self.write_cell_internal(fiber, *allocated_sense_cell, sensed.clone(), now)?;
+                self.write_observer_sense_cell_internal(
+                    fiber,
+                    *allocated_sense_cell,
+                    sensed.clone(),
+                    now,
+                )?;
                 self.meter.steady_eval_ops += 4;
                 Ok(sensed)
             }
@@ -2732,6 +2888,23 @@ impl Space {
                         }
                     }
                 }
+                ClosedLoopActionIr::RuleProgram { stmts } => {
+                    let allowed_cells: BTreeSet<CellId> = j
+                        .visible_cells
+                        .iter()
+                        .chain(j.allocated_state_cells.iter())
+                        .chain(j.intermediate_tap_cells.iter())
+                        .copied()
+                        .collect();
+                    let privates = self.all_private_cells();
+                    self.verify_junction_rule_locality(
+                        caller,
+                        j,
+                        &allowed_cells,
+                        &privates,
+                        stmts,
+                    )?;
+                }
                 _ => {}
             }
             if let Some(ec) = &effect_contract {
@@ -2798,5 +2971,105 @@ impl Space {
             public_intent,
         });
         Ok(act_id)
+    }
+
+    fn verify_junction_rule_locality(
+        &self,
+        caller: CallerId,
+        j: &Junction,
+        allowed_cells: &BTreeSet<CellId>,
+        privates: &BTreeSet<CellId>,
+        stmts: &[RuleStmt],
+    ) -> Result<(), LoError> {
+        let check_cell = |cid: CellId| -> Result<(), LoError> {
+            if privates.contains(&cid) || !allowed_cells.contains(&cid) {
+                return Err(LoError::SealedCellAccess { caller, cell: cid });
+            }
+            Ok(())
+        };
+        let check_graph = |g: &OpGraph| -> Result<(), LoError> {
+            for c in g.referenced_coords() {
+                check_cell(c.cell)?;
+            }
+            Ok(())
+        };
+
+        for st in stmts {
+            match st {
+                RuleStmt::SetCell { target, expr } => {
+                    check_cell(*target)?;
+                    check_graph(expr)?;
+                }
+                RuleStmt::EmitDelayed { target, expr, .. } => {
+                    check_cell(*target)?;
+                    check_graph(expr)?;
+                }
+                RuleStmt::If {
+                    cond,
+                    then_branch,
+                    else_branch,
+                } => {
+                    check_graph(cond)?;
+                    self.verify_junction_rule_locality(
+                        caller,
+                        j,
+                        allowed_cells,
+                        privates,
+                        then_branch,
+                    )?;
+                    self.verify_junction_rule_locality(
+                        caller,
+                        j,
+                        allowed_cells,
+                        privates,
+                        else_branch,
+                    )?;
+                }
+                RuleStmt::HesitateIf { cond, .. } => {
+                    check_graph(cond)?;
+                }
+                RuleStmt::InvokeBound { binding, arg_expr } => {
+                    check_graph(arg_expr)?;
+                    match binding {
+                        BindingPolicy::Pin { target_port, .. } => {
+                            let own_grown = self
+                                .act_ports
+                                .get(target_port)
+                                .map(|ap| Some(ap.unit_id) == j.grown_unit)
+                                .unwrap_or(false);
+                            if !j.callable_acts.contains(target_port) && !own_grown {
+                                return Err(LoError::PermissionDenied {
+                                    caller,
+                                    required: Rights::CONSTRUCT,
+                                    held: Rights::OBSERVE,
+                                });
+                            }
+                        }
+                        BindingPolicy::Follow { required_intent } => {
+                            let allowed_intent = self.act_ports.values().any(|ap| {
+                                (j.callable_acts.contains(&ap.id)
+                                    || Some(ap.unit_id) == j.grown_unit)
+                                    && ap
+                                        .effect_contract
+                                        .as_ref()
+                                        .map(|e| &e.public_intent == required_intent)
+                                        .unwrap_or(false)
+                            });
+                            if !allowed_intent {
+                                return Err(LoError::PermissionDenied {
+                                    caller,
+                                    required: Rights::CONSTRUCT,
+                                    held: Rights::OBSERVE,
+                                });
+                            }
+                        }
+                    }
+                }
+                RuleStmt::Repeat { body, .. } => {
+                    self.verify_junction_rule_locality(caller, j, allowed_cells, privates, body)?;
+                }
+            }
+        }
+        Ok(())
     }
 }

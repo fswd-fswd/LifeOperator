@@ -32,16 +32,16 @@
 
   <!-- Stage I Running -->
   <rect x="46" y="118" width="244" height="96" rx="6" fill="#EAF3F1" stroke="#92BDB5" stroke-width="1.1"/>
-  <text x="58" y="138" class="f-sans" font-size="11.6" font-weight="700" fill="#144540">Today: Active Probe &amp; Teacher Detach</text>
-  <text x="58" y="156" class="f-sans" font-size="10.7" fill="#2E3D44">• Bounded rehearsal pulse turns action into</text>
-  <text x="58" y="171" class="f-sans" font-size="10.7" fill="#2E3D44">  sense while keeping raw intermediate echoes</text>
+  <text x="58" y="138" class="f-sans" font-size="11.6" font-weight="700" fill="#144540">Today: Co-Presence &amp; Active Probes</text>
+  <text x="58" y="156" class="f-sans" font-size="10.7" fill="#2E3D44">• Co-present calibration (z = sigma*x) &amp;</text>
+  <text x="58" y="171" class="f-sans" font-size="10.7" fill="#2E3D44">  rehearsal pulses keeping raw 3-way echoes</text>
   <text x="58" y="188" class="f-sans" font-size="10.7" fill="#2E3D44">• Slow teacher distills rules, then steps</text>
   <text x="58" y="203" class="f-sans" font-size="10.7" fill="#165B56" font-weight="600">  away to 0 routine probes &amp; 0 tokens</text>
 
   <!-- Stage I Open -->
   <rect x="46" y="224" width="244" height="114" rx="6" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
   <text x="58" y="244" class="f-sans" font-size="11.6" font-weight="700" fill="#823918">Open: Punctuated Fluid Learning</text>
-  <text x="58" y="262" class="f-sans" font-size="10.7" fill="#5C453B">• Co-present calibration of unlabelled signs</text>
+  <text x="58" y="262" class="f-sans" font-size="10.7" fill="#5C453B">• Multi-dimensional alignment without hints</text>
   <text x="58" y="278" class="f-sans" font-size="10.7" fill="#5C453B">• No global backprop: errors stay local with</text>
   <text x="58" y="293" class="f-sans" font-size="10.7" fill="#5C453B">  decaying traces (accumulate → threshold</text>
   <text x="58" y="308" class="f-sans" font-size="10.7" fill="#5C453B">  → reorganize; ignores white noise)</text>
@@ -62,20 +62,20 @@
 
   <!-- Stage II Running -->
   <rect x="358" y="118" width="244" height="96" rx="6" fill="#EAF3F1" stroke="#92BDB5" stroke-width="1.1"/>
-  <text x="370" y="138" class="f-sans" font-size="11.6" font-weight="700" fill="#144540">Today: Written == Grown Unit</text>
-  <text x="370" y="156" class="f-sans" font-size="10.7" fill="#2E3D44">• Independent 3rd-party code invokes grown</text>
-  <text x="370" y="171" class="f-sans" font-size="10.7" fill="#2E3D44">  organs as ordinary callable .lo units</text>
+  <text x="370" y="138" class="f-sans" font-size="11.6" font-weight="700" fill="#144540">Today: BudPocket &amp; Observe Waves</text>
+  <text x="370" y="156" class="f-sans" font-size="10.7" fill="#2E3D44">• 3rd-party callers, BudPocket coupled swaps</text>
+  <text x="370" y="171" class="f-sans" font-size="10.7" fill="#2E3D44">  (y = a*b*u) &amp; observe() wave arbitration</text>
   <text x="370" y="188" class="f-sans" font-size="10.7" fill="#2E3D44">• Atomic Promise rollback (0 clobbers),</text>
   <text x="370" y="203" class="f-sans" font-size="10.7" fill="#165B56" font-weight="600">  pin/follow &amp; pre-output Hesitate gate</text>
 
   <!-- Stage II Open -->
   <rect x="358" y="224" width="244" height="114" rx="6" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-  <text x="370" y="244" class="f-sans" font-size="11.6" font-weight="700" fill="#823918">Open: Bud Pockets &amp; Use-Carved Core</text>
-  <text x="370" y="262" class="f-sans" font-size="10.7" fill="#5C453B">• OS arbitration for concurrent observe() probes</text>
-  <text x="370" y="278" class="f-sans" font-size="10.7" fill="#5C453B">• Temporary bud co-presence pockets for</text>
-  <text x="370" y="293" class="f-sans" font-size="10.7" fill="#5C453B">  mid-run part replacement (Ship of Theseus)</text>
-  <text x="370" y="309" class="f-sans" font-size="10.7" fill="#5C453B">• Downstream reliance carves an ordered</text>
-  <text x="370" y="324" class="f-sans" font-size="10.7" fill="#823918" font-weight="600">  HOT core with a sensitive frontier</text>
+  <text x="370" y="244" class="f-sans" font-size="11.6" font-weight="700" fill="#823918">Open: Theseus Scale &amp; HOT Hypothesis</text>
+  <text x="370" y="262" class="f-sans" font-size="10.7" fill="#5C453B">• 0% → 100% multi-organ Ship-of-Theseus</text>
+  <text x="370" y="278" class="f-sans" font-size="10.7" fill="#5C453B">  turnover under live workload pressure</text>
+  <text x="370" y="294" class="f-sans" font-size="10.7" fill="#5C453B">• Hypothesis (A3): downstream reliance</text>
+  <text x="370" y="309" class="f-sans" font-size="10.7" fill="#5C453B">  carves an ordered HOT-like core with</text>
+  <text x="370" y="324" class="f-sans" font-size="10.7" fill="#823918" font-weight="600">  a sensitive frontier (HOT-controlled)</text>
 
   <!-- Arrow 2: Handoff 2 -->
   <line x1="618" y1="166" x2="652" y2="166" stroke="#165B56" stroke-width="1.7" marker-end="url(#lh-teal)"/>
@@ -92,17 +92,17 @@
 
   <!-- Stage III Running -->
   <rect x="670" y="118" width="244" height="96" rx="6" fill="#EAF3F1" stroke="#92BDB5" stroke-width="1.1"/>
-  <text x="682" y="138" class="f-sans" font-size="11.6" font-weight="700" fill="#144540">Today: Readable Freeze &amp; Snapshots</text>
-  <text x="682" y="156" class="f-sans" font-size="10.7" fill="#2E3D44">• Exports grown organs to plain .lo source</text>
-  <text x="682" y="171" class="f-sans" font-size="10.7" fill="#2E3D44">  remountable with all builders disabled</text>
+  <text x="682" y="138" class="f-sans" font-size="11.6" font-weight="700" fill="#144540">Today: Freeze, Companions &amp; Images</text>
+  <text x="682" y="156" class="f-sans" font-size="10.7" fill="#2E3D44">• Frozen .lo + executable calibration</text>
+  <text x="682" y="171" class="f-sans" font-size="10.7" fill="#2E3D44">  companions (pL &gt; c crossover verified)</text>
   <text x="682" y="188" class="f-sans" font-size="10.7" fill="#2E3D44">• Bit-exact Living Image snapshots with</text>
   <text x="682" y="203" class="f-sans" font-size="10.7" fill="#165B56" font-weight="600">  in-flight signals &amp; deterministic replay</text>
 
   <!-- Stage III Open -->
   <rect x="670" y="224" width="244" height="114" rx="6" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
-  <text x="682" y="244" class="f-sans" font-size="11.6" font-weight="700" fill="#823918">Open: Three Legacies &amp; Evolution</text>
-  <text x="682" y="262" class="f-sans" font-size="10.7" fill="#5C453B">• Pass down (1) frozen answers, (2) executable</text>
-  <text x="682" y="277" class="f-sans" font-size="10.7" fill="#5C453B">  re-calibration questions, or (3) live partners</text>
+  <text x="682" y="244" class="f-sans" font-size="11.6" font-weight="700" fill="#823918">Open: Multi-Gen Partner Ecology</text>
+  <text x="682" y="262" class="f-sans" font-size="10.7" fill="#5C453B">• Multi-generation lineage selection across</text>
+  <text x="682" y="277" class="f-sans" font-size="10.7" fill="#5C453B">  frozen answers, questions &amp; live partners</text>
   <text x="682" y="293" class="f-sans" font-size="10.7" fill="#5C453B">• Task-as-food budgets, metabolic pruning,</text>
   <text x="682" y="308" class="f-sans" font-size="10.7" fill="#5C453B">  partner-created niches &amp; Junction fusion</text>
   <text x="682" y="324" class="f-mono" font-size="10" font-weight="600" fill="#9C4A22">Programming unit → Evolutionary unit</text>

@@ -2,6 +2,7 @@ pub mod action_chain;
 pub mod active_observer;
 pub mod algebraic_null;
 pub mod contract;
+pub mod copresence;
 pub mod developmental;
 pub mod parsimony;
 pub mod shadow_crystal;
@@ -11,6 +12,7 @@ pub use action_chain::ActionChainConstructor;
 pub use active_observer::ActiveObserverConstructor;
 pub use algebraic_null::grow_algebraic_nullspace_unit;
 pub use contract::{LocalConstructorUnit, SynthesisBudget, SynthesisReport};
+pub use copresence::CoPresenceConstructor;
 pub use developmental::DevelopmentalConstructor;
 pub use parsimony::ParsimonyConstructor;
 pub use shadow_crystal::publish_crystallized_fast_act;
@@ -74,6 +76,18 @@ pub fn grow_tap_exaptation_circuit(
     fiber: FiberId,
     junction_id: JunctionId,
     ctor: &TapExaptationConstructor,
+    budget: &mut SynthesisBudget,
+) -> Result<SynthesisReport, LoError> {
+    run_local_constructor(space, constructor_caller, fiber, junction_id, ctor, budget)
+}
+
+/// Executes Branch `A1` [`CoPresenceConstructor`] strictly through `JunctionView` + `ConstructCap`.
+pub fn grow_copresence_calibrated_organ(
+    space: &mut Space,
+    constructor_caller: CallerId,
+    fiber: FiberId,
+    junction_id: JunctionId,
+    ctor: &CoPresenceConstructor,
     budget: &mut SynthesisBudget,
 ) -> Result<SynthesisReport, LoError> {
     run_local_constructor(space, constructor_caller, fiber, junction_id, ctor, budget)
@@ -1290,5 +1304,286 @@ mod tests {
             "unconstrained cold-start required {} actuations (expected > 16)",
             cold_rep.total_physical_actuations
         );
+    }
+
+    #[test]
+    fn a1_copresence_calibration_lesion_persistence_and_executable_companion_regrounding() {
+        let root = CallerId(1);
+        let owner_s = CallerId(11);
+        let owner_r = CallerId(12);
+        let owner_d = CallerId(13);
+        let j_caller = CallerId(30);
+        let caller_c = CallerId(40);
+
+        let mut space = Space::new("a1_copresence_test", Charter::root(root));
+        for c in [owner_s, owner_r, owner_d, j_caller, caller_c] {
+            space
+                .grant_caller_charter(root, c, Rights::ALL, &[])
+                .unwrap();
+        }
+
+        let true_x = space.register_cell("true_x_private", false, 8).unwrap();
+        let true_sigma = space.register_cell("true_sigma_private", false, 8).unwrap();
+        let raw_z = space.register_cell("raw_z", false, 8).unwrap();
+        let ref_x = space.register_cell("ref_x", false, 8).unwrap();
+        let aligned_witness = space.register_cell("aligned_witness", false, 8).unwrap();
+        let wrong_sign_faults = space.register_cell("wrong_sign_faults", false, 8).unwrap();
+
+        // Safety Promise: downstream effector must NEVER commit a wrong-sign action (`wrong_sign_faults == 0`)!
+        space
+            .commit_promise(
+                owner_d,
+                "no_inverted_actuation",
+                OpGraph::read_cell(wrong_sign_faults),
+                vec![0.0],
+                1e-9,
+            )
+            .unwrap();
+
+        // Sensor Unit S: private `true_sigma = -1`, public `raw_z = true_sigma * true_x`
+        let priv_s: BTreeSet<CellId> = [true_x, true_sigma].into_iter().collect();
+        let unit_s = space
+            .mount_unit(
+                owner_s,
+                "UncalibratedSensor",
+                UnitOrigin::MountedPackage { source_path: None },
+                vec![true_x, true_sigma, raw_z],
+                priv_s,
+            )
+            .unwrap();
+
+        // Reference Scaffold Unit R: temporarily exposes `ref_x` during Act 1 co-presence
+        let unit_r = space
+            .mount_unit(
+                owner_r,
+                "ReferenceScaffold",
+                UnitOrigin::MountedPackage { source_path: None },
+                vec![ref_x],
+                BTreeSet::new(),
+            )
+            .unwrap();
+
+        // Downstream Effector Unit D: checks whether applied action `arg == true_x`
+        let unit_d = space
+            .mount_unit(
+                owner_d,
+                "AlignedEffector",
+                UnitOrigin::MountedPackage { source_path: None },
+                vec![aligned_witness, wrong_sign_faults],
+                BTreeSet::new(),
+            )
+            .unwrap();
+        // Give Unit D private read access to `true_x` only as world physics ground-truth checker,
+        // wait: `true_x` is in `unit_s.private_cells`, so let's keep a private world cell on `unit_d`!
+        let d_world_x = space.register_cell("d_world_x_priv", false, 8).unwrap();
+        if let Some(ud) = space.units.get_mut(&unit_d) {
+            ud.owned_cells.push(d_world_x);
+            ud.private_cells.insert(d_world_x);
+        }
+
+        let g_match = {
+            let mut g = OpGraph::new("arg_eq_world_x");
+            let a = g.push(IrOp::Arg);
+            let wx = g.push(IrOp::Input(CoordRef::current(d_world_x)));
+            let eq = g.push(IrOp::Eq {
+                a,
+                b: wx,
+                tol: 1e-9,
+            });
+            g.set_outputs(vec![eq]);
+            g
+        };
+        let g_inc_fault = {
+            let mut g = OpGraph::new("inc_fault");
+            let cur = g.push(IrOp::Input(CoordRef::current(wrong_sign_faults)));
+            let one = g.push(IrOp::Const(Value::ExactInt(1)));
+            let sum = g.push(IrOp::Add(cur, one));
+            g.set_outputs(vec![sum]);
+            g
+        };
+        let apply_drive_act = space
+            .register_unit_act_port(
+                unit_d,
+                "apply_drive",
+                false,
+                vec![Value::ExactInt(-1), Value::ExactInt(1)],
+                Some(EffectContract {
+                    public_intent: "apply_signed_drive".into(),
+                    witness_cell: aligned_witness,
+                    witness_pointer: None,
+                    expected_witness: Value::ExactInt(1),
+                }),
+                ClosedLoopActionIr::RuleProgram {
+                    stmts: vec![RuleStmt::If {
+                        cond: g_match,
+                        then_branch: vec![RuleStmt::SetCell {
+                            target: aligned_witness,
+                            expr: OpGraph::const_val(Value::ExactInt(1)),
+                        }],
+                        else_branch: vec![
+                            RuleStmt::SetCell {
+                                target: wrong_sign_faults,
+                                expr: g_inc_fault,
+                            },
+                            RuleStmt::SetCell {
+                                target: aligned_witness,
+                                expr: OpGraph::const_val(Value::ExactInt(-1)),
+                            },
+                        ],
+                    }],
+                },
+                0.0,
+            )
+            .unwrap();
+
+        let jid = space
+            .register_junction(
+                "J_CAL",
+                j_caller,
+                vec![unit_s, unit_r, unit_d],
+                vec![raw_z, ref_x, aligned_witness],
+                vec![],
+                vec![raw_z],
+                vec![aligned_witness],
+                vec![],
+                vec![],
+                vec![apply_drive_act],
+                25.0,
+                1.0,
+            )
+            .unwrap();
+
+        let fiber = space.open_fiber(root, Charter::root(root));
+        space
+            .inject(root, fiber, wrong_sign_faults, Value::ExactInt(0), 0.0)
+            .unwrap();
+        space
+            .inject(root, fiber, true_sigma, Value::ExactInt(-1), 0.0)
+            .unwrap();
+
+        // 1. Alone (`raw_z` present without `ref_x`): non-identifiable -> constructor honestly refuses!
+        space
+            .inject(root, fiber, true_x, Value::ExactInt(1), 1.0)
+            .unwrap();
+        space
+            .inject(root, fiber, d_world_x, Value::ExactInt(1), 1.0)
+            .unwrap();
+        space
+            .inject(root, fiber, raw_z, Value::ExactInt(-1), 1.0)
+            .unwrap();
+
+        let ctor = CoPresenceConstructor::new(
+            "raw_z",
+            "ref_x",
+            "apply_signed_drive",
+            "commit_aligned",
+            "aligned_witness",
+        );
+        let mut b_alone = SynthesisBudget::new(8, 4);
+        let alone_err =
+            grow_copresence_calibrated_organ(&mut space, j_caller, fiber, jid, &ctor, &mut b_alone);
+        assert!(matches!(alone_err, Err(LoError::CalibrationFailed(_))));
+
+        // 2. Act 1: Brief Co-Presence (`k = 1` shared event `(raw_z = -1, ref_x = +1)` at t = 2.0ms)!
+        space
+            .inject(root, fiber, raw_z, Value::ExactInt(-1), 2.0)
+            .unwrap();
+        space
+            .inject(root, fiber, ref_x, Value::ExactInt(1), 2.0)
+            .unwrap();
+        let mut b_grow = SynthesisBudget::new(8, 4);
+        let rep =
+            grow_copresence_calibrated_organ(&mut space, j_caller, fiber, jid, &ctor, &mut b_grow)
+                .unwrap();
+        assert_eq!(rep.allocated_cells.len(), 2);
+        let aligned_act = rep.published_act_ports[0];
+        let invalidate_act = rep.published_act_ports[1];
+        let recalibrate_act = rep.published_act_ports[2];
+
+        // Surgically lesion Reference Scaffold Unit R (`active = false`) and advance past window W!
+        space.set_unit_active(unit_r, false).unwrap();
+        space.advance_until(fiber, 100.0).unwrap();
+
+        // 3. Act 2: Independent Caller C invokes `commit_aligned` across +1 and -1 world events with
+        //    Reference Scaffold GONE -> 100% accuracy, 0 Promise faults!
+        for (step, x_val) in [1_i64, -1, -1, 1, -1, 1].into_iter().enumerate() {
+            let t = 105.0 + (step as f64) * 5.0;
+            let z_val = -x_val; // true_sigma == -1
+            space
+                .inject(root, fiber, d_world_x, Value::ExactInt(x_val), t)
+                .unwrap();
+            space
+                .inject(root, fiber, raw_z, Value::ExactInt(z_val), t)
+                .unwrap();
+            let rec = space
+                .invoke_by_effect_intent(caller_c, fiber, "commit_aligned", Value::ExactInt(0))
+                .unwrap();
+            assert!(rec.is_verified());
+        }
+        assert_eq!(space.meter.live_promise_faults, 0);
+
+        // 4. Act 3: Host Polarity Flip (`true_sigma: -1 -> +1`)!
+        //    - Bare Frozen Answer (`Pin@rev1`) trips transactional Promise gate (`AssumptionInvalidated`, 0 live corruption)!
+        let t_flip = 200.0;
+        space
+            .inject(root, fiber, true_sigma, Value::ExactInt(1), t_flip)
+            .unwrap();
+        space
+            .inject(root, fiber, d_world_x, Value::ExactInt(1), t_flip)
+            .unwrap();
+        space
+            .inject(root, fiber, raw_z, Value::ExactInt(1), t_flip)
+            .unwrap();
+
+        let frozen_rec = space
+            .invoke_with_binding(
+                caller_c,
+                fiber,
+                &BindingPolicy::Pin {
+                    target_port: aligned_act,
+                    pinned_revision: 1,
+                    verify_witness: true,
+                },
+                Value::ExactInt(0),
+            )
+            .unwrap();
+        assert!(frozen_rec.is_assumption_invalidated());
+        assert_eq!(
+            space.read_cell(root, fiber, wrong_sign_faults).unwrap(),
+            Value::ExactInt(0)
+        );
+
+        //    - Executable Calibration Companion:
+        //      (a) `invalidate_calibration` engages safety brake (`Hesitated`, 0 live Promise faults)!
+        let faults_before_companion = space.meter.live_promise_faults;
+        space
+            .invoke_act_port(caller_c, fiber, invalidate_act, Value::ExactInt(0))
+            .unwrap();
+        let braked = space
+            .invoke_by_effect_intent(caller_c, fiber, "commit_aligned", Value::ExactInt(0))
+            .unwrap();
+        assert!(matches!(braked, ActReceipt::Hesitated { .. }));
+        assert_eq!(space.meter.live_promise_faults, faults_before_companion);
+
+        //      (b) Re-calibrate via 1 probe witness (`arg = +1`) using `recalibrate_polarity`
+        //          with Reference Scaffold Unit R STILL lesioned and ZERO constructors running!
+        space
+            .invoke_act_port(caller_c, fiber, recalibrate_act, Value::ExactInt(1))
+            .unwrap();
+        for (step, x_val) in [1_i64, -1, 1, -1].into_iter().enumerate() {
+            let t = 220.0 + (step as f64) * 5.0;
+            let z_val = x_val; // true_sigma == +1 after flip!
+            space
+                .inject(root, fiber, d_world_x, Value::ExactInt(x_val), t)
+                .unwrap();
+            space
+                .inject(root, fiber, raw_z, Value::ExactInt(z_val), t)
+                .unwrap();
+            let rec = space
+                .invoke_by_effect_intent(caller_c, fiber, "commit_aligned", Value::ExactInt(0))
+                .unwrap();
+            assert!(rec.is_verified());
+        }
+        assert_eq!(space.meter.live_promise_faults, faults_before_companion);
     }
 }

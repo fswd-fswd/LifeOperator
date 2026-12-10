@@ -11,8 +11,8 @@ pub use charter::{Charter, Facet, Quota, Rights, SideEffectClass};
 pub use meter::MeterLedger;
 pub use provenance::{ProvenanceCone, TemporalTrace, TraceSample};
 pub use value::{
-    discrepancy_magnitude, values_agree, ActPortId, CallerId, CellId, ConflictClaim, FiberId,
-    JunctionId, ObservePortId, OpId, PortId, PromiseId, TutorId, UnitId, Value,
+    discrepancy_magnitude, values_agree, ActPortId, BudId, CallerId, CellId, ConflictClaim,
+    FiberId, JunctionId, ObservePortId, OpId, PortId, PromiseId, TutorId, UnitId, Value,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

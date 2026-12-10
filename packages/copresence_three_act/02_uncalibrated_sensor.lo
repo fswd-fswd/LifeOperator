@@ -1,0 +1,11 @@
+// Uncalibrated Local Channel (`z = sigma * x`):
+// `true_sigma in {-1, +1}` is private to `UncalibratedSensor` and never exposed to any `JunctionView`.
+// Observing `raw_z` alone carries 0 bits of information about `true_sigma` under symmetric Rademacher `x`.
+unit UncalibratedSensor (owner = sensor_host) {
+  private cell true_sigma : Int = -1
+  cell raw_z : Int = 0
+
+  act sense_world_event (probe_safe = true, args = [-1, 1]) {
+    set raw_z = true_sigma * arg
+  }
+}
