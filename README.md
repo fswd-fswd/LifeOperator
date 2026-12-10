@@ -5,7 +5,7 @@
 > **Turing machines answer how a known program is executed.**  
 > **LifeOperator asks how a running system that cannot shut down turns encounters with the unknown into readable, bounded `.lo` units — altering the programmable environment for whatever arrives next while preserving what already works.**
 
-**Author & Contact**: Gehua Weng (PhD Researcher, Center for Quantitative Biology, Westlake University) · **`wenggehua@westlake.edu.cn`**
+**Author & Contact**: Gehua Weng (PhD Researcher, Center for Interdisciplinary Studies (CIS), Westlake University) · **`wenggehua@westlake.edu.cn`**
 
 [Illustrated Project Page](https://fswd-fswd.github.io/LifeOperator/viz/index.html) · [Vision & Eight Exits](VISION.md) · [Roadmap & Branch Maturity](ROADMAP.md) · [Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md) · [15-Min Hands-On Guide](docs/quickstart_first_lo_program.md) · [Architecture](ARCHITECTURE.md) · [Explicit Non-Claims](docs/non_claims.md) · [Collaborate](CONTRIBUTING.md)
 
