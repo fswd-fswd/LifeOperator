@@ -1,85 +1,99 @@
 # LifeOperator
 
-**Exploring a Developmental Computing Substrate, Programming Model, and Operating System (`v0.3.2-alpha.1`)**
+**An Artificial Dissectible Model Organism and Userspace Overlay Operating System for Self-Constructing Computation (`v0.3.2-alpha.1`)**
 
-> Observations, memory, and guarded actions formed when two `.lo` programs interact at runtime become readable `.lo` units that can be audited, frozen into plain source code, or called by later independent programs.
+> **Turing machines answer how a known program is executed.**  
+> **LifeOperator asks how a running system that cannot shut down turns encounters with the unknown into readable, bounded `.lo` units — altering the programmable environment for whatever arrives next while preserving what already works.**
 
 **Author & Contact**: Gehua Weng (PhD Researcher, Prof. Chao Tang's Lab, Center for Quantitative Biology, Westlake University) · **`wenggehua@westlake.edu.cn`**
 
-[Illustrated Project Page](https://fswd-fswd.github.io/LifeOperator/viz/index.html) · [15-Min Hands-On Guide](docs/quickstart_first_lo_program.md) · [Vision](VISION.md) · [Roadmap & Open Problems](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Explicit Non-Claims](docs/non_claims.md) · [Collaborate](CONTRIBUTING.md) · [Governance](GOVERNANCE.md)
+[Illustrated Project Page](https://fswd-fswd.github.io/LifeOperator/viz/index.html) · [Vision & Eight Exits](VISION.md) · [Roadmap & Branch Maturity](ROADMAP.md) · [Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md) · [15-Min Hands-On Guide](docs/quickstart_first_lo_program.md) · [Architecture](ARCHITECTURE.md) · [Explicit Non-Claims](docs/non_claims.md) · [Collaborate](CONTRIBUTING.md)
 
 ---
 
-## 1. Why We Are Building This: Nature's Substrate vs. Modern EECS
+## 1. Why We Are Building This: A City That Cannot Shut Down
 
-Nature did not build separate universes for reflexes, active sense organs, working memory, and tool use. Nematodes, fruit flies, mice, and humans grow atop one developmental medium. A genome does not execute on a blank chip: existing cellular machinery acts as the decoder, reading DNA alongside local physical interactions and feedback to construct the next layer of tissue while keeping core vital functions intact.
+Imagine a city whose subways, water mains, and hospitals cannot stop for a minute, yet must continually rewire intersections, replace aging parts, and learn new routes. Living matter works this way every day: an embryo builds organs through local cell contact while staying alive; a developing larva replaces motor circuits mid-swim without losing learned behavior; a brain forms new memories while relying on old ones. Neither DNA nor any single cell executes on a blank chip — **existing cellular machinery acts as the decoder**, reading blueprints alongside local interactions to build the next layer while protecting vital functions.
 
-Conventional systems software (C++, Linux) and deep learning (PyTorch, foundation models) start from a different premise: design or training happens from the outside, and deployment ships a finished artifact. Each substrate grants very different capabilities:
+Modern computing splits **building** from **running**:
 
-| Underlying Dimension | Modern EECS Substrate (Software & Deep Learning) | Nature's Developmental Substrate | What LifeOperator Aims to Synthesize |
+| Dimension | Modern EECS (Software & Deep Learning) | Nature's Developmental Medium | What LifeOperator Explores |
 | :--- | :--- | :--- | :--- |
-| **1. Building vs. Running** | Compilation or `backward()` training sits outside deployed execution (`eval()`), even with JIT optimization.<br>*Grants: speed, repeatability, exact specs.* | Action, local feedback, homeostatic protection, and structural growth run concurrently inside one lifetime.<br>*Grants: lifelong adaptation in unforeseen worlds.* | Deterministic execution when nothing fails (`0` background probes), paired with isolated rehearsal when real friction occurs. |
-| **2. How Parts Connect** | Modules rely on pre-agreed signatures, addresses, or tensor shapes; unanticipated mismatches stall until a programmer updates glue code.<br>*Grants: strict boundaries.* | Coarse developmental rules set coarse regions; when unfamiliar tissues meet, local probing and feedback organize a working interface on contact.<br>*Grants: compact blueprints & self-wiring.* | Sealed private module state combined with boundary probing, so modules form working interfaces without peeking into neighbor internals. |
-| **3. How Experience Accumulates** | Narrow `yes / no` software interfaces discard intermediate signals; updating shared dense weights risks breaking older tasks, and LLM loops re-reason from zero on routine calls. | Intermediate tissue remains usable so later adaptations cost far less (*facilitated variation*), while slow cortical learning distills fast subcortical habits and steps aside. | Intermediate signals stay accessible for later programs, grown units export to plain `.lo` code, and external teachers detach to `0` token cost. |
+| **1. Building vs. Running** | Compilation or offline `backward()` training sits outside deployed execution (`eval()`).<br>*Grants: speed & exact specs, at the cost of halting to change.* | Action, local feedback, protection, and structural growth run concurrently inside one lifetime (*the living Ship of Theseus*). | Deterministic execution when contracts hold (`0` probes, `0` mutations), paired with isolated rehearsal when friction occurs. |
+| **2. Learning & Cost** | Foundation models ship as **crystallized intelligence** (uniform token cost on routine calls); continuous dense-weight updates risk washing out older tasks. | **Fluid, punctuated learning**: familiar routines cost almost nothing; local mismatches accumulate until crossing a threshold to trigger targeted restructuring, then slow teachers step aside. | Local mismatches stay local alongside decaying traces; slow planners/LLMs wake only on novel `Hesitate` boundaries and detach to `0` token cost. |
+| **3. Interfaces, Heredity & Ecology** | Modules require pre-agreed signatures; narrow `yes / no` returns discard intermediate signals; software slowly rots under glue code and upstream drift. | Tissues form interfaces on contact, retain intermediate pathways (*facilitated variation*), and pass down blueprints, calibrated structures, and living partners across generations. | Unfamiliar units grow readable `.lo` organs on contact, leaving frozen answers, executable re-calibration companions, or living partners for newcomers. |
 
-Our long-term goal is a general-purpose programmable computer and native operating environment built on that synthesis. Today (`v0.3.2-alpha.1`), the core machine rules remain open research. This repository holds our first 9-crate Rust virtual machine and `.lo` testbed for testing and falsifying these ideas in runnable code.
-
----
-
-## 2. The Core Idea: A Dual-Core Developmental Architecture
-
-LifeOperator connects two mechanisms (**Dual Construction**):
-
-### Core I — Co-Generation of *Sensing* and *Acting* (`Sensing ↔ Acting`)
-Many interfaces expose only a flat status label, so passive observation cannot separate different underlying states. LifeOperator pairs sensing and acting inside a closed developmental loop:
-1. **Action becomes a sense organ**: Emitting a small, bounded test action in a rehearsal sandbox and reading its returning echo within a finite time window creates a new observable distinction that passive reading missed (much like weakly electric fish probing murky water).
-2. **Sensing unlocks action (and the open conjecture beyond)**: Once states become distinguishable, the boundary wires a guarded multi-step action. Today's prototype demonstrates that observation reuse and exported action invocation; whether a newly grown action can itself serve as tomorrow's exploratory probe to uncover distinctions even earlier raw echoes could not see remains our central open conjecture.
-
-### Core II — Shared Unit Representation: *Written Code* and *Grown Organs* (`Written Unit == Grown Unit`)
-A human author can write a deterministic `.lo` unit (a clock, a safety rule, a device wrapper) and load it. Two running `.lo` units can also meet at a boundary and construct a new sensory, memory, or coordination circuit online. Both paths produce the same first-class runtime object (`Unit`):
-- Runtime growth is never locked inside an opaque weight matrix. Each grown `Unit` carries sealed local cells and decompiles back into readable `.lo` source code.
-- An independently written Program C arriving later can invoke what A and B constructed today, build another circuit on top of it (`A + B → Organ₁ → C → Organ₂`), `follow` ongoing adaptation, or `freeze` a verified version into Git.
+LifeOperator therefore serves **two complementary roles**:
+1. **For biology, physics, and learning science — an artificial, fully dissectible model organism** (like sandpiles for non-equilibrium physics or lattice models for protein designability), where every trajectory can be replayed bit-for-bit, forked, or surgically lesioned to test *why* self-reconstructing systems require specific design rules.
+2. **For computer science — a userspace Overlay Operating System and Living Image** (in the lineage of Erlang/BEAM and Smalltalk images, paired with Git), running atop existing OSes today while targeting zero-install WASM browser playgrounds and future asynchronous neuromorphic hardware.
 
 ---
 
-## 3. Whole-System Map: Five Modules (Running Foothold vs. Open Horizon)
+## 2. How One Capability Lives Across Learning, Programming & Evolution
 
-![LifeOperator Five-Module Architecture and Open Research Map](docs/assets/architecture_and_modules.svg)
+Learning, development, OS governance, heredity, and open-ended evolution are not separate projects here — they are **three consecutive stages in the life history of one capability across two handoffs**:
 
-Every module in the workspace separates what already runs in `v0.3.2` today from the large open scientific territory ahead:
+![How One Capability Lives Across Learning, Programming, and Evolution](docs/assets/capability_life_history.svg)
 
-| Module | Role in the Whole Machine | Running in `v0.3.2` Today | Open Core Territory Ahead |
-| :--- | :--- | :--- | :--- |
-| **1. Living Medium & Local Time**<br>([`lo-core`](crates/lo-core), [`lo-ir`](crates/lo-ir)) | Holds isolated module state, decaying short-term signal traces, finite propagation delays, and transparent `.lo` code graphs. | In-memory VM, finite trace windows (expired signals truly vanish), delayed signal bus, `.lo` decompiler, exact integer math. | Direct bare-metal execution and spatial cellular hardware / FPGA substrates. |
-| **2. Dual-Core Boundary Growth**<br>([`lo-constructors`](crates/lo-constructors)) | Grows sensors, memory, and actions where modules meet and fail, reusing preserved intermediate tissue. | Trouble-triggered active probing, intermediate echo reuse (`~50%` trial reduction), and 1-bit sensor-transition memory under hard trial caps. | **Open Challenge #1** (multi-wire rhythm/clock discovery), multi-bit predictive state models, multi-hop relays, and open-ended circuit morphogenesis. |
-| **3. Slow Teachers → Fast Habits**<br>([`lo-evolve`](crates/lo-evolve), [`python/`](python)) | Lets slow reasoners (planners or foundation models) design circuits in rehearsal space, distill fast `.lo` rules, and step away. | Counterfactual guard distillation in rehearsal copies and teacher detachment (`0` calls after detachment). | Live foundation models sleeping at `0` cost during routine life, waking *only* on novel `Hesitate` boundaries, and detaching again. |
-| **4. Homeostasis & Operating Safety**<br>([`lo-kernel`](crates/lo-kernel)) | Shields existing functions from damage while governing shared changing organs via `follow`, `pin`, `freeze`, and snapshots. | Zero-damage transactional rollback (`0` owner corruptions), sealed private state, consistent snapshots, deterministic replay. | Lineage splitting (*speciation*) when shared callers pull an organ in incompatible directions, plus long-term pruning of obsolete tissue. |
-| **5. Blueprints, Populations & Worlds**<br>([`lo-lang`](crates/lo-lang), [`lo-cuda`](crates/lo-cuda), [`lo-cli`](crates/lo-cli)) | Compiles `.lo` blueprints, runs parallel populations on GPUs, and connects external instruments and peer networks. | `.lo` language & CLI, zero-dependency Python/C bridge, optional NVIDIA CUDA batch evaluator. | Continuous noisy sensorimotor streams, physical instruments with irreversible actions, and cross-network symbiosis between machines. |
+### Stage I · Encounter, Co-Presence & Backprop-Free Fluid Learning
+- **Co-presence and active sensing (`Core I: Sensing ↔ Acting`)**: When passive labels are blind or a new unit's local signal $z = \sigma x$ has unknown polarity $\sigma \in \{+1, -1\}$, running alone forever cannot recover $\sigma$. Brief co-presence with an established partner on the same event — or firing a bounded rehearsal pulse and reading its echo within a finite window — turns action into a new observation (like barn-owl vision calibrating auditory maps, *Knudsen & Brainard 1991*, or weakly electric fish probing murky water). *Today's prototype verifies observation reuse and exported action calls; whether a newly grown action can itself become tomorrow's exploratory probe remains our central open conjecture.*
+- **Accumulate → Threshold → Reorganize**: Instead of global backpropagation, routine life runs silently. Local mismatches (`frustration`) stay local with decaying signal traces (matching three-factor eligibility traces and event-driven continuous-time / liquid units), ignore unlearnable white noise, absorb small shifts inside existing commitment nullspaces, and trigger structural growth or detachable slow teachers only when unresolved surprise crosses a threshold.
+
+### Stage II · Third-Party Programming, Use-Driven Core & Why This Forces an OS (*Handoff 1*)
+- **Shared representation (`Core II: Written Unit == Grown Unit`)**: Hand-written `.lo` modules and runtime-grown boundary circuits produce the exact same first-class runtime object (`Unit`), decompilable back into readable `.lo` source. A third programmer arriving tomorrow can call what A and B grew today without re-running their learning history.
+- **Ecology begins at first third-party dependence**: Once downstream programs bind `Promise` contracts to an organ, their reliance gradually locks it into a **conserved, HOT-like ordered core** while uncommitted boundary directions stay sensitive to novelty (*ordered core, plastic/critical frontier*).
+- **Why an OS kernel is required**: Calling `observe()` on an active organ can emit physical probe pulses into shared matter (requiring kernel arbitration so concurrent callers do not pollute one another's echoes), and replacing coupled asynchronous parts mid-run (like serial multipliers under $y = a b u = u$) often cannot step one unit at a time in place without a **temporary `bud` co-presence pocket** (mirroring transient barrier pockets in renewing *Drosophila* gut epithelia, *Galenza et al. 2023*).
+
+### Stage III · Three Forms of Legacy, Dual-Channel Heredity & Partner Ecology (*Handoff 2*)
+Across sessions and generations, an older program can alter the computational world for newcomers in **three distinct ways**:
+1. **Leave a frozen answer** (a fast static `.lo` circuit — optimal when partners stay stable);
+2. **Leave an inherited way of re-asking the question** (an active organ bundled with an **executable calibration companion** that re-probes when mounted into a drifted host — strictly favored when partner turnover loss exceeds re-probing cost, $pL > c$);
+3. **Stay alive as a co-present partner**, creating a richer starting niche where one unit's new distinction gives neighbors a reason to maintain signals that used to be worthless.
+
+Combined with **dual-channel heredity** (mutable `.lo` seed blueprints + inherited intermediate structures / Living Images where existing machinery decodes new growth), **task-as-food metabolic budgets** (curbing trivial replicators and pruning idle tissue), and **`Junction` symbiotic fusion** (upgrading `A + Organ + B` from a *programming unit* toward a reproducing *evolutionary unit*), this frames our long-horizon attack on open-ended evolution.
 
 ---
 
-## 4. See Today's Prototype in 60 Seconds (And Where It Hits the Open Wall)
+## 3. Four Machine Strata & Experimental Machine Verbs
 
-Before attaching billion-parameter models or robotics, we built [`packages/facilitated_two_day/`](packages/facilitated_two_day/) to test our elementary developmental law cleanly without hiding behind statistical noise:
+To ensure hardcoded Designer templates never cap what the machine can grow, LifeOperator separates **Machine Physics** from **Chemistry**, **Biology**, and **Optional Speed Jets** (governed by the **Enum Zero-Growth Target** in [`ARCHITECTURE.md`](ARCHITECTURE.md)):
+
+![Four Machine Strata and Multi-Host Overlay OS Carriers](docs/assets/architecture_and_modules.svg)
+
+| Machine Verb | What It Lets a Programmer or Experimenter Do | Status in `v0.3.2` |
+| :--- | :--- | :--- |
+| `mount` / `form_junction` | Load `.lo` units with sealed private state and bring them into bounded boundary contact | `🟢 Running` |
+| `promise` / `hesitate` | Enforce atomic pre-commit rollback on internal invariants (`0` clobbers) & pre-output brakes on hardware | `🟢 Running` |
+| `trial` / `develop` | Rehearse candidate probes and circuits inside an isolated copy under a hard actuation ceiling | `🟢 Running` (template ladder) |
+| `pin` / `follow` / `freeze` | Lock an audited revision, track ongoing intent updates, or decompile grown organs to plain `.lo` code | `🟢 Running` |
+| `lesion` / `snapshot` / `replay` | Surgically ablate organs, save consistent-cut **Living Images** (with in-flight delayed signals), and replay bit-for-bit | `🟢 Running` |
+| `bud` / `transplant` / `prune` | Co-present transitional pockets for live replacement/speciation, self-calibrating host transplants, and metabolic pruning | `🟡 Active` / `🌱 Seed` |
+
+---
+
+## 4. See Today's Foothold in 60 Seconds (And Attack Open Challenge #1)
+
+Today's `v0.3.2-alpha.1` workspace does **not** pretend the full evolutionary machine is finished; it tests the elementary handoff chain cleanly without hiding behind statistical noise:
 
 ```bash
-# 1. Run the multi-day developmental session (Day 1 growth -> Day 2 reuse -> Day 3 independent caller)
+# 1. Run the 3-day shared-resource developmental session (Day 1 growth -> Day 2 echo reuse -> Day 3 caller)
 cargo run --release -p lo-cli -- run packages/facilitated_two_day
 
-# 2. Export the runtime-grown organ back into plain, Git-reviewable .lo source code
+# 2. Decompile the runtime-grown organ back into plain, Git-reviewable .lo source code
 cargo run --release -p lo-cli -- freeze packages/facilitated_two_day J_SHARED --out target/frozen_j_shared.lo
+
+# 3. Run the three-author commitment-nullspace capability inheritance example
+cargo run -p lo-evolve --example three_author_inheritance
 ```
 
-![First experimental test in Module 2 and Module 4](docs/assets/prototype_and_open_questions.svg)
+![First experimental test and immediate unsolved rhythm puzzle](docs/assets/prototype_and_open_questions.svg)
 
-1. **Day 1 (1-bit safety check plus raw echo tap)**: A shared resource cycles through *Busy*, *Cold*, and *Ready*, while its passive status label always reads `"ONLINE"`. After Day 1 fails on a cold window, the runtime tests safe probes in isolation (`0` owner corruptions), returns a binary *"free or busy?"* answer, and keeps the three-way echo in `J_SHARED__raw_echo_tap`.
-2. **Day 2 (lower exploration cost, `12–16` vs. `22–30` tries)**: A new program needs *Ready* windows only, a distinction Day 1's binary output merged away. Branching off Day 1's kept echo finishes in `12–16` simulated tries across all 64 seeds (`0–63`), whereas running the same builder from scratch takes `22–30` tries.
-3. **Day 3 (independent caller and 1-line ablation, [`07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo))**: Mounted into a static session with constructors disabled alongside `target/frozen_j_shared.lo` ([15-Min Walkthrough](docs/quickstart_first_lo_program.md)), an independent 15-line caller invokes `"opportunistic_direct_commit"` by name:
-   - With `frozen_j_shared.lo` mounted, cold windows are intercepted before touching the device (`b_day2_witness == "NONE"`), and orders commit on *Ready*.
-   - Without `frozen_j_shared.lo`, the identical program strikes the unprimed device directly (`b_day2_witness == "COLD_MISS"`), failing `assert_cell_eq(b_day2_witness, "NONE")` immediately.
+1. **Day 1 (Active probe + preserved echo)**: A shared resource cycles through *Busy*, *Cold*, and *Ready* while its passive status label always reads `"ONLINE"`. After failing on a cold slot, isolated rehearsal discovers a 3-way echo (`0` owner corruptions), returns a 1-bit *"free?"* check to Day 1, and preserves the raw 3-way echo in `J_SHARED__raw_echo_tap`.
+2. **Day 2 (Echo reuse, `12–16` vs. `22–30` tries)**: A new task needs *Ready* slots only. Branching off Day 1's kept echo finishes in `12–16` simulated tries across all 64 seeds (`0–63`) versus `22–30` tries from scratch (*mechanism verified; learning which intermediates to retain across random worlds under memory limits is open in `Roadmap B2`*).
+3. **Day 3 (Third-party `.lo` caller & 1-line lesion, [`07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo))**: With all constructors disabled, an independent 15-line caller mounts `frozen_j_shared.lo` and calls `"opportunistic_direct_commit"` (`0` cold misses); removing that single `mount` line immediately strikes the cold resource (`"COLD_MISS"`). Likewise, [`three_author_inheritance.rs`](crates/lo-evolve/examples/three_author_inheritance.rs) shows Author C steering an emergent `ker(J_P)` handle born between Authors A and B at `0.0` invariant drift while blocking unauthorized callers.
 
 ```text
-// Plain .lo source exported by `lifeop freeze` (0 private neighbor cells read):
+// Plain .lo source exported by `lifeop freeze` (0 private neighbor cells accessed):
 unit J_SHARED_grown_unit {
   cell J_SHARED__raw_echo_tap           : Text = "ECHO_PRIMED"
   cell J_SHARED__safe_window_sense_cell : Int  = 1
@@ -92,59 +106,52 @@ unit J_SHARED_grown_unit {
 }
 ```
 
-In this prototype, humans pre-supplied the allowed actions, boundary wires, safety rule, construction trigger, and three small circuit templates. Inside [`02_shared_organ.lo`](packages/facilitated_two_day/02_shared_organ.lo), two tasks each require 1 bit of memory: one flips when Day 1's sensor changes (solved automatically), while the other flips on every public time-slot pulse while Day 1's sensor stays flat. Wiring 1 bit to the public slot pulse solves the second task completely, yet the current builder gives up, leaving **Open Challenge #1**: how an organism can discover from experience which temporal rhythm should clock its memory.
+**Where humans still helped — and [Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md)**: In this prototype, humans listed the candidate actions, boundary wires, safety promise, and three circuit templates. Inside [`02_shared_organ.lo`](packages/facilitated_two_day/02_shared_organ.lo), two tasks each require 1 bit of memory: flipping on a sensor edge is solved automatically, whereas flipping on every public time-slot pulse while Day 1's sensor stays flat is **honestly refused (`CalibrationFailed`)** even though the slot pulse wire is public. Solving multi-wire rhythm discovery (`0%` false shortcuts on noise) and second-order action-as-probe discovery — without reading all nine crates — is detailed in our standalone **[Open Challenge #1 Guide](docs/challenges/01_clock_and_probe_discovery.md)**.
 
 ---
 
-## 5. Open Problems & Entry Points by Discipline (Zero Rust Required)
+## 5. Research Tree, Eight Long-Horizon Exits & Entry Points by Discipline
 
-- **Quantitative, Developmental & Evolutionary Biology** (*Modules 2 & 4*): In real gene-regulatory, cellular, and embryonic networks, what structural properties of intermediate pathways maximize future adaptability (*facilitated variation*) without destabilizing core homeostasis? What rules govern tissue pruning (*apoptosis*) and lineage splitting when adaptations conflict? Thought experiments, critiques, and minimal biological benchmark designs require **zero Rust code**.
-- **Neuroscience & Cognitive Science** (*Modules 2 & 3*): How do nervous systems turn active probing into perception, select *which* neural or environmental rhythms clock working memory (our 1-bit time-slot puzzle), and transfer skills from cortical supervision to fast autonomous subcortical circuits (*Kawai & Ölveczky 2015*)?
-- **Physics, Dynamical Systems & Control** (*Modules 1 & 5*): Under finite signal speed, decaying trace windows, continuous noise, and thermodynamic actuation budgets, where are the observability bounds and energy break-even points of local boundary growth versus centralized control?
-- **Computer Architecture, Operating Systems & Languages** (*Modules 1, 4 & 5*): What machine semantics and kernel governance contracts replace static process binaries when untrusted programs share, version, branch, snapshot, and recover developing execution organs across restarts?
-- **Machine Learning & Foundation Models** (*Modules 2 & 3*): How can foundation models or RL planners connect via [`python/`](python/) solely during unfamiliar `Hesitate` encounters — synthesizing verifiable `.lo` circuits in rehearsal sandboxes and detaching back to zero token cost?
+[`VISION.md`](VISION.md) and [`ROADMAP.md`](ROADMAP.md) organize the long-term program into three parallel lines (**Line A**: Bounded Reconstruction, `bud` Handoffs & Punctuated/Critical Learning; **Line B**: Backprop-Free Fluid Intelligence; **Line C**: Dual-Channel Heredity & Open-Ended Task Ecology) leading toward **eight cross-disciplinary exits**:
 
----
+| # | Long-Horizon Exit ([`VISION.md §4`](VISION.md)) | Core Payoff & First Falsifiable Signal | Horizon Status |
+| :- | :--- | :--- | :--- |
+| **1** | **Quantitative & Developmental Biology Model System** | Replayable causal ablations on co-presence calibration, transient `bud` pockets & core/frontier split | `🟡 Active` (`A1–A3`) |
+| **2** | **Fluid Intelligence Without Backpropagation** | Local error-triggered growth + liquid eligibility traces + detachable LLM teachers (`0` routine tokens) | `🟡 / 🌱` (`B1–B3`) |
+| **3** | **Physics of Learning & Acquirability Complexity** | Probe/mismatch thermodynamic bounds & causal phase-clamping of *accumulate → threshold → reorganize* | `🌱 Seed` (`A3, B2`) |
+| **4** | **Intrinsically Bounded Adaptation & Physical/Lab Machines** | `0` promise violations across `0% → 100%` Theseus part replacement & drifted instrument twins | `🟢 / 🟡` (`A2`) |
+| **5** | **Open-Ended Evolution & Symbiotic Layering** | Task-as-food + partner niches + `Junction` encapsulation upgrading pairs into evolutionary units | `🌱 Seed` (`C1–C2`) |
+| **6** | **Mechanized Experimental Science** | Bounded probes as experiments; frozen `.lo` organs + calibration code as reviewable scientific theories | `🟡 Active` (`B1`) |
+| **7** | **Self-Maintaining, Non-Decaying Software** | Unfamiliar modules grow & recalibrate audited `.lo` adapters across upstream drift without glue-code rot | `🟢 / 🟡` (`A1`) |
+| **8** | **Locally Owned Intelligence & Living-Image Commons** | Capabilities grow locally as readable `.lo` units and forkable **Living Images** you own and exchange | `🟢 / 🟡` (`F2`) |
 
-## 6. Contemporary & Classical Lineage
-
-LifeOperator builds respectfully on both recent breakthroughs and classic systems/biological foundations (annotated further in [`docs/related_work.md`](docs/related_work.md)):
-
-### Recent & Contemporary Works (2019–2026)
-- **Multiscale Competency & Polycomputing** (Michael Levin, 2022–2024, [drmichaellevin.org](https://drmichaellevin.org/)): Demonstrated in living tissues, xenobots, and bioelectric networks how cells solve local morphological problems across scales without genome edits and support multiple computations over shared biological media.
-- **HVM2 & Bend** (HigherOrderCO, 2024, [GitHub: HigherOrderCO/HVM2](https://github.com/HigherOrderCO/HVM2)): Built a stackless interaction-combinator runtime that executes high-level functional programs via pure local graph-rewrite rules across CPUs and GPUs.
-- **Syndicate Dataspace OS** (Tony Garnock-Jones, 2020–2025, [syndicate-lang.org](https://syndicate-lang.org/)): Replaced brittle point-to-point RPC stacks with shared conversational dataspaces of assertions, capabilities, and facet lifecycles.
-- **Egglog** (Zhang et al., PLDI 2023, [GitHub: egraphs-good/egglog](https://github.com/egraphs-good/egglog)): Unified Datalog relational queries with equality-saturation e-graphs for transparent program synthesis and algebraic equivalence tracking.
-- **Theseus OS, ETH Coyote & Ouros** ([Theseus](https://www.usenix.org/conference/osdi20/presentation/boos), OSDI 2020; [Coyote](https://github.com/fpgasystems/Coyote), 2020–2025; [Ouros](https://bathtub-01.github.io/technical/ouros-demo/), 2026): Realized compiler-checked live evolution of OS cells in Rust (`Theseus`), virtualized partial reconfiguration shells on FPGAs (`Coyote`), and interactive combinator graph reduction directly on FPGA silicon (`Ouros`).
-- **Computational Life (`BFF`) & Lenia** (Agüera y Arcas et al., 2024, [arXiv:2406.19108](https://arxiv.org/abs/2406.19108); Bert Chan, 2019–2024): Showed spontaneous symbiogenesis of self-replicating programs in minimal instruction soups (`BFF`) and continuous lifelike solitons (`Lenia`).
-- **Continual `OaK` & Dendritic Credit Assignment** (Sutton, 2022–2025; Larkum, Senn, Richards & Bengio, 2018–2024): Formulated continual feature-and-option construction in reinforcement learning (`OaK`) and local two-compartment pyramidal burst learning without global backpropagation pauses.
-
-### Classical Systems & Biological Foundations
-- **Facilitated Variation, Structural Inheritance & Cortical Detachment** ([Beisson & Sonneborn](https://pmc.ncbi.nlm.nih.gov/articles/PMC219507/), PNAS 1965; [Gerhart & Kirschner](https://pmc.ncbi.nlm.nih.gov/articles/PMC1876433/), PNAS 2007; Kawai et al., *Neuron* 2015): Established non-genetic cortical inheritance in *Paramecium*, how conserved core processes facilitate heritable variation, and motor-cortex disengagement after subcortical skill consolidation.
-- **MIT Lisp Machine, Project Oberon, Smalltalk-80 & Self** ([LISP Machine](https://dspace.mit.edu/entities/publication/c6d82ef4-939b-43d6-afb4-ba562a28417a), 1977; [Project Oberon](https://people.inf.ethz.ch/wirth/ProjectOberon/), 2013; [Smalltalk-80](https://archive.esug.org/HistoricalDocuments/Smalltalk80/DesignPrinciples/DesignPrinciples.html), 1981; [Self](https://bibliography.selflanguage.org/self-power.html), 1987): Pioneered end-to-end inspectable machines and live object/prototype workspaces modifiable from within.
-- **EROS, M³, Chandy–Lamport, Speculator, TxOS & Adapton** ([EROS](https://sites.cs.ucsb.edu/~chris/teaching/cs290/doc/eros-sosp99.pdf), 1999; [M³](https://github.com/Barkhausen-Institut/M3), 2016; [Chandy & Lamport](https://lamport.azurewebsites.net/pubs/chandy.pdf), 1985; SOSP 2005/2009; [Adapton](https://matthewhammer.org/adapton/), 2014): Established capability checkpointing, consistent distributed snapshots, kernel speculative rollback, and demand-driven incremental computation.
-- **BLOB, Cell Matrix, POEtic & Stringmol** ([BLOB](https://blob.lisn.upsaclay.fr/publication/2004-model-blob-machine.pdf), 2004; [Cell Matrix](https://songlinesystems.com/cm-hardware.html); [POEtic](https://web.cecs.pdx.edu/~mperkows/CAPSTONES/Poetic/AAthoma04poetic.pdf), 2004; [Stringmol](https://eprints.whiterose.ac.uk/id/eprint/117175/1/01_06_2017_Semantic_c.pdf), 2017): Explored cellular self-configuring electronics and universal constructor emergence in artificial chemistries.
+### Where You Can Step In Today (Zero Rust Required)
+- **Developmental, Quantitative & Evolutionary Biologists**: Critique where real morphogenesis, regeneration blastemas, cortical inheritance, or partner co-evolution diverge from our abstractions, or propose minimal biological necessity tests ([Idea Issue](.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md) / Discussions).
+- **Physicists & Complex-Systems Researchers**: Test commitment-capacity / jamming bounds, directional perturbation anisotropy, mismatch dissipation, and rigorous HOT-vs-criticality controls (`Roadmap A3`).
+- **Neuroscientists & ML / Continual-Learning Researchers**: Attack **[Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md)** ($L^*$ + information-theoretic clock selection), local three-factor liquid units (`B3`), or Python foundation-model teacher distillation ([`python/`](python/)).
+- **Artificial Life & Open-Endedness Researchers**: Help design the minimal metabolic task ecology, dual-channel heredity trade-offs ($pL > c$), and life-cycle transitions (`Roadmap Line C`).
+- **PL, Operating Systems & Rust Engineers**: Help shrink Stratum 0 into a `< 1,000`-line self-hosted physics kernel (`Enum Zero-Growth`, `Roadmap F1`) or compile the playground to WebAssembly (`F2`).
 
 ---
 
-## 7. Scientific Boundaries, Governance & Build Guide
+## 6. Contemporary (2019–2026) & Classical Lineage
 
-### Explicit Scope & Non-Claims Declaration ([`docs/non_claims.md`](docs/non_claims.md))
-- **Not artificial consciousness & no background mutations in the dark**: Mounted `.lo` units execute deterministically (`0` probes and `0` mutations when `frustration == 0`). Growth runs only during explicit `develop(...)` passes under a host-locked pre-execution trial ceiling (`0` budget $\implies$ `0` physical actuations), and every grown structure decompiles to plain `.lo` code.
-- **Internal rollback vs. irreversible physical hardware**: Following *TxOS / Speculator*, `lo-kernel` atomically rolls back internal state on `Promise` violations (`0` co-resident clobbers), whereas external `Irreversible` hardware devices cannot "un-send" physical physics and therefore enforce strict **pre-output `Hesitate` safety gating**.
-- **Where simpler baselines match or win**: When an engineer has full private knowledge of unchanging modules, a hand-written adapter pays zero probing overhead (`5` vs. `19` ops/commit); when a resource is unshared, `DevelopmentalConstructor` automatically drops to `0`-sensor open-loop calibration (`4–6` tries).
+LifeOperator stands respectfully on recent and classic work across disciplines (full annotations in [`docs/related_work.md`](docs/related_work.md)):
+- **Contemporary Explorations (2019–2026)**: **Michael Levin** (*Multiscale Competency & Polycomputing*); **Galenza et al.** (*Nature Cell Biol 2023*, transient epithelial renewal pockets), **Stern et al.** (*PRL 2025*, directional physical learning) & **Zhang & Tang** (*PNAS 2025*, punctuated criticality in learning); **HigherOrderCO** ([HVM2 & Bend](https://github.com/HigherOrderCO/HVM2)); **Tony Garnock-Jones** ([Syndicate Dataspace OS](https://syndicate-lang.org/)); **Egglog** (PLDI 2023); **Theseus OS**, **ETH Coyote** & **Ouros** (live-evolving Rust OS & reconfigurable FPGA substrates); **Agüera y Arcas et al.** ([Computational Life / BFF](https://arxiv.org/abs/2406.19108)), **Lenia** & **FunSearch**; **Richard S. Sutton** (`OaK`), **GPM** nullspace continual learning, **Liquid Time-Constant Networks** & dendritic local credit assignment.
+- **Classical Foundations**: **Moore (1956)**, **Drescher (1987/1991)**, **Angluin ($L^*$)**, **Rivest & Schapire (1993)** & **Knudsen & Brainard (*Science* 1991)** (active state identification & co-present cross-modal calibration); **Ashby (1952)**, **Bak–Tang–Wiesenfeld (1987)**, **Li–Helling–Tang–Wingreen (*Science* 1996)**, **Carlson & Doyle (1999)**, **Gerhart & Kirschner (2007)** & **Ma–Tang (*Cell* 2009)** (ultrastability, SOC vs. HOT, designability, facilitated variation & minimal adaptive topologies); **Beisson & Sonneborn (1965)**, **Hinton & Nowlan (1987)**, **Fontana & Buss (*AlChemy*, 1994)**, **Ludwig et al. (*Nature* 2000)**, **Zaman et al. (2014)** & **Hammerschmidt et al. (*Nature* 2014)** (structural inheritance, Baldwin effect, co-evolved portability & major transitions); **Still et al. (2012)**, **Lan & Tu (2012)**, **Kolchinsky & Wolpert (2017)** & **Kawai & Ölveczky (*Neuron* 2015)**; **MIT Lisp Machine**, **Smalltalk-80**, **Project Oberon**, **EROS**, **Speculator**, **TxOS**, **Reitblatt et al. (2012)**, **Adapton** & **Urbit/Nock**.
 
-### Open Participation, Governance & Licensing ([`CONTRIBUTING.md`](CONTRIBUTING.md) · [`GOVERNANCE.md`](GOVERNANCE.md))
-- **Participate with or without a Core PR**: Publish standalone `.lo` packages or `lifeop freeze` organs in **your own repo**, write custom constructors against `LocalConstructorUnit` in **your own Cargo crate**, connect external teachers via [`python/`](python/) (citing [`CITATION.cff`](CITATION.cff)), or share biological/systems critiques via **GitHub Discussions**, [Idea Issues](.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md), [Falsification Counterexamples](.github/ISSUE_TEMPLATE/03_falsification_counterexample.md), or email (**`wenggehua@westlake.edu.cn`**).
-- **Managed Three-Ring Core & Provenance**: Upstream changes follow our Three-Ring stability model ([`GOVERNANCE.md`](GOVERNANCE.md)), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`SECURITY.md`](SECURITY.md), **DCO 1.1 (`Signed-off-by`)**, and **`MIT OR Apache-2.0` (`inbound = outbound`)** dual licensing ([`LICENSE-MIT`](LICENSE-MIT) / [`LICENSE-APACHE`](LICENSE-APACHE)).
+---
+
+## 7. Honest Boundaries, Open Lab Collaboration & Build Guide
+
+- **Explicit Non-Claims ([`docs/non_claims.md`](docs/non_claims.md))**: Mounted `.lo` units never mutate in the dark (`0` probes and `0` mutations when `frustration == 0`); internal `Promise` rollback is paired with mandatory pre-output `Hesitate` gating on irreversible external hardware; first-order Jacobian nullspace checks (`RankDeficientNeedsTopology`) are documented as local heuristics with explicit nonlinear ($Y = u + v^2$) and asynchronous ($y = a b u$) boundary cases; Day-2 raw-echo retention is disclosed as a human-seeded mechanism pending `Roadmap B2`; and population evolution (`Line C`), liquid plasticity (`B3`), and `bud` handoff pockets (`A1`) are clearly marked open rather than overstated as done.
+- **Open Research Culture & Dual Licensing ([`CONTRIBUTING.md`](CONTRIBUTING.md))**: LifeOperator is an early, openly developed research codebase initiated at Westlake University under **`MIT OR Apache-2.0`** dual licensing (with lightweight `Signed-off-by` DCO 1.1 provenance). Whether you publish out-of-tree `.lo` organisms or custom constructors in your own repo, post counterexamples or biological critiques in **GitHub Discussions / Issues**, or drop a short note to **`wenggehua@westlake.edu.cn`**, substantive ideas and falsifications are credited directly alongside code.
 
 ```bash
-# Requires Rust stable (1.78+). Core crates depend solely on serde & serde_json.
+# Core Rust workspace (requires Rust 1.78+; core kernel crates depend only on serde & serde_json)
 cargo test --workspace
 cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces
-cargo run --release -p lo-cli -- serve 8765
 
-# Optional C-ABI & zero-dependency Python Tutor SDK (0.3.2a1)
-cargo build --release -p lo-ffi && pip install ./python
-python3 python/examples/custom_python_tutor.py
+# Optional Stratum-3 Python Tutor Bridge (0.3.2a1)
+cargo build --release -p lo-ffi && pip install ./python && python3 python/examples/custom_python_tutor.py
 ```

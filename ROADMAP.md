@@ -1,32 +1,122 @@
-# ROADMAP & OPEN PROBLEMS BY MODULE
+# ROADMAP — Research Tree, Branch Maturity & Falsification Contracts
 
-LifeOperator is a long-horizon architectural research program. Today's codebase (`v0.3.2-alpha.1`) provides an initial 9-crate virtual machine and `.lo` language testbed across five system modules, separating working mechanisms from the open core questions still ahead.
+LifeOperator is organized around **problems and falsifiable milestones**, not a flat feature checklist by crate. Everything in the project grows from one root question across three interlocking research lines, fourteen technical branches, and explicit maturity labels.
+
+> **Maturity Legend (Applied Honesty Rule — No Figure, No Trunk Claim)**
+> - `🟢 Running in v0.3.2` — Implemented and verified by deterministic `cargo test` / CLI commands today (with human-supplied scaffolding explicitly noted).
+> - `🟡 Active Challenge` — Concrete problem, budget constraints, and baseline defined; open right now for experimental attack and external submissions.
+> - `🌱 Seed Branch` — Precise scientific question and falsification protocol formulated; **zero experimental claims made yet**.
+> - `⏸️ Deferred Host Horizon` — Premature systems/hardware plumbing intentionally parked until core machine rules stabilize.
 
 ---
 
-## Module 1 · Causal Substrate, Finite-Delay Signals & IR (`lo-core`, `lo-ir`)
+## 1. One Root and Three Interlocking Research Lines
 
-- [x] **Running today**: Isolated program `Unit`s with private state, bounded time-window traces (`TemporalTrace`), finite-delay message scheduling, human-readable `.lo` decompiler (`pretty.rs`), and bit-exact `i128` arithmetic (`> 2^53`).
-- [ ] **Open ahead**: `no_std + alloc` kernel split for bare-metal RISC-V / x86_64 unikernels; mapping local handshake and configuration semantics onto spatial cellular hardware / FPGA fabrics.
+**Root Premise (`Running IS Building`)**: Programs reshape their own sensing, memory, and coordination structure during live operation without corrupting active commitments — changing the programmable environment for programs and generations that arrive next.
 
-## Module 2 · Boundary Development & Organ Formation (`lo-constructors`)
+```mermaid
+flowchart TD
+    R["Root Question<br/>How can a running system acquire the unknown as readable units<br/>while preserving existing commitments across self-reconstruction?"]
+    R --> A["Line A · Bounded Reconstruction & Critical/Directional Learning<br/>Mechanism & Biological Design Principles<br/>Co-presence · Transitional bud pockets · Accumulate → Threshold → Reorganize"]
+    R --> B["Line B · Fluid Intelligence Without Backpropagation<br/>Individual Lifetime Scale<br/>Selective surprise · Local eligibility traces & liquid units · Teacher detachment"]
+    R --> C["Line C · Dual-Channel Heredity & Open-Ended Task Ecology<br/>Lineage & Population Scale<br/>Answers vs. inherited questions · Task-as-food & partner niches · Junction symbiogenesis"]
+    R --> F["Foundation · Minimal Machine Physics & Overlay OS Kernel<br/>Enum Zero-Growth · Self-hosted .lo constructors · WASM / Overlay OS Living Images"]
+    F --> A
+    A -. "Lifetime adaptation efficiency" .-> B
+    A -. "Punctuated lineage transitions" .-> C
+```
 
-- [x] **Running today**: Trouble-triggered active probing (`ActiveProbeEcho`), intermediate echo reuse (`TapExaptation`, cutting Day-2 calibration from `22–30` down to `12–16` simulated tries across seeds `0–63`), and 1-bit sensor-edge memory toggles (`EdgeToggle`) under host-locked pre-execution trial ceilings.
-- [ ] **Open ahead**:
-  - **Open Challenge #1 (Temporal Rhythm & Clock Selection)**: Non-omniscient discovery of which public wire at a multi-wire boundary clocks hidden state (solving the time-slot rhythm task in `02_shared_organ.lo` within tight probe budgets and `0%` false shortcuts on noise).
-  - Multi-bit ($k \ge 2$) predictive state models, multi-hop relays when transport delay exceeds a single trace window ($d > W$), and generative circuit grammars beyond hand-supplied templates.
+---
 
-## Module 3 · Multi-Timescale Learning & Teacher Detachment (`lo-evolve`, `python/`)
+## 2. Detailed Milestones Across the Three Core Lines
 
-- [x] **Running today**: Counterfactual `ShadowSpace` guard distillation, commitment-nullspace port discovery, and ownership-consuming `TutorSession::detach` (`0` post-detach teacher calls).
-- [ ] **Open ahead**: Live foundation-model / RL teacher adapters (`python/lifeoperator`) that sleep at `0` token cost during routine execution, wake only on novel `Hesitate` / `SideExit` traps, verify new `.lo` circuits in rehearsal space, and detach again; capability-sandboxed WASM guest constructors.
+### Line A · Bounded Self-Reconstruction, Transitional Handoffs & Learning Dynamics
+*Connects developmental biology, statistical physics of constraints, and live operating-system safety.*
 
-## Module 4 · Homeostasis, Isolation & Operating Governance (`lo-kernel`)
+- **A1 · The Three-Act Co-Presence & Recalibration Milestone** (`🟡 Active Challenge`)
+  - *Question*: Can two running units resolve an ambiguity insoluble from either unit's isolated log alone (e.g., unknown polarity $\sigma = xz$), hand the resulting active organ to an independent third programmer, and self-recalibrate safely when conventions later flip or the organ is transplanted into a new host?
+  - *Mechanism*: Transitional `bud` co-presence + exported `.lo` organ bundled with an **executable calibration companion** + kernel arbitration of concurrent active `observe()` probes.
+  - *Falsification & Baseline*: Compare against (i) isolated single-unit learners, (ii) bare frozen `.lo` rules without a calibration companion, and (iii) in-place single-unit updates on coupled serial invariants ($y = a b u = u$). Requires `0` live `Promise` violations throughout transition.
+- **A2 · Living Ship of Theseus (`0% → 100%` Replacement) & Transient Scaffolding** (`🟡 Active Challenge`)
+  - *Question*: What minimum transitional structures allow `100%` of a working assembly's units to be lesioned, regrown, or swapped mid-operation without dropping service invariants?
+  - *Target Figure*: **The Theseus Curve** (functional retention and cumulative `Promise` violations across `0% → 100%` sequential component replacement, testing with vs. without `bud` transitional pockets and quiescent windows).
+- **A3 · Directional Anisotropy, Commitment Capacity & Punctuated/Critical Reorganizations** (`🌱 Seed Branch`)
+  - *Question*: Does balancing commitment preservation against new capability acquisition naturally polarize a network into **rigid committed directions (HOT-like ordered core)** and **sensitive adaptive directions (critical/scale-free frontier)** via *accumulate → threshold → reorganize* dynamics?
+  - *Falsification & Rigor Protocol*: Measure directional perturbation response (committed vs. uncommitted directions) and reorganization cascade distributions under real constraint subspaces. Any criticality claim must survive Clauset–Shalizi–Newman model comparison, finite-size scaling, stationary replay (ruling out latent variables), **HOT controls**, and **causal phase-clamping** (proving marginal states outperform artificially frozen or hyper-plastic regimes on acquisition-vs-retention Pareto fronts).
 
-- [x] **Running today**: Compile-time opaque `ShadowTrialToken`, transactional `Promise` rollback (`0` co-resident owner corruptions even under adversarial echo swaps), `replay / pin / follow` binding policies, `lifeop freeze` static `.lo` export, and consistent-cut JSON snapshots (`SpaceSnapshot`) preserving in-flight delayed messages.
-- [ ] **Open ahead**: Multi-tenant versioning and clean lineage branching (`Copy-on-Conflict`) when co-resident programs push a shared component in incompatible directions; metabolic maintenance and pruning of obsolete grown structures over months of continuous operation.
+### Line B · Fluid Intelligence Without Global Backpropagation
+*Connects neuroscience motor consolidation, local credit assignment, and continual AI.*
 
-## Module 5 · Programs, GPU Populations & Physical Embodiment (`lo-lang`, `lo-cuda`, `lo-ffi`, `lo-cli`)
+- **B1 · Open Challenge #1 — Multi-Rhythm Clock & Autonomous Probe Discovery** (`🟡 Active Challenge` · [Standalone Spec](docs/challenges/01_clock_and_probe_discovery.md))
+  - *Question*: How does a non-omniscient constructor discover *which* public boundary rhythm should clock internal memory (solving the period-2 time-slot task in [`02_shared_organ.lo`](packages/facilitated_two_day/02_shared_organ.lo) without human-picked templates) — and can an action grown today serve as tomorrow's exploratory probe to uncover distinctions invisible in yesterday's raw echoes?
+  - *Candidate Path & Baseline*: Conditional mutual-information / transfer-entropy alphabet selection paired with active automata learning ($L^*$ / homing sequences) written as a pluggable constructor, benchmarked under strict pre-execution probe ceilings and `0%` false shortcuts on uncorrelated white noise.
+- **B2 · Information-Bottleneck Retention Policy for Facilitated Variation** (`🟡 Active Challenge`)
+  - *Question*: Under a strict memory cell budget across randomly sampled environment families (rather than hand-authored *Busy/Cold/Ready*), how does a system decide *which* intermediate taps to keep vs. prune so future tasks cost fewer trials?
+  - *Baselines*: Compare learned retention against full-log caching, random tap retention, and cold-start rebuilding (eliminating designer-presupplied echo retention bias).
+- **B3 · Event-Driven Liquid Units, Local Three-Factor Plasticity & Teacher Detachment** (`🌱 Seed Branch`)
+  - *Question*: Can event-driven continuous-time units using decaying signal traces as local eligibility traces — waking an external foundation-model teacher *only* on `Hesitate` boundaries and detaching to `0` tokens afterward — match or beat online backpropagation on streaming concept-drift control tasks?
+  - *Target Figure*: Three curves over continuous streaming drift vs. ReAct agents and online-backprop CfC/LSTM baselines: **(1) compute/token cost over time** (spiking only on learnable shifts), **(2) post-drift recovery speed**, and **(3) retention on earlier regimes**.
 
-- [x] **Running today**: `.lo` package/session compiler, userland `.lo` constructors, CLI (`run / inspect / freeze / bench / serve`), C-ABI shared library, zero-dependency Python SDK, and optional `sm_80` CUDA batch kernels.
-- [ ] **Open ahead**: Continuous noisy sensorimotor streams, physical `BoundaryDevice` drivers (instruments, robotics, storage/network) with shadow simulation twins and strict pre-output safety gating, and cross-machine QUIC boundary federation between independent running spaces.
+### Line C · Dual-Channel Heredity, Partner Niches & Open-Ended Evolution
+*Connects evolutionary developmental biology, major evolutionary transitions, and artificial life.*
+
+- **C1 · Inheriting Answers vs. Inheriting Questions Across Changing Worlds** (`🌱 Seed Branch`)
+  - *Question*: Along a lineage facing partner turnover rate $p$, mismatch loss $L$, and re-probing cost $c$, when does selection favor inheriting frozen answers vs. inheriting executable questioning/calibration procedures vs. relying on living co-present partners?
+  - *Target Figure*: Phase diagram over $(p, c/L)$ comparing survival and cumulative actuation cost across the three legacy strategies.
+- **C2 · Metabolic Task Ecology, Partner-Created Niches & Symbiotic Layering** (`🌱 Seed Branch`)
+  - *Question*: When idle copying costs net budget, external tasks supply base metabolic energy, and one unit's new distinction creates remunerative niches for neighbors, can `Junction` encapsulation drive sustained complexity growth and genuine multi-level transitions (`Unit A + Organ + Unit B` upgrading from a *programming unit* to a reproducing *evolutionary unit*)?
+  - *Falsification & Baselines*: Track Bedau evolutionary activity statistics, spontaneous encapsulation depth, and the ratio of emergent structural complexity to designer-injected seed information against fixed-rule minimal cellular evolution baselines and abiotic ablations (no external task pressure or no developmental plasticity).
+
+### Foundation · Machine Physics Purification & Multi-Host Overlay OS
+*Keeps the kernel tiny, auditable, and capable of self-hosting.*
+
+- **F1 · Self-Hosted `.lo` Constructor & The Enum Zero-Growth Refactor** (`🟡 Active Challenge`)
+  - *Goal*: Rewrite `DevelopmentalConstructor` in userland `.lo` to expose the exact missing reflection/trial primitives (`grow`, `trial` with `discard | replace | bud`, `quote`), move organ variants (`TemporalLatch`, `ActiveProbeEcho`, `TapExaptation`, `EdgeToggle`) out of [`ReactiveObserveIr`](crates/lo-ir/src/reactive.rs) into a standard `.lo` chemistry library, and lock a `< 1,000`-line reference physics kernel whose IR enum grows by **zero** variants as new organs are invented.
+- **F2 · Zero-Install WASM Browser Playground & Shareable Living Images** (`🟡 Active Challenge`)
+  - *Goal*: Compile the `serde`-only core crates (`lo-core`, `lo-ir`, `lo-kernel`, `lo-lang`) to WebAssembly so visitors can watch and trigger **grow → lesion → regrow / drift recalibration** live in the browser and export/fork running `SpaceSnapshot` **Living Images**.
+
+---
+
+## 3. Fourteen-Branch Maturity Ledger
+
+| # | Research Branch | Core Question | Status | Current Foothold or Immediate Target |
+| :- | :--- | :--- | :--- | :--- |
+| **0** | **Machine Physics Kernel** | What minimal local conservation laws and primitives support unbounded organ growth? | `🟡 Active` | `RuleStmt` + sealed cells run today; `grow / bud / quote` closure & Enum Zero-Growth next (`F1`). |
+| **1** | **Homeostatic Safety** | How do you modify structure mid-run without harming active callers? | `🟢 Running` | Transactional `Promise` rollback (`0` owner corruptions), `ShadowTrialToken`, pre-output `Hesitate`. |
+| **2** | **Contact Interfaces** | How do independently written programs form working interfaces on contact? | `🟢 / 🟡` | `JunctionView` + bounded probing runs; removing human-picked wire/template hints is open (`A1`, `B1`). |
+| **3** | **Active Sensing** | How do bounded actions turn into new sense organs (and tomorrow's probes)? | `🟢 / 🟡` | `ActiveProbeEcho` runs; concurrent `observe()` kernel arbitration & 2nd-order action-as-probe open. |
+| **4** | **Facilitated Accumulation** | Which preserved intermediates make future adaptations cheaper under finite memory? | `🟢 / 🟡` | Day-2 raw-echo tap cuts tries `22–30 → 12–16`; general retention policy over random worlds open (`B2`). |
+| **5** | **Sharing & Divergence** | What happens when multiple callers pull one living organ in conflicting directions? | `🟢 / 🌱` | `pin` & `follow` run; `CopyOnConflict` lineage budding & use-driven canalization open (`A1`, `C1`). |
+| **6** | **Transparency & Comprehension** | Can grown organs remain not merely decompilable to `.lo`, but modular and understandable at scale? | `🟢 / 🌱` | Exact `.lo` decompilation (`lifeop freeze`) runs; parsimony/modularity pressure at large scale open. |
+| **7** | **Origin of Structure** | Where do genuinely non-templated circuits come from within finite budgets? | `🟡 Active` | Moving from 3 hand-coded templates to $L^*$ automata learning, local plasticity, and LLM mutation (`B1`, `C2`). |
+| **8** | **Metabolism & Pruning** | When are obsolete cells and organs dissolved so long-lived spaces never bloat? | `🌱 Seed` | Two-column actuation metering runs; ongoing maintenance rent and automated `prune` apoptosis open. |
+| **9** | **Local Time & Rhythms** | Under finite delays and decaying traces, which rhythm clocks working memory? | `🟡 Active` | Finite trace eviction & 1-bit sensor-edge toggle run; multi-wire rhythm selection is **Challenge #1**. |
+| **10** | **Hierarchical Transitions** | How do coupled units upgrade into higher-order programming and evolutionary units? | `🌱 Seed` | Sequential organ stacking runs; autonomous life-cycle encapsulation & Jet coarse-graining open (`C2`). |
+| **11** | **Experimental Instruments** | How do we observe, lesion, and replay a system that changes while running? | `🟢 Running` | Consistent-cut `SpaceSnapshot` (with in-flight delayed messages), `ReplayTape`, `lesion`; cascade stats next. |
+| **12** | **Portability & Calibration** | When can a frozen organ survive transplantation into a different host state? | `🟡 Active` | Static `.lo` remount runs; bundling executable calibration companions for drifted hosts open (`A1`). |
+| **13** | **Critical & Directional Dynamics** | How do committed rigidity and frontier sensitivity organize inside one network? | `🌱 Seed` | 1st-order `ker(J_P)` diagnosis runs ([`three_author_inheritance.rs`](crates/lo-evolve/examples/three_author_inheritance.rs)); anisotropy & cascade tests open (`A3`). |
+
+---
+
+## 4. Eight Long-Horizon Exits & Upstream Dependencies
+
+| Long-Horizon Exit | Required Branches | First Milestone Proof |
+| :--- | :--- | :--- |
+| **1. Quantitative & Developmental Biology Model System** | `#1, #2, #4, #11, #12` | Necessary-condition ablations for transient `bud` pockets and co-presence calibration (`A1`, `A2`). |
+| **2. Fluid Intelligence Without Backpropagation** | `#3, #4, #7, #9` | Streaming concept-drift compute, recovery, and zero-forgetting curves vs. online backprop (`B3`). |
+| **3. Physics of Learning & Acquirability Complexity** | `#4, #8, #9, #13` | Probe/dissipation bounds and causal phase-clamping Pareto curves (`A3`, `B2`). |
+| **4. Intrinsically Bounded Adaptation & Lab/Physical Machines** | `#1, #3, #6, #12` | `0` safety violations across `100%` Theseus replacement and drifted instrument twins (`A2`). |
+| **5. Open-Ended Evolution & Symbiotic Layering** | `#0, #5, #7, #8, #10` | Non-plateauing Bedau activity and spontaneous 2nd-level unit reproduction (`C2`). |
+| **6. Mechanized Experimental Science** | `#3, #6, #7, #9, #11` | Autonomous readable multi-rhythm circuit discovery with `0%` noise shortcuts (`B1`). |
+| **7. Self-Maintaining, Non-Decaying Software** | `#1, #2, #5, #6, #12` | Three-party live protocol drift healed via `follow` + calibration companion (`A1`). |
+| **8. Locally Owned Intelligence & Living-Image Commons** | `#0, #5, #6, #11, #12` | Browser/Overlay OS living images forked and exchanged across independent hosts (`F2`). |
+
+---
+
+## 5. Deferred Host & Hardware Horizon (`⏸️ Parked Until Core Stabilization`)
+
+To keep engineering plumbing from masquerading as core scientific progress, the following items are **explicitly deferred** until `F1`, `A1–A2`, and `B1–B2` are established:
+- **`no_std + alloc` bare-metal unikernels** (RISC-V / x86_64 direct boot without a host OS);
+- **Physical FPGA partial-reconfiguration shells & neuromorphic silicon backends** (Intel Loihi 2 / SpiNNaker 2 / spatial cellular fabrics);
+- **Cross-machine QUIC network federation** across distributed physical hosts;
+- **Large-scale `lo-cuda` kernel tuning & C-ABI FFI expansion** (retained strictly as optional **Stratum-3 Speed Jets**, never required for core machine semantics).

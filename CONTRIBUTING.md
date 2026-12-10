@@ -39,7 +39,7 @@ Found a coordinate scaling, adversarial partner drift, capability leak, or budge
 ### Lane C — `.lo` Packages, Organisms & Open Constructor Challenges
 Author standalone `.lo` packages under [`packages/`](packages/) or falsifiable organisms under [`organisms/`](organisms/) without modifying kernel internals.
 
-- **Open Constructor Challenge #1 (Regime D — Multi-Wire Clock-Source Discovery)**:
+- **Open Constructor Challenge #1 (Regime D — Multi-Wire Clock-Source & Second-Order Probe Discovery · [Full Standalone Spec](docs/challenges/01_clock_and_probe_discovery.md))**:
   In [`packages/facilitated_two_day/02_shared_organ.lo`](packages/facilitated_two_day/02_shared_organ.lo), `b_entropy_bit` flips on every `b_slot_in` bus pulse (period 2, coprime to the 3-slot `BUSY / COLD / PRIMED` cycle). Our built-in `DevelopmentalConstructor` (`L1c`) clocks `EdgeToggle` on `safe_window_sense` transitions and therefore **honestly refuses** (`Err(LoError::CalibrationFailed)`), even though [`crates/lo-cli/src/flagship.rs`](crates/lo-cli/src/flagship.rs) proves a 1-bit flip-flop clocked on public `b_slot_in` pulses achieves `100%` yield. Can you write a general, non-omniscient `LocalConstructorUnit` (`&JunctionView` + `&mut ConstructCap<'_>` only, `0` hardcoded cell names, `<= 36` total physical actuations) that discovers *which* public wire at a multi-wire junction clocks a hidden periodic precondition without fabricating false shortcuts on pure noise?
 
 ### Lane D — Pluggable Constructors & External Tutors (`lo-constructors`, `python/`)

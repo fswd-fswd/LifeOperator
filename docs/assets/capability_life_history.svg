@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 448" width="960" height="448" role="img" aria-label="The Life History of a Capability Across Learning, Programming, and Evolution in LifeOperator">
+  <defs>
+    <style>
+      .f-serif { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+      .f-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+      .f-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+    <marker id="lh-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1.5 2 L 8 5 L 1.5 8" fill="none" stroke="#165B56" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="lh-ochre" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1.5 2 L 8 5 L 1.5 8" fill="none" stroke="#9C4A22" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="2" y="2" width="956" height="444" rx="10" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.2"/>
+
+  <!-- Top Title & Legend -->
+  <text x="32" y="34" class="f-serif" font-size="14.6" font-weight="700" fill="#192129">How One Capability Lives Across Learning, Programming &amp; Evolution</text>
+  <rect x="574" y="21" width="14" height="14" rx="3" fill="#EAF3F1" stroke="#165B56" stroke-width="1.3"/>
+  <text x="595" y="32" class="f-sans" font-size="11.3" fill="#2D3842">Running today (<tspan class="f-mono" font-size="10.4">v0.3.2</tspan>)</text>
+  <rect x="762" y="21" width="14" height="14" rx="3" fill="#FDF3EC" stroke="#B86B43" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <text x="783" y="32" class="f-sans" font-size="11.3" fill="#7A3B1B">Open research ahead</text>
+  <line x1="32" y1="48" x2="928" y2="48" stroke="#E6E1D6" stroke-width="1"/>
+
+  <!-- ==================== STAGE I ==================== -->
+  <rect x="32" y="64" width="272" height="286" rx="9" fill="#FFFFFF" stroke="#C5D4D1" stroke-width="1.4"/>
+  <rect x="32" y="64" width="272" height="44" rx="9" fill="#EEF5F3"/>
+  <rect x="32" y="98" width="272" height="10" fill="#EEF5F3"/>
+  <text x="46" y="84" class="f-mono" font-size="10.4" font-weight="700" letter-spacing="0.5" fill="#165B56">STAGE I · ENCOUNTER &amp; LEARNING</text>
+  <text x="46" y="100" class="f-sans" font-size="11" fill="#52606B">Two unfamiliar units meet on an ambiguity</text>
+
+  <!-- Stage I Running -->
+  <rect x="46" y="118" width="244" height="96" rx="6" fill="#EAF3F1" stroke="#92BDB5" stroke-width="1.1"/>
+  <text x="58" y="138" class="f-sans" font-size="11.6" font-weight="700" fill="#144540">Today: Active Probe &amp; Teacher Detach</text>
+  <text x="58" y="156" class="f-sans" font-size="10.7" fill="#2E3D44">• Bounded rehearsal pulse turns action into</text>
+  <text x="58" y="171" class="f-sans" font-size="10.7" fill="#2E3D44">  sense while keeping raw intermediate echoes</text>
+  <text x="58" y="188" class="f-sans" font-size="10.7" fill="#2E3D44">• Slow teacher distills rules, then steps</text>
+  <text x="58" y="203" class="f-sans" font-size="10.7" fill="#165B56" font-weight="600">  away to 0 routine probes &amp; 0 tokens</text>
+
+  <!-- Stage I Open -->
+  <rect x="46" y="224" width="244" height="114" rx="6" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <text x="58" y="244" class="f-sans" font-size="11.6" font-weight="700" fill="#823918">Open: Punctuated Fluid Learning</text>
+  <text x="58" y="262" class="f-sans" font-size="10.7" fill="#5C453B">• Co-present calibration of unlabelled signs</text>
+  <text x="58" y="278" class="f-sans" font-size="10.7" fill="#5C453B">• No global backprop: errors stay local with</text>
+  <text x="58" y="293" class="f-sans" font-size="10.7" fill="#5C453B">  decaying traces (accumulate → threshold</text>
+  <text x="58" y="308" class="f-sans" font-size="10.7" fill="#5C453B">  → reorganize; ignores white noise)</text>
+  <text x="58" y="325" class="f-mono" font-size="10" font-weight="600" fill="#9C4A22">Challenge #1: rhythm &amp; 2nd-order probes</text>
+
+  <!-- Arrow 1: Handoff 1 -->
+  <line x1="306" y1="166" x2="340" y2="166" stroke="#165B56" stroke-width="1.7" marker-end="url(#lh-teal)"/>
+  <line x1="306" y1="280" x2="340" y2="280" stroke="#9C4A22" stroke-width="1.5" stroke-dasharray="3.5,2.5" marker-end="url(#lh-ochre)"/>
+  <text x="324" y="154" text-anchor="middle" class="f-mono" font-size="9.6" font-weight="700" fill="#165B56">1st</text>
+  <text x="324" y="224" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="600" fill="#52606B">handoff</text>
+
+  <!-- ==================== STAGE II ==================== -->
+  <rect x="344" y="64" width="272" height="286" rx="9" fill="#FFFFFF" stroke="#165B56" stroke-width="1.6"/>
+  <rect x="344" y="64" width="272" height="44" rx="9" fill="#EAF3F1"/>
+  <rect x="344" y="98" width="272" height="10" fill="#EAF3F1"/>
+  <text x="358" y="84" class="f-mono" font-size="10.4" font-weight="700" letter-spacing="0.5" fill="#165B56">STAGE II · SERVICE &amp; OVERLAY OS</text>
+  <text x="358" y="100" class="f-sans" font-size="11" fill="#465855">A 3rd programmer calls it: ecology begins</text>
+
+  <!-- Stage II Running -->
+  <rect x="358" y="118" width="244" height="96" rx="6" fill="#EAF3F1" stroke="#92BDB5" stroke-width="1.1"/>
+  <text x="370" y="138" class="f-sans" font-size="11.6" font-weight="700" fill="#144540">Today: Written == Grown Unit</text>
+  <text x="370" y="156" class="f-sans" font-size="10.7" fill="#2E3D44">• Independent 3rd-party code invokes grown</text>
+  <text x="370" y="171" class="f-sans" font-size="10.7" fill="#2E3D44">  organs as ordinary callable .lo units</text>
+  <text x="370" y="188" class="f-sans" font-size="10.7" fill="#2E3D44">• Atomic Promise rollback (0 clobbers),</text>
+  <text x="370" y="203" class="f-sans" font-size="10.7" fill="#165B56" font-weight="600">  pin/follow &amp; pre-output Hesitate gate</text>
+
+  <!-- Stage II Open -->
+  <rect x="358" y="224" width="244" height="114" rx="6" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <text x="370" y="244" class="f-sans" font-size="11.6" font-weight="700" fill="#823918">Open: Bud Pockets &amp; Use-Carved Core</text>
+  <text x="370" y="262" class="f-sans" font-size="10.7" fill="#5C453B">• OS arbitration for concurrent observe() probes</text>
+  <text x="370" y="278" class="f-sans" font-size="10.7" fill="#5C453B">• Temporary bud co-presence pockets for</text>
+  <text x="370" y="293" class="f-sans" font-size="10.7" fill="#5C453B">  mid-run part replacement (Ship of Theseus)</text>
+  <text x="370" y="309" class="f-sans" font-size="10.7" fill="#5C453B">• Downstream reliance carves an ordered</text>
+  <text x="370" y="324" class="f-sans" font-size="10.7" fill="#823918" font-weight="600">  HOT core with a sensitive frontier</text>
+
+  <!-- Arrow 2: Handoff 2 -->
+  <line x1="618" y1="166" x2="652" y2="166" stroke="#165B56" stroke-width="1.7" marker-end="url(#lh-teal)"/>
+  <line x1="618" y1="280" x2="652" y2="280" stroke="#9C4A22" stroke-width="1.5" stroke-dasharray="3.5,2.5" marker-end="url(#lh-ochre)"/>
+  <text x="636" y="154" text-anchor="middle" class="f-mono" font-size="9.6" font-weight="700" fill="#165B56">2nd</text>
+  <text x="636" y="224" text-anchor="middle" class="f-sans" font-size="9.8" font-weight="600" fill="#52606B">handoff</text>
+
+  <!-- ==================== STAGE III ==================== -->
+  <rect x="656" y="64" width="272" height="286" rx="9" fill="#FFFFFF" stroke="#C5D4D1" stroke-width="1.4"/>
+  <rect x="656" y="64" width="272" height="44" rx="9" fill="#EEF5F3"/>
+  <rect x="656" y="98" width="272" height="10" fill="#EEF5F3"/>
+  <text x="670" y="84" class="f-mono" font-size="10.4" font-weight="700" letter-spacing="0.5" fill="#165B56">STAGE III · HEREDITY &amp; ECOLOGY</text>
+  <text x="670" y="100" class="f-sans" font-size="11" fill="#52606B">Reshaping the environment for newcomers</text>
+
+  <!-- Stage III Running -->
+  <rect x="670" y="118" width="244" height="96" rx="6" fill="#EAF3F1" stroke="#92BDB5" stroke-width="1.1"/>
+  <text x="682" y="138" class="f-sans" font-size="11.6" font-weight="700" fill="#144540">Today: Readable Freeze &amp; Snapshots</text>
+  <text x="682" y="156" class="f-sans" font-size="10.7" fill="#2E3D44">• Exports grown organs to plain .lo source</text>
+  <text x="682" y="171" class="f-sans" font-size="10.7" fill="#2E3D44">  remountable with all builders disabled</text>
+  <text x="682" y="188" class="f-sans" font-size="10.7" fill="#2E3D44">• Bit-exact Living Image snapshots with</text>
+  <text x="682" y="203" class="f-sans" font-size="10.7" fill="#165B56" font-weight="600">  in-flight signals &amp; deterministic replay</text>
+
+  <!-- Stage III Open -->
+  <rect x="670" y="224" width="244" height="114" rx="6" fill="#FDF5EF" stroke="#CFA087" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <text x="682" y="244" class="f-sans" font-size="11.6" font-weight="700" fill="#823918">Open: Three Legacies &amp; Evolution</text>
+  <text x="682" y="262" class="f-sans" font-size="10.7" fill="#5C453B">• Pass down (1) frozen answers, (2) executable</text>
+  <text x="682" y="277" class="f-sans" font-size="10.7" fill="#5C453B">  re-calibration questions, or (3) live partners</text>
+  <text x="682" y="293" class="f-sans" font-size="10.7" fill="#5C453B">• Task-as-food budgets, metabolic pruning,</text>
+  <text x="682" y="308" class="f-sans" font-size="10.7" fill="#5C453B">  partner-created niches &amp; Junction fusion</text>
+  <text x="682" y="324" class="f-mono" font-size="10" font-weight="600" fill="#9C4A22">Programming unit → Evolutionary unit</text>
+
+  <!-- ==================== BOTTOM ATTRIBUTION BAR ==================== -->
+  <rect x="32" y="366" width="896" height="66" rx="8" fill="#F4F1E8" stroke="#DDD6C7" stroke-width="1.1"/>
+  <text x="48" y="385" class="f-mono" font-size="10" font-weight="700" letter-spacing="0.5" fill="#5E6873">WHO SUPPLIES WHAT AT EACH STEP:</text>
+
+  <text x="48" y="405" class="f-sans" font-size="11" fill="#192129"><tspan font-weight="700" fill="#165B56">1. Human Authors:</tspan> Initial .lo units &amp; Promises</text>
+  <text x="48" y="421" class="f-sans" font-size="11" fill="#192129"><tspan font-weight="700" fill="#165B56">2. Meeting Units:</tspan> Co-present probes &amp; kept echoes</text>
+  <text x="488" y="405" class="f-sans" font-size="11" fill="#192129"><tspan font-weight="700" fill="#165B56">3. Overlay OS Kernel:</tspan> Sealed cells, trial caps, rollback &amp; bud pockets</text>
+  <text x="488" y="421" class="f-sans" font-size="11" fill="#192129"><tspan font-weight="700" fill="#823918">4. Partners &amp; Lineages:</tspan> Use-driven core, niches &amp; differential survival</text>
+</svg>
