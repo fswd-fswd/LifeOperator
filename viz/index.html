@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LifeOperator — An Overlay Operating System for Self-Constructing Computation</title>
+  <title>LifeOperator — Programs That Grow and Rewire While Running</title>
   <style>
     :root {
       --paper: #faf8f3;
@@ -236,7 +236,6 @@
       white-space: nowrap;
     }
 
-    /* Mode & Step Controls (Zero range sliders!) */
     .exp-mode-bar {
       display: flex;
       gap: 8px;
@@ -405,11 +404,11 @@
         <span class="ver-text" id="ver-pill">v0.3.2-alpha.1</span>
       </div>
       <nav class="topnav">
-        <a href="#quickstart">60-Sec Experiments</a>
-        <a href="#life-history">Life History</a>
-        <a href="#strata">4 Strata &amp; Verbs</a>
-        <a href="#exits">8 Exits</a>
-        <a href="#declarations">Boundaries</a>
+        <a href="#idea">1. Core Idea</a>
+        <a href="#results">2. 60-Sec Results</a>
+        <a href="#runtime">3. Runtime</a>
+        <a href="#directions">4. Directions</a>
+        <a href="#limits">5. Limits</a>
         <a href="https://github.com/fswd-fswd/LifeOperator/discussions">Discussions</a>
         <a href="https://github.com/fswd-fswd/LifeOperator">GitHub</a>
       </nav>
@@ -418,10 +417,10 @@
 
   <article id="top">
     <div class="prose">
-      <h1>An Overlay Operating System for Self-Constructing Computation</h1>
+      <h1>Programs That Grow and Rewire While Running</h1>
       <div class="thesis-quote">
-        <strong>Turing machines answer how a known program is executed.</strong><br/>
-        LifeOperator asks how a running system that cannot shut down turns encounters with the unknown into readable, bounded <code>.lo</code> units — altering the programmable environment for whatever arrives next while preserving what already works.
+        <strong>Standard programs assume we finish building before we start running.</strong><br/>
+        LifeOperator asks how a running system can meet unfamiliar components, build small readable modules to work with them, and stay safe for whatever calls them next.
       </div>
       <div class="byline">
         Gehua Weng · PhD Researcher, Center for Interdisciplinary Studies (CIS), Westlake University ·
@@ -432,211 +431,47 @@
         <a href="https://github.com/fswd-fswd/LifeOperator/discussions">Discussions</a>
       </div>
 
-      <h2 id="quickstart" style="margin-top:12px;">1. Why This Exists — and What Runs in 60 Seconds</h2>
+      <!-- PART 1: CORE IDEA FIRST -->
+      <h2 id="idea" style="margin-top:12px;">1. The Core Idea: Building While Running</h2>
       <p>
-        Imagine a city whose subways, water mains, and hospitals cannot stop for a single minute, yet must continually rewire intersections, swap out aging parts, and learn new routes. Living matter works this way every day: an embryo builds organs through local contact while staying alive; a larva replaces motor circuits mid-swim without losing learned behavior; <strong>existing cellular machinery acts as the decoder</strong> alongside DNA blueprints and local feedback. LifeOperator explores this regime both as a <strong>userspace Overlay Operating System</strong> (in the lineage of Erlang/BEAM and Smalltalk images paired with Git) and as a <strong>replayable, surgically dissectible artificial model organism</strong>.
+        Software and deep learning usually separate <strong>building</strong> from <strong>running</strong> in opposite ways. Conventional code is compiled offline: it is readable and exact, but brittle when an undocumented state or changed partner shows up. Neural networks learn from data, but once deployed their weights are usually frozen at uniform compute cost—and updating them live risks overwriting older skills inside an opaque matrix.
       </p>
-      <div class="code-box" style="margin-bottom:18px;">
-        <div class="code-head"><span>Run &amp; Freeze Locally in 60 Seconds (Rust 1.78+)</span><span>Terminal</span></div>
-        <pre>cargo run --release -p lo-cli -- run packages/copresence_three_act
-cargo run --release -p lo-cli -- freeze packages/copresence_three_act J_CAL
-cargo run --release -p lo-cli -- run packages/facilitated_two_day</pre>
-      </div>
-    </div>
-
-    <!-- INTERACTIVE WALKTHROUGH: EXPERIMENT A (CO-PRESENCE & BUDPOCKET) + EXPERIMENT B (ECHO REUSE & LESION) -->
-    <div class="wide">
-      <div class="fig-card">
-        <div class="exp-mode-bar">
-          <button class="mode-btn active" id="mode-a">Experiment A · Co-Presence Calibration, Host Flip (pL &gt; c) &amp; BudPocket</button>
-          <button class="mode-btn" id="mode-b">Experiment B · Two-Day Echo Reuse (12–16 vs 22–30 Tries) &amp; 1-Line Lesion</button>
-        </div>
-
-        <div class="demo-bar">
-          <div class="step-tabs" id="step-tabs" role="tablist"></div>
-          <div class="ab-switch" id="ab-bar">
-            <button class="ab-btn on-keep" id="btn-keep">With Companion</button>
-            <button class="ab-btn" id="btn-drop">Bare Frozen Answer</button>
-          </div>
-        </div>
-
-        <svg class="full-svg" id="demo-svg" viewBox="0 0 860 278" style="background:#fcfbf8; border:1px solid var(--rule); border-radius:8px;" aria-label="Interactive walkthrough of LifeOperator experiments"></svg>
-
-        <div class="demo-prose" id="demo-prose"></div>
-        <div class="code-box">
-          <div class="code-head">
-            <span id="demo-file">packages/copresence_three_act/session.lo</span>
-            <span>Plain .lo source (0 new IR enum variants)</span>
-          </div>
-          <pre id="demo-code"></pre>
-        </div>
-      </div>
-    </div>
-
-    <!-- FIGURE 1: REAL 64-SEED EMPIRICAL BENCHMARK CHART -->
-    <div class="wide">
-      <div class="fig-card" style="padding:14px 16px;">
-        <svg class="full-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 382">
-  <rect x="1.5" y="1.5" width="957" height="379" rx="10" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.2"/>
-  <text x="26" y="30" font-family="Georgia, serif" font-size="14.2" font-weight="700" fill="#192129">First Empirical Benchmarks (n = 64 Seeds, Pure GraphEval + RuleProgram IR — 0 New Organ Enums)</text>
-  <text x="26" y="47" font-family="sans-serif" font-size="10.8" fill="#616B78">Generated directly from crates/lo-cli/src/copresence_bench.rs (viz/traces/04_a1_copresence_and_bud.json)</text>
-  <line x1="24" y1="57" x2="936" y2="57" stroke="#E6E1D6"/>
-  <rect x="24" y="68" width="290" height="294" rx="8" fill="#FFFFFF" stroke="#D8D2C5" stroke-width="1.1"/>
-  <text x="38" y="89" font-family="monospace" font-size="9.8" font-weight="700" fill="#165B56">A · CO-PRESENCE CALIBRATION (z = sigma * x)</text>
-  <text x="38" y="104" font-family="sans-serif" font-size="10.3" fill="#5D6673">Post-lesion sign accuracy (scaffold removed)</text>
-  <line x1="68.0" y1="268.0" x2="296.0" y2="268.0" stroke="#ECE8DF" stroke-width="1"/>
-  <text x="62.0" y="271.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">0%</text>
-  <line x1="68.0" y1="196.0" x2="296.0" y2="196.0" stroke="#C5BFB2" stroke-width="1" stroke-dasharray="4,3"/>
-  <text x="62.0" y="199.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">50%</text>
-  <line x1="68.0" y1="124.0" x2="296.0" y2="124.0" stroke="#ECE8DF" stroke-width="1"/>
-  <text x="62.0" y="127.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">100%</text>
-  <line x1="82.0" y1="268.0" x2="82.0" y2="272.0" stroke="#9D9688"/>
-  <text x="82.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">10</text>
-  <line x1="132.0" y1="268.0" x2="132.0" y2="272.0" stroke="#9D9688"/>
-  <text x="132.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">25</text>
-  <line x1="182.0" y1="268.0" x2="182.0" y2="272.0" stroke="#9D9688"/>
-  <text x="182.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">50</text>
-  <line x1="232.0" y1="268.0" x2="232.0" y2="272.0" stroke="#9D9688"/>
-  <text x="232.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">100</text>
-  <line x1="282.0" y1="268.0" x2="282.0" y2="272.0" stroke="#9D9688"/>
-  <text x="282.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">200</text>
-  <text x="182.0" y="297.0" text-anchor="middle" font-family="sans-serif" font-size="9.6" fill="#5D6673">Observations T alone (I(sigma; z) = 0 bits)</text>
-  <line x1="82.0" y1="124.0" x2="282.0" y2="124.0" stroke="#165B56" stroke-width="2.3"/>
-  <circle cx="82.0" cy="124.0" r="3.2" fill="#165B56"/>
-  <circle cx="132.0" cy="124.0" r="3.2" fill="#165B56"/>
-  <circle cx="182.0" cy="124.0" r="3.2" fill="#165B56"/>
-  <circle cx="232.0" cy="124.0" r="3.2" fill="#165B56"/>
-  <circle cx="282.0" cy="124.0" r="3.2" fill="#165B56"/>
-  <polygon points="82.0,184.7 132.0,198.3 182.0,202.9 232.0,180.2 282.0,182.4 282.0,200.6 232.0,198.3 182.0,220.6 132.0,216.2 82.0,202.8" fill="#9C4A22" fill-opacity="0.13"/>
-  <polyline points="82.0,193.8 132.0,207.2 182.0,211.8 232.0,189.2 282.0,191.5" fill="none" stroke="#9C4A22" stroke-width="2" stroke-dasharray="4,2.5"/>
-  <circle cx="82.0" cy="193.8" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
-  <circle cx="132.0" cy="207.2" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
-  <circle cx="182.0" cy="211.8" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
-  <circle cx="232.0" cy="189.2" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
-  <circle cx="282.0" cy="191.5" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
-  <rect x="36" y="304" width="266" height="48" rx="5" fill="#F6F4EE" stroke="#E4DFD3"/>
-  <circle cx="47" cy="317" r="3.2" fill="#165B56"/>
-  <text x="56" y="320.5" font-family="sans-serif" font-size="9.5" font-weight="600" fill="#144540">k=1 Co-presence → Lesion &amp; .lo Freeze: 100%</text>
-  <circle cx="47" cy="332" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.7"/>
-  <text x="56" y="335.5" font-family="sans-serif" font-size="9.4" fill="#7A3819">Alone (T=200): 53.1% ± 6.3% (chance)</text>
-  <text x="44" y="347.5" font-family="monospace" font-size="8.5" fill="#5B6470">15% noise: k=1:81% → k=3:95% → k=5:94% → k=9:100%</text>
-  <rect x="328" y="68" width="304" height="294" rx="8" fill="#FFFFFF" stroke="#D8D2C5" stroke-width="1.1"/>
-  <text x="342" y="89" font-family="monospace" font-size="9.8" font-weight="700" fill="#165B56">B · THREE LEGACIES UNDER HOST FLIP (pL &gt; c)</text>
-  <text x="342" y="104" font-family="sans-serif" font-size="10.3" fill="#5D6673">Mean transplant cost (L = 10, probe cost c = 2)</text>
-  <line x1="368.0" y1="268.0" x2="614.0" y2="268.0" stroke="#ECE8DF" stroke-width="1"/>
-  <text x="362.0" y="271.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">0</text>
-  <line x1="368.0" y1="244.0" x2="614.0" y2="244.0" stroke="#CFE0DC" stroke-width="1"/>
-  <text x="362.0" y="247.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">2</text>
-  <line x1="368.0" y1="196.0" x2="614.0" y2="196.0" stroke="#ECE8DF" stroke-width="1"/>
-  <text x="362.0" y="199.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">6</text>
-  <line x1="368.0" y1="148.0" x2="614.0" y2="148.0" stroke="#ECE8DF" stroke-width="1"/>
-  <text x="362.0" y="151.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">10</text>
-  <line x1="368.0" y1="268.0" x2="368.0" y2="272.0" stroke="#9D9688"/>
-  <text x="368.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">0.0</text>
-  <line x1="417.2" y1="268.0" x2="417.2" y2="272.0" stroke="#9D9688"/>
-  <text x="417.2" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" font-weight="700" fill="#165B56">0.2*</text>
-  <line x1="491.0" y1="268.0" x2="491.0" y2="272.0" stroke="#9D9688"/>
-  <text x="491.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">0.5</text>
-  <line x1="564.8" y1="268.0" x2="564.8" y2="272.0" stroke="#9D9688"/>
-  <text x="564.8" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">0.8</text>
-  <line x1="614.0" y1="268.0" x2="614.0" y2="272.0" stroke="#9D9688"/>
-  <text x="614.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">1.0</text>
-  <text x="491.0" y="297.0" text-anchor="middle" font-family="sans-serif" font-size="9.6" fill="#5D6673">Partner polarity flip probability p (p* = c/L = 0.20)</text>
-  <line x1="417.2" y1="124.0" x2="417.2" y2="268.0" stroke="#165B56" stroke-width="1.1" stroke-dasharray="3,3"/>
-  <polyline points="368.0,253.6 392.6,251.7 417.2,229.2 441.8,227.4 466.4,204.9 491.0,174.9 515.6,176.7 540.2,174.9 564.8,150.5 589.4,139.2 614.0,133.6" fill="none" stroke="#7A8494" stroke-width="1.7" stroke-dasharray="3,2.5"/>
-  <polyline points="368.0,268.0 392.6,266.1 417.2,243.6 441.8,241.8 466.4,219.2 491.0,189.2 515.6,191.1 540.2,189.2 564.8,164.9 589.4,153.6 614.0,148.0" fill="none" stroke="#9C4A22" stroke-width="2.1"/>
-  <circle cx="368.0" cy="268.0" r="2.7" fill="#9C4A22"/>
-  <circle cx="417.2" cy="243.6" r="2.7" fill="#9C4A22"/>
-  <circle cx="466.4" cy="219.2" r="2.7" fill="#9C4A22"/>
-  <circle cx="515.6" cy="191.1" r="2.7" fill="#9C4A22"/>
-  <circle cx="564.8" cy="164.9" r="2.7" fill="#9C4A22"/>
-  <circle cx="614.0" cy="148.0" r="2.7" fill="#9C4A22"/>
-  <polyline points="368.0,244.0 392.6,244.0 417.2,244.0 441.8,244.0 466.4,244.0 491.0,244.0 515.6,244.0 540.2,244.0 564.8,244.0 589.4,244.0 614.0,244.0" fill="none" stroke="#165B56" stroke-width="2.4"/>
-  <circle cx="417.2" cy="244.0" r="4.2" fill="#FFFFFF" stroke="#165B56" stroke-width="2"/>
-  <rect x="340" y="304" width="280" height="48" rx="5" fill="#F6F4EE" stroke="#E4DFD3"/>
-  <line x1="346" y1="316" x2="360" y2="316" stroke="#165B56" stroke-width="2.4"/>
-  <text x="363" y="319.5" font-family="sans-serif" font-size="9.1" font-weight="600" fill="#144540">Inherited Question (.lo + companion): 2.0 (100% acc)</text>
-  <line x1="346" y1="331" x2="359" y2="331" stroke="#9C4A22" stroke-width="2.1"/>
-  <text x="363" y="334.5" font-family="sans-serif" font-size="9.1" fill="#7A3819">Frozen Answer: cost ≈ pL (wins p &lt; 0.2; 0% on flip)</text>
-  <line x1="346" y1="345" x2="359" y2="345" stroke="#7A8494" stroke-width="1.7" stroke-dasharray="3,2"/>
-  <text x="363" y="348.5" font-family="sans-serif" font-size="9.0" fill="#596270">Pre-flip raw trace replay: 1.2 + pL (dominated)</text>
-  <rect x="646" y="68" width="290" height="294" rx="8" fill="#FFFFFF" stroke="#D8D2C5" stroke-width="1.1"/>
-  <text x="660" y="89" font-family="monospace" font-size="9.8" font-weight="700" fill="#165B56">C · OVERLAY OS KERNEL ARBITRATION</text>
-  <text x="660" y="104" font-family="sans-serif" font-size="10.3" fill="#5D6673">Coupled y = a*b*u swap &amp; concurrent observe()</text>
-  <text x="660" y="124" font-family="sans-serif" font-size="10.2" font-weight="700" fill="#192129">1. Coupled Swap (1, 1) → (2, 0.5) under y == u</text>
-  <text x="660" y="146" font-family="sans-serif" font-size="9.3" fill="#5C453B">Serial 1-by-1</text>
-  <rect x="740" y="135" width="180.0" height="15" rx="3" fill="#FBF0EA" stroke="#DFB5A1"/>
-  <text x="746" y="146" font-family="monospace" font-size="8.6" font-weight="700" fill="#9C4A22">0% pass (blocked, 0 corrupt)</text>
-  <text x="660" y="170" font-family="sans-serif" font-size="9.3" fill="#46525E">Half-staged</text>
-  <rect x="740" y="159" width="180.0" height="15" rx="3" fill="#EEF3F7" stroke="#A6B7C6"/>
-  <text x="746" y="170" font-family="monospace" font-size="8.6" font-weight="600" fill="#334554">100% held maturing (0 faults)</text>
-  <text x="660" y="194" font-family="sans-serif" font-size="9.3" font-weight="600" fill="#144540">Co-present</text>
-  <rect x="740" y="183" width="180.0" height="15" rx="3" fill="#EAF3F1" stroke="#165B56" stroke-width="1.2"/>
-  <text x="746" y="194" font-family="monospace" font-size="8.6" font-weight="700" fill="#144540">100% atomic promote (0 faults)</text>
-  <line x1="660" y1="212" x2="922" y2="212" stroke="#ECE8DF"/>
-  <text x="660" y="231" font-family="sans-serif" font-size="10.2" font-weight="700" fill="#192129">2. Concurrent Active-observe() Wave (12 Readers)</text>
-  <text x="660" y="254" font-family="sans-serif" font-size="9.5" fill="#5C453B">Uncoalesced</text>
-  <rect x="740" y="243" width="180.0" height="15" rx="3" fill="#FBF0EA" stroke="#DFB5A1"/>
-  <text x="746" y="254" font-family="monospace" font-size="8.9" font-weight="600" fill="#9C4A22">12 colliding physical probes</text>
-  <text x="660" y="278" font-family="sans-serif" font-size="9.5" font-weight="600" fill="#144540">Kernel wave</text>
-  <rect x="740" y="267" width="16.0" height="15" rx="3" fill="#165B56"/>
-  <text x="763.0" y="278" font-family="monospace" font-size="8.9" font-weight="700" fill="#144540">1 probe (11 coalesced)</text>
-  <rect x="658" y="304" width="266" height="48" rx="5" fill="#F6F4EE" stroke="#E4DFD3"/>
-  <text x="666" y="320" font-family="sans-serif" font-size="9.3" font-weight="600" fill="#192129">Why self-constructing code requires an OS:</text>
-  <text x="666" y="334" font-family="sans-serif" font-size="9.1" fill="#4E5865">Active sensing perturbs shared state; coupled</text>
-  <text x="666" y="346.5" font-family="sans-serif" font-size="9.1" fill="#4E5865">live replacements cannot step one unit alone.</text>
-</svg>
-      </div>
-      <div class="fig-cap">
-        <strong>Figure 1 (Measured across n = 64 seeds).</strong> <em>Left:</em> Observing <code>z = sigma * x</code> alone stays pinned at ~50% chance; <code>k = 1</code> co-present event reaches 100% and persists after the scaffold is lesioned and frozen to <code>.lo</code>. <em>Center:</em> Under host polarity flip probability <code>p</code>, inheriting an executable calibration companion crosses bare frozen answers right at <code>p* = c/L = 0.20</code> and dominates pre-flip trace replay. <em>Right:</em> Coupled <code>y = a*b*u = u</code> handoffs succeed 100% via <code>BudPocket</code> (vs. 0% serial single-unit steps), while 12 concurrent <code>observe()</code> readers share 1 physical pulse.
-      </div>
-    </div>
-
-    <div class="prose">
-      <h3>Where humans still helped — and <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/challenges/01_clock_and_probe_discovery.md">Open Challenge #1</a></h3>
       <p>
-        We disclose every piece of human scaffolding openly (<a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/non_claims.md"><code>docs/non_claims.md</code></a>): wire roles and safety promises were declared by the package author, and inside <code>02_shared_organ.lo</code> (Figure 2), a 1-bit task that flips on every public time-slot pulse while Day 1's sensor stays flat is <strong>honestly refused (<code>CalibrationFailed</code>)</strong>. Solving multi-wire rhythm discovery (<code>0%</code> false shortcuts on white noise) and second-order action-as-probe discovery is open right now in <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/challenges/01_clock_and_probe_discovery.md"><strong>Open Challenge #1</strong></a>.
+        Living systems do not have this split. Embryos grow new tissues while staying alive; nervous systems replace motor circuits without losing learned habits; cells read DNA blueprints using machinery that is already running. LifeOperator is an early testbed exploring this regime, both as a <strong>userspace runtime</strong> (inspired by Erlang/BEAM and Smalltalk images) and as a <strong>replayable model system</strong> where every run can be rewound, forked, or ablated to see what breaks.
       </p>
     </div>
 
-    <!-- FIGURE 2: 6-SLOT TIMING WAVEFORM FOR CHALLENGE #1 -->
     <div class="wide">
-      <div class="fig-card" style="padding:16px 20px;">
-        <svg class="full-svg" viewBox="0 0 860 228" style="background:#fcfbf8; border:1px solid var(--rule); border-radius:8px;" aria-label="Timing waveform comparing sensor-edge memory and time-slot memory">
-          <text x="26" y="28" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#192129">Open Challenge #1: Same 1 Bit of Memory, Two Different Rhythms in Time</text>
-          <text x="26" y="45" font-family="sans-serif" font-size="11.3" fill="#616B78">Six consecutive time slots of the shared resource (Busy → Cold → Ready → Busy → Cold → Ready):</text>
-          <g stroke="#EAE5DA" stroke-width="1">
-            <line x1="252" y1="56" x2="252" y2="212"/><line x1="347" y1="56" x2="347" y2="212"/>
-            <line x1="442" y1="56" x2="442" y2="212"/><line x1="537" y1="56" x2="537" y2="212"/>
-            <line x1="632" y1="56" x2="632" y2="212"/><line x1="727" y1="56" x2="727" y2="212"/>
-            <line x1="822" y1="56" x2="822" y2="212"/>
-          </g>
-          <g font-family="monospace" font-size="10.3" text-anchor="middle" fill="#5D6472">
-            <text x="299.5" y="70">Slot 1 · Busy</text><text x="394.5" y="70">Slot 2 · Cold</text>
-            <text x="489.5" y="70">Slot 3 · Ready</text><text x="584.5" y="70">Slot 4 · Busy</text>
-            <text x="679.5" y="70">Slot 5 · Cold</text><text x="774.5" y="70">Slot 6 · Ready</text>
-          </g>
-          <text x="26" y="100" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#192129">Day-1 "Free?" Sensor</text>
-          <text x="26" y="115" font-family="sans-serif" font-size="10.3" fill="#616B78">Stays flat (1 → 1) across Cold &amp; Ready</text>
-          <path d="M 252 112 L 347 112 L 347 90 L 537 90 L 537 112 L 632 112 L 632 90 L 822 90" fill="none" stroke="#4A5462" stroke-width="2"/>
-          <circle cx="537" cy="101" r="3.6" fill="#165B56"/>
-          <text x="26" y="148" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#144540">Task A · Sensor-drop flip</text>
-          <text x="26" y="163" font-family="monospace" font-size="10.1" font-weight="600" fill="#165B56">Solved today (100%)</text>
-          <path d="M 252 158 L 537 158 L 537 137 L 822 137" fill="none" stroke="#165B56" stroke-width="2.1"/>
-          <text x="26" y="194" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#7A3114">Task B · Slot-pulse flip</text>
-          <text x="26" y="209" font-family="monospace" font-size="10.1" font-weight="700" fill="#9C4A22">Open Challenge #1</text>
-          <path d="M 252 206 L 347 206 L 347 185 L 442 185 L 442 206 L 537 206 L 537 185 L 632 185 L 632 206 L 727 206 L 727 185 L 822 185" fill="none" stroke="#9C4A22" stroke-width="1.9" stroke-dasharray="5,3"/>
-          <circle cx="442" cy="195.5" r="3.6" fill="#9C4A22"/>
-          <text x="450" y="181" font-family="sans-serif" font-size="10.3" font-weight="600" fill="#9C4A22">Flips mid-window while sensor stays flat</text>
-        </svg>
-      </div>
-    </div>
-
-    <div class="prose">
-      <h2 id="life-history">2. The Core Idea: How One Capability Lives Across Two Handoffs</h2>
-      <p>
-        Conventional code compiles outside execution; modern deep learning freezes massive offline training into uniform-cost weights. LifeOperator links fluid learning, OS governance, and heredity as <strong>three consecutive stages in the life history of one capability</strong>:
-      </p>
+      <table class="book-table">
+        <thead>
+          <tr>
+            <th style="width:18%;"></th>
+            <th style="width:27%;">Conventional Code &amp; Deep Learning</th>
+            <th style="width:27%;">Living Systems</th>
+            <th style="width:28%;">LifeOperator</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Building vs. running</strong></td>
+            <td>Compile or train offline, then run a fixed artifact.</td>
+            <td>Growth, protection, and action happen in one lifetime.</td>
+            <td>Runs deterministically when things work (<code>0</code> probes); rehearses in a sandbox when something fails.</td>
+          </tr>
+          <tr>
+            <td><strong>Learning &amp; cost</strong></td>
+            <td>Frozen models pay full compute on every routine call; live updates risk forgetting.</td>
+            <td>Familiar habits are cheap; local mismatches accumulate until triggering targeted remodeling.</td>
+            <td>Keeps local traces and steers around existing guarantees; slow LLM teachers step in only on friction and detach.</td>
+          </tr>
+          <tr>
+            <td><strong>Interfaces &amp; heredity</strong></td>
+            <td>Fixed signatures; <code>yes/no</code> outputs hide internal cues; glue code rots.</td>
+            <td>Tissues connect on contact, keep intermediate signals, and pass down structure alongside DNA.</td>
+            <td>Unfamiliar units grow readable <code>.lo</code> modules on contact, leaving fixed rules, re-checking helpers, or live partners.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <div class="wide">
@@ -765,33 +600,234 @@ cargo run --release -p lo-cli -- run packages/facilitated_two_day</pre>
     <div class="wide">
       <div class="stage-grid">
         <div class="card-box">
-          <div class="kicker">Stage I · Core I &amp; Fluid Learning</div>
-          <h3>Co-Presence &amp; Selective Surprise</h3>
+          <div class="kicker">Stage 1 · Encounter &amp; Learning</div>
+          <h3>Co-Presence &amp; Local Feedback</h3>
           <p>
-            Brief co-presence or bounded rehearsal pulses turn action into perception. Routine life costs zero probes and zero teacher tokens; local mismatches ignore white noise and steer inside commitment nullspaces. <em>Open conjecture (<code>B1</code>): can an action grown today serve as tomorrow's exploratory probe?</em>
+            Suppose a wire only sees <code>z = sigma * x</code> with hidden sign <code>sigma = ±1</code>. Watching <code>z</code> alone never reveals the sign. Brief co-presence with an anchored partner—or sending a small test pulse—turns action into perception. <em>Open question (<code>B1</code>): can an action grown today serve as tomorrow's test probe?</em>
           </p>
         </div>
         <div class="card-box">
-          <div class="kicker">Stage II · Core II &amp; Overlay OS</div>
-          <h3>BudPockets &amp; HOT Core Hypothesis</h3>
+          <div class="kicker">Stage 2 · Third-Party Use &amp; OS</div>
+          <h3>Why an OS Kernel Is Needed</h3>
           <p>
-            Written modules and grown circuits share one <code>Unit</code> object. Active <code>observe()</code> waves and coupled swaps (<code>y = a*b*u</code>) force OS kernel arbitration and <code>BudPocket</code> coexistence. <em>Open hypothesis (<code>A3</code>): we hypothesize downstream <code>Promise</code> reliance carves an ordered HOT-like core with a sensitive frontier.</em>
+            Hand-written modules and grown circuits share one <code>.lo</code> format. Once downstream callers depend on them, active <code>observe()</code> probes must be arbitrated so callers don't collide, and coupled live swaps (<code>y = a*b*u = u</code>) need a temporary <code>bud</code> pocket. <em>Open hypothesis (<code>A3</code>): sustained use may lock the core while keeping edges sensitive.</em>
           </p>
         </div>
         <div class="card-box ochre-top">
-          <div class="kicker ochre">Stage III · Heredity &amp; Ecology</div>
-          <h3>Three Legacies &amp; Partner Niches</h3>
+          <div class="kicker ochre">Stage 3 · Passing Structure On</div>
+          <h3>Three Legacies</h3>
           <p>
-            Programs leave <strong>frozen answers</strong>, <strong>executable calibration questions</strong> (<code>pL &gt; c</code>), or <strong>living partners</strong>. <em>Open hypothesis (<code>Line C</code>): combining dual-channel heredity with task-as-food budgets and <code>Junction</code> fusion can upgrade pairs into evolutionary units.</em>
+            An older program can leave a <strong>frozen answer</strong>, an <strong>executable way to re-ask the question</strong> (winning whenever partner flips cost more than probing, <code>pL &gt; c</code>), or a <strong>living partner</strong>. <em>Open hypothesis (<code>Line C</code>): resource budgets plus dual-channel inheritance may let cooperating units evolve as wholes.</em>
           </p>
         </div>
       </div>
     </div>
 
+    <!-- PART 2: WHAT RUNS TODAY (60-SEC PROOF & 64-SEED RESULTS) -->
     <div class="prose">
-      <h2 id="strata">3. Four Machine Strata &amp; Experimental Machine Verbs</h2>
+      <h2 id="results">2. What Runs Today (60-Second Proof &amp; 64-Seed Results)</h2>
       <p>
-        <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/ARCHITECTURE.md"><code>ARCHITECTURE.md</code></a> separates <strong>Machine Physics</strong> from <strong>Chemistry</strong>, <strong>Biology</strong>, and <strong>Optional Speed Jets</strong> under the <em>Enum Zero-Growth Criterion</em> (demonstrated by <code>A1</code> compiling 100% into existing <code>GraphEval</code> + <code>RuleProgram</code> IR):
+        You can run both main experiments locally in about a minute:
+      </p>
+      <div class="code-box" style="margin-bottom:18px;">
+        <div class="code-head"><span>Run &amp; Export Locally (Rust 1.78+)</span><span>Terminal</span></div>
+        <pre>cargo run --release -p lo-cli -- run packages/copresence_three_act
+cargo run --release -p lo-cli -- freeze packages/copresence_three_act J_CAL
+cargo run --release -p lo-cli -- run packages/facilitated_two_day
+cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces</pre>
+      </div>
+    </div>
+
+    <div class="wide">
+      <div class="fig-card">
+        <div class="exp-mode-bar">
+          <button class="mode-btn active" id="mode-a">Experiment A · Co-Presence Calibration, Host Flip (pL &gt; c) &amp; BudPocket</button>
+          <button class="mode-btn" id="mode-b">Experiment B · Two-Day Echo Reuse (12–16 vs 22–30 Tries) &amp; 1-Line Lesion</button>
+        </div>
+
+        <div class="demo-bar">
+          <div class="step-tabs" id="step-tabs" role="tablist"></div>
+          <div class="ab-switch" id="ab-bar">
+            <button class="ab-btn on-keep" id="btn-keep">With Companion</button>
+            <button class="ab-btn" id="btn-drop">Bare Frozen Answer</button>
+          </div>
+        </div>
+
+        <svg class="full-svg" id="demo-svg" viewBox="0 0 860 278" style="background:#fcfbf8; border:1px solid var(--rule); border-radius:8px;" aria-label="Interactive walkthrough of LifeOperator experiments"></svg>
+
+        <div class="demo-prose" id="demo-prose"></div>
+        <div class="code-box">
+          <div class="code-head">
+            <span id="demo-file">packages/copresence_three_act/session.lo</span>
+            <span>Plain .lo source (0 new kernel opcodes)</span>
+          </div>
+          <pre id="demo-code"></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="wide">
+      <div class="fig-card" style="padding:14px 16px;">
+        <svg class="full-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 382">
+  <rect x="1.5" y="1.5" width="957" height="379" rx="10" fill="#FCFBF8" stroke="#E2DDD2" stroke-width="1.2"/>
+  <text x="26" y="30" font-family="Georgia, serif" font-size="14.2" font-weight="700" fill="#192129">First Empirical Benchmarks (n = 64 Seeds, Pure GraphEval + RuleProgram IR — 0 New Organ Enums)</text>
+  <text x="26" y="47" font-family="sans-serif" font-size="10.8" fill="#616B78">Generated directly from crates/lo-cli/src/copresence_bench.rs (viz/traces/04_a1_copresence_and_bud.json)</text>
+  <line x1="24" y1="57" x2="936" y2="57" stroke="#E6E1D6"/>
+  <rect x="24" y="68" width="290" height="294" rx="8" fill="#FFFFFF" stroke="#D8D2C5" stroke-width="1.1"/>
+  <text x="38" y="89" font-family="monospace" font-size="9.8" font-weight="700" fill="#165B56">A · CO-PRESENCE CALIBRATION (z = sigma * x)</text>
+  <text x="38" y="104" font-family="sans-serif" font-size="10.3" fill="#5D6673">Post-lesion sign accuracy (scaffold removed)</text>
+  <line x1="68.0" y1="268.0" x2="296.0" y2="268.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="62.0" y="271.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">0%</text>
+  <line x1="68.0" y1="196.0" x2="296.0" y2="196.0" stroke="#C5BFB2" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="62.0" y="199.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">50%</text>
+  <line x1="68.0" y1="124.0" x2="296.0" y2="124.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="62.0" y="127.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">100%</text>
+  <line x1="82.0" y1="268.0" x2="82.0" y2="272.0" stroke="#9D9688"/>
+  <text x="82.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">10</text>
+  <line x1="132.0" y1="268.0" x2="132.0" y2="272.0" stroke="#9D9688"/>
+  <text x="132.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">25</text>
+  <line x1="182.0" y1="268.0" x2="182.0" y2="272.0" stroke="#9D9688"/>
+  <text x="182.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">50</text>
+  <line x1="232.0" y1="268.0" x2="232.0" y2="272.0" stroke="#9D9688"/>
+  <text x="232.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">100</text>
+  <line x1="282.0" y1="268.0" x2="282.0" y2="272.0" stroke="#9D9688"/>
+  <text x="282.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">200</text>
+  <text x="182.0" y="297.0" text-anchor="middle" font-family="sans-serif" font-size="9.6" fill="#5D6673">Observations T alone (I(sigma; z) = 0 bits)</text>
+  <line x1="82.0" y1="124.0" x2="282.0" y2="124.0" stroke="#165B56" stroke-width="2.3"/>
+  <circle cx="82.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <circle cx="132.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <circle cx="182.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <circle cx="232.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <circle cx="282.0" cy="124.0" r="3.2" fill="#165B56"/>
+  <polygon points="82.0,184.7 132.0,198.3 182.0,202.9 232.0,180.2 282.0,182.4 282.0,200.6 232.0,198.3 182.0,220.6 132.0,216.2 82.0,202.8" fill="#9C4A22" fill-opacity="0.13"/>
+  <polyline points="82.0,193.8 132.0,207.2 182.0,211.8 232.0,189.2 282.0,191.5" fill="none" stroke="#9C4A22" stroke-width="2" stroke-dasharray="4,2.5"/>
+  <circle cx="82.0" cy="193.8" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <circle cx="132.0" cy="207.2" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <circle cx="182.0" cy="211.8" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <circle cx="232.0" cy="189.2" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <circle cx="282.0" cy="191.5" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.8"/>
+  <rect x="36" y="304" width="266" height="48" rx="5" fill="#F6F4EE" stroke="#E4DFD3"/>
+  <circle cx="47" cy="317" r="3.2" fill="#165B56"/>
+  <text x="56" y="320.5" font-family="sans-serif" font-size="9.5" font-weight="600" fill="#144540">k=1 Co-presence → Lesion &amp; .lo Freeze: 100%</text>
+  <circle cx="47" cy="332" r="3.2" fill="#FFFFFF" stroke="#9C4A22" stroke-width="1.7"/>
+  <text x="56" y="335.5" font-family="sans-serif" font-size="9.4" fill="#7A3819">Alone (T=200): 53.1% ± 6.3% (chance)</text>
+  <text x="44" y="347.5" font-family="monospace" font-size="8.5" fill="#5B6470">15% noise: k=1:81% → k=3:95% → k=5:94% → k=9:100%</text>
+  <rect x="328" y="68" width="304" height="294" rx="8" fill="#FFFFFF" stroke="#D8D2C5" stroke-width="1.1"/>
+  <text x="342" y="89" font-family="monospace" font-size="9.8" font-weight="700" fill="#165B56">B · THREE LEGACIES UNDER HOST FLIP (pL &gt; c)</text>
+  <text x="342" y="104" font-family="sans-serif" font-size="10.3" fill="#5D6673">Mean transplant cost (L = 10, probe cost c = 2)</text>
+  <line x1="368.0" y1="268.0" x2="614.0" y2="268.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="362.0" y="271.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">0</text>
+  <line x1="368.0" y1="244.0" x2="614.0" y2="244.0" stroke="#CFE0DC" stroke-width="1"/>
+  <text x="362.0" y="247.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">2</text>
+  <line x1="368.0" y1="196.0" x2="614.0" y2="196.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="362.0" y="199.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">6</text>
+  <line x1="368.0" y1="148.0" x2="614.0" y2="148.0" stroke="#ECE8DF" stroke-width="1"/>
+  <text x="362.0" y="151.5" text-anchor="end" font-family="monospace" font-size="9.2" fill="#616B78">10</text>
+  <line x1="368.0" y1="268.0" x2="368.0" y2="272.0" stroke="#9D9688"/>
+  <text x="368.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">0.0</text>
+  <line x1="417.2" y1="268.0" x2="417.2" y2="272.0" stroke="#9D9688"/>
+  <text x="417.2" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" font-weight="700" fill="#165B56">0.2*</text>
+  <line x1="491.0" y1="268.0" x2="491.0" y2="272.0" stroke="#9D9688"/>
+  <text x="491.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">0.5</text>
+  <line x1="564.8" y1="268.0" x2="564.8" y2="272.0" stroke="#9D9688"/>
+  <text x="564.8" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">0.8</text>
+  <line x1="614.0" y1="268.0" x2="614.0" y2="272.0" stroke="#9D9688"/>
+  <text x="614.0" y="283.0" text-anchor="middle" font-family="monospace" font-size="8.8" fill="#616B78">1.0</text>
+  <text x="491.0" y="297.0" text-anchor="middle" font-family="sans-serif" font-size="9.6" fill="#5D6673">Partner polarity flip probability p (p* = c/L = 0.20)</text>
+  <line x1="417.2" y1="124.0" x2="417.2" y2="268.0" stroke="#165B56" stroke-width="1.1" stroke-dasharray="3,3"/>
+  <polyline points="368.0,253.6 392.6,251.7 417.2,229.2 441.8,227.4 466.4,204.9 491.0,174.9 515.6,176.7 540.2,174.9 564.8,150.5 589.4,139.2 614.0,133.6" fill="none" stroke="#7A8494" stroke-width="1.7" stroke-dasharray="3,2.5"/>
+  <polyline points="368.0,268.0 392.6,266.1 417.2,243.6 441.8,241.8 466.4,219.2 491.0,189.2 515.6,191.1 540.2,189.2 564.8,164.9 589.4,153.6 614.0,148.0" fill="none" stroke="#9C4A22" stroke-width="2.1"/>
+  <circle cx="368.0" cy="268.0" r="2.7" fill="#9C4A22"/>
+  <circle cx="417.2" cy="243.6" r="2.7" fill="#9C4A22"/>
+  <circle cx="466.4" cy="219.2" r="2.7" fill="#9C4A22"/>
+  <circle cx="515.6" cy="191.1" r="2.7" fill="#9C4A22"/>
+  <circle cx="564.8" cy="164.9" r="2.7" fill="#9C4A22"/>
+  <circle cx="614.0" cy="148.0" r="2.7" fill="#9C4A22"/>
+  <polyline points="368.0,244.0 392.6,244.0 417.2,244.0 441.8,244.0 466.4,244.0 491.0,244.0 515.6,244.0 540.2,244.0 564.8,244.0 589.4,244.0 614.0,244.0" fill="none" stroke="#165B56" stroke-width="2.4"/>
+  <circle cx="417.2" cy="244.0" r="4.2" fill="#FFFFFF" stroke="#165B56" stroke-width="2"/>
+  <rect x="340" y="304" width="280" height="48" rx="5" fill="#F6F4EE" stroke="#E4DFD3"/>
+  <line x1="346" y1="316" x2="360" y2="316" stroke="#165B56" stroke-width="2.4"/>
+  <text x="363" y="319.5" font-family="sans-serif" font-size="9.1" font-weight="600" fill="#144540">Inherited Question (.lo + companion): 2.0 (100% acc)</text>
+  <line x1="346" y1="331" x2="359" y2="331" stroke="#9C4A22" stroke-width="2.1"/>
+  <text x="363" y="334.5" font-family="sans-serif" font-size="9.1" fill="#7A3819">Frozen Answer: cost ≈ pL (wins p &lt; 0.2; 0% on flip)</text>
+  <line x1="346" y1="345" x2="359" y2="345" stroke="#7A8494" stroke-width="1.7" stroke-dasharray="3,2"/>
+  <text x="363" y="348.5" font-family="sans-serif" font-size="9.0" fill="#596270">Pre-flip raw trace replay: 1.2 + pL (dominated)</text>
+  <rect x="646" y="68" width="290" height="294" rx="8" fill="#FFFFFF" stroke="#D8D2C5" stroke-width="1.1"/>
+  <text x="660" y="89" font-family="monospace" font-size="9.8" font-weight="700" fill="#165B56">C · OVERLAY OS KERNEL ARBITRATION</text>
+  <text x="660" y="104" font-family="sans-serif" font-size="10.3" fill="#5D6673">Coupled y = a*b*u swap &amp; concurrent observe()</text>
+  <text x="660" y="124" font-family="sans-serif" font-size="10.2" font-weight="700" fill="#192129">1. Coupled Swap (1, 1) → (2, 0.5) under y == u</text>
+  <text x="660" y="146" font-family="sans-serif" font-size="9.3" fill="#5C453B">Serial 1-by-1</text>
+  <rect x="740" y="135" width="180.0" height="15" rx="3" fill="#FBF0EA" stroke="#DFB5A1"/>
+  <text x="746" y="146" font-family="monospace" font-size="8.6" font-weight="700" fill="#9C4A22">0% pass (blocked, 0 corrupt)</text>
+  <text x="660" y="170" font-family="sans-serif" font-size="9.3" fill="#46525E">Half-staged</text>
+  <rect x="740" y="159" width="180.0" height="15" rx="3" fill="#EEF3F7" stroke="#A6B7C6"/>
+  <text x="746" y="170" font-family="monospace" font-size="8.6" font-weight="600" fill="#334554">100% held maturing (0 faults)</text>
+  <text x="660" y="194" font-family="sans-serif" font-size="9.3" font-weight="600" fill="#144540">Co-present</text>
+  <rect x="740" y="183" width="180.0" height="15" rx="3" fill="#EAF3F1" stroke="#165B56" stroke-width="1.2"/>
+  <text x="746" y="194" font-family="monospace" font-size="8.6" font-weight="700" fill="#144540">100% atomic promote (0 faults)</text>
+  <line x1="660" y1="212" x2="922" y2="212" stroke="#ECE8DF"/>
+  <text x="660" y="231" font-family="sans-serif" font-size="10.2" font-weight="700" fill="#192129">2. Concurrent Active-observe() Wave (12 Readers)</text>
+  <text x="660" y="254" font-family="sans-serif" font-size="9.5" fill="#5C453B">Uncoalesced</text>
+  <rect x="740" y="243" width="180.0" height="15" rx="3" fill="#FBF0EA" stroke="#DFB5A1"/>
+  <text x="746" y="254" font-family="monospace" font-size="8.9" font-weight="600" fill="#9C4A22">12 colliding physical probes</text>
+  <text x="660" y="278" font-family="sans-serif" font-size="9.5" font-weight="600" fill="#144540">Kernel wave</text>
+  <rect x="740" y="267" width="16.0" height="15" rx="3" fill="#165B56"/>
+  <text x="763.0" y="278" font-family="monospace" font-size="8.9" font-weight="700" fill="#144540">1 probe (11 coalesced)</text>
+  <rect x="658" y="304" width="266" height="48" rx="5" fill="#F6F4EE" stroke="#E4DFD3"/>
+  <text x="666" y="320" font-family="sans-serif" font-size="9.3" font-weight="600" fill="#192129">Why self-constructing code requires an OS:</text>
+  <text x="666" y="334" font-family="sans-serif" font-size="9.1" fill="#4E5865">Active sensing perturbs shared state; coupled</text>
+  <text x="666" y="346.5" font-family="sans-serif" font-size="9.1" fill="#4E5865">live replacements cannot step one unit alone.</text>
+</svg>
+      </div>
+      <div class="fig-cap">
+        <strong>Figure 1 (Measured across n = 64 seeds).</strong> <em>Left:</em> Watching <code>z = sigma * x</code> alone stays at chance (<code>53.1% ± 6.3%</code> at step 200); a single shared event reaches 100% and keeps working after the reference scaffold is removed. <em>Center:</em> When a host flips polarity with probability <code>p</code>, keeping the re-asking companion beats bare frozen answers right at <code>p* = c/L = 0.20</code> and beats replaying old logs everywhere. <em>Right:</em> Coupled <code>y = a*b*u = u</code> swaps pass 100% inside a <code>BudPocket</code> (vs. 0% one-by-one), while 12 concurrent readers on an active probe share 1 physical pulse.
+      </div>
+    </div>
+
+    <div class="prose">
+      <h3>Where humans still helped — and <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/challenges/01_clock_and_probe_discovery.md">Open Challenge #1</a></h3>
+      <p>
+        We spell out every piece of human scaffolding in <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/non_claims.md"><code>docs/non_claims.md</code></a>: wire roles and safety rules were supplied by the package author, and inside <code>02_shared_organ.lo</code> (Figure 2), a 1-bit task driven by a public clock pulse while Day 1's sensor stays flat is <strong>refused (<code>CalibrationFailed</code>)</strong>. Solving multi-wire clock discovery (with <code>0%</code> false shortcuts on white noise) and second-order test probes is open right now in <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/challenges/01_clock_and_probe_discovery.md"><strong>Open Challenge #1</strong></a>.
+      </p>
+    </div>
+
+    <div class="wide">
+      <div class="fig-card" style="padding:16px 20px;">
+        <svg class="full-svg" viewBox="0 0 860 228" style="background:#fcfbf8; border:1px solid var(--rule); border-radius:8px;" aria-label="Timing waveform comparing sensor-edge memory and time-slot memory">
+          <text x="26" y="28" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#192129">Open Challenge #1: Same 1 Bit of Memory, Two Different Rhythms in Time</text>
+          <text x="26" y="45" font-family="sans-serif" font-size="11.3" fill="#616B78">Six consecutive time slots of the shared resource (Busy → Cold → Ready → Busy → Cold → Ready):</text>
+          <g stroke="#EAE5DA" stroke-width="1">
+            <line x1="252" y1="56" x2="252" y2="212"/><line x1="347" y1="56" x2="347" y2="212"/>
+            <line x1="442" y1="56" x2="442" y2="212"/><line x1="537" y1="56" x2="537" y2="212"/>
+            <line x1="632" y1="56" x2="632" y2="212"/><line x1="727" y1="56" x2="727" y2="212"/>
+            <line x1="822" y1="56" x2="822" y2="212"/>
+          </g>
+          <g font-family="monospace" font-size="10.3" text-anchor="middle" fill="#5D6472">
+            <text x="299.5" y="70">Slot 1 · Busy</text><text x="394.5" y="70">Slot 2 · Cold</text>
+            <text x="489.5" y="70">Slot 3 · Ready</text><text x="584.5" y="70">Slot 4 · Busy</text>
+            <text x="679.5" y="70">Slot 5 · Cold</text><text x="774.5" y="70">Slot 6 · Ready</text>
+          </g>
+          <text x="26" y="100" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#192129">Day-1 "Free?" Sensor</text>
+          <text x="26" y="115" font-family="sans-serif" font-size="10.3" fill="#616B78">Stays flat (1 → 1) across Cold &amp; Ready</text>
+          <path d="M 252 112 L 347 112 L 347 90 L 537 90 L 537 112 L 632 112 L 632 90 L 822 90" fill="none" stroke="#4A5462" stroke-width="2"/>
+          <circle cx="537" cy="101" r="3.6" fill="#165B56"/>
+          <text x="26" y="148" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#144540">Task A · Sensor-drop flip</text>
+          <text x="26" y="163" font-family="monospace" font-size="10.1" font-weight="600" fill="#165B56">Solved today (100%)</text>
+          <path d="M 252 158 L 537 158 L 537 137 L 822 137" fill="none" stroke="#165B56" stroke-width="2.1"/>
+          <text x="26" y="194" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#7A3114">Task B · Slot-pulse flip</text>
+          <text x="26" y="209" font-family="monospace" font-size="10.1" font-weight="700" fill="#9C4A22">Open Challenge #1</text>
+          <path d="M 252 206 L 347 206 L 347 185 L 442 185 L 442 206 L 537 206 L 537 185 L 632 185 L 632 206 L 727 206 L 727 185 L 822 185" fill="none" stroke="#9C4A22" stroke-width="1.9" stroke-dasharray="5,3"/>
+          <circle cx="442" cy="195.5" r="3.6" fill="#9C4A22"/>
+          <text x="450" y="181" font-family="sans-serif" font-size="10.3" font-weight="600" fill="#9C4A22">Flips mid-window while sensor stays flat</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- PART 3: HOW THE RUNTIME IS ORGANIZED -->
+    <div class="prose">
+      <h2 id="runtime">3. How the Runtime Is Organized</h2>
+      <p>
+        To keep the core small and easy to audit, <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/ARCHITECTURE.md"><code>ARCHITECTURE.md</code></a> separates a fixed <strong>runtime kernel</strong> (cells, traces, rollback checks, budgets) from <strong><code>.lo</code> modules</strong>, <strong>learning builders</strong>, and <strong>optional native/GPU accelerators</strong>—so new abilities can be written in <code>.lo</code> without growing the kernel's instruction set:
       </p>
     </div>
 
@@ -924,103 +960,104 @@ cargo run --release -p lo-cli -- run packages/facilitated_two_day</pre>
       <table class="book-table">
         <thead>
           <tr>
-            <th style="width:24%;">Machine Verbs</th>
-            <th style="width:56%;">Operational Role for Programmers &amp; Experimenters</th>
+            <th style="width:24%;">Command / Verb</th>
+            <th style="width:56%;">What it does</th>
             <th style="width:20%;">Status</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td><code>mount</code> · <code>form_junction</code></td>
-            <td>Load <code>.lo</code> units with sealed private cells and bring unfamiliar interfaces into bounded contact.</td>
-            <td><span class="tag-run">Running v0.3.2</span></td>
+            <td>Load <code>.lo</code> units with private state and connect their public pins.</td>
+            <td><span class="tag-run">Running</span></td>
           </tr>
           <tr>
             <td><code>promise</code> · <code>hesitate</code></td>
-            <td>Atomic pre-commit rollback on internal invariants (<code>0</code> clobbers) &amp; pre-output safety brakes on hardware.</td>
-            <td><span class="tag-run">Running v0.3.2</span></td>
+            <td>Roll back unsafe updates before commit (<code>0</code> overwrites) and pause before risky hardware output.</td>
+            <td><span class="tag-run">Running</span></td>
           </tr>
           <tr>
             <td><code>trial</code> · <code>develop</code></td>
-            <td>Rehearse active probes and candidate organs inside isolated snapshots under a monotone actuation ceiling.</td>
-            <td><span class="tag-run">Running v0.3.2</span></td>
+            <td>Test probes and candidate circuits in an isolated copy under a strict probe cap.</td>
+            <td><span class="tag-run">Running</span></td>
           </tr>
           <tr>
             <td><code>bud</code> · <code>transplant</code></td>
-            <td>Transitional co-presence pockets (<code>BudPocket</code>) for coupled swaps &amp; self-recalibrating <code>.lo</code> companions.</td>
+            <td>Stage coupled live updates together (<code>BudPocket</code>) and re-check polarity in a new host.</td>
             <td><span class="tag-run">Running (A1)</span></td>
           </tr>
           <tr>
             <td><code>pin</code> · <code>follow</code> · <code>freeze</code></td>
-            <td>Lock audited revisions, track intent adaptation, or decompile grown circuits back to plain <code>.lo</code> code.</td>
-            <td><span class="tag-run">Running v0.3.2</span></td>
+            <td>Lock an audited version, follow updates, or export grown units back to plain <code>.lo</code> text.</td>
+            <td><span class="tag-run">Running</span></td>
           </tr>
           <tr>
             <td><code>lesion</code> · <code>snapshot</code> · <code>replay</code></td>
-            <td>Surgically ablate organs, save consistent-cut <strong>Living Images</strong> (with in-flight signals), and replay bit-for-bit.</td>
-            <td><span class="tag-run">Running v0.3.2</span></td>
+            <td>Disable a grown unit to test necessity, save full snapshots (with in-flight signals), and replay bit-for-bit.</td>
+            <td><span class="tag-run">Running</span></td>
           </tr>
           <tr>
             <td><code>prune</code> · <code>grow/quote</code></td>
-            <td>Metabolic pruning of idle tissue (<code>Branch #8</code>) and <code>&lt; 1,000</code>-LOC reflective self-hosting (<code>F1</code>).</td>
-            <td><span class="tag-open">Open Seed / Active</span></td>
+            <td>Drop unused state (<code>#8</code>) and move remaining builders into <code>.lo</code> so the core stays <code>&lt; 1,000</code> lines (<code>F1</code>).</td>
+            <td><span class="tag-open">Open</span></td>
           </tr>
         </tbody>
       </table>
     </div>
 
+    <!-- PART 4: LONG-TERM DIRECTIONS & CONTRIBUTING -->
     <div class="prose">
-      <h2 id="exits">4. Eight Long-Horizon Exits &amp; Entry Points by Discipline</h2>
+      <h2 id="directions">4. Long-Term Directions &amp; How to Get Involved</h2>
     </div>
 
     <div class="wide">
       <table class="book-table">
         <thead>
           <tr>
-            <th style="width:34%;">Long-Horizon Exit (<a href="https://github.com/fswd-fswd/LifeOperator/blob/main/VISION.md">VISION.md</a>)</th>
-            <th style="width:50%;">First Falsifiable Signal</th>
+            <th style="width:34%;">Goal (<a href="https://github.com/fswd-fswd/LifeOperator/blob/main/VISION.md">VISION.md</a>)</th>
+            <th style="width:50%;">Concrete test we are working toward</th>
             <th style="width:16%;">Status</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>1. Quantitative &amp; Developmental Biology Model</strong></td>
-            <td>Causal necessity ablations on co-presence calibration &amp; transient <code>BudPocket</code> handoffs.</td>
+            <td><strong>1. Model system for developmental biology</strong></td>
+            <td>Ablation tests showing when co-presence calibration and <code>bud</code> pockets are required.</td>
             <td><span class="tag-run">Running A1 + A2</span></td>
           </tr>
           <tr>
-            <td><strong>2. Fluid Intelligence Without Backpropagation</strong></td>
-            <td>Streaming concept-drift compute, recovery, and retention curves with <code>0</code> routine teacher tokens.</td>
+            <td><strong>2. Online learning without backprop</strong></td>
+            <td>Recovering from streaming drift with local traces and <code>0</code> routine LLM teacher tokens.</td>
             <td><span class="tag-open">Active / Seed</span></td>
           </tr>
           <tr>
-            <td><strong>3. Physics of Learning &amp; Acquirability Complexity</strong></td>
-            <td>Probe/dissipation bounds &amp; HOT-controlled causal phase-clamping Pareto fronts.</td>
+            <td><strong>3. Cost &amp; tradeoffs of acquiring programs</strong></td>
+            <td>Measuring probe cost vs. forgetting and testing whether stable cores emerge (<code>A3</code>).</td>
             <td><span class="tag-open">Seed A3, B2</span></td>
           </tr>
           <tr>
-            <td><strong>4. Intrinsically Bounded Adaptation &amp; Lab Machines</strong></td>
-            <td><code>0</code> safety violations across <code>0% → 100%</code> Ship-of-Theseus turnover &amp; drifted instruments.</td>
+            <td><strong>4. Safe live software &amp; lab machines</strong></td>
+            <td><code>0</code> safety violations while replacing <code>100%</code> of running parts or drifting instruments.</td>
             <td><span class="tag-run">Foothold + A2</span></td>
           </tr>
           <tr>
-            <td><strong>5. Open-Ended Evolution &amp; Symbiotic Layering</strong></td>
-            <td>Non-plateauing evolutionary activity &amp; spontaneous <code>Junction</code> evolutionary transitions.</td>
+            <td><strong>5. Co-evolution &amp; higher-level units</strong></td>
+            <td>Seeing cooperating pairs reproduce and compete under resource budgets.</td>
             <td><span class="tag-open">Seed C1–C2</span></td>
           </tr>
           <tr>
-            <td><strong>6. Mechanized Experimental Science</strong></td>
-            <td>Autonomous readable multi-rhythm circuit discovery (<code>0%</code> false shortcuts on noise).</td>
+            <td><strong>6. Automated readable experiments</strong></td>
+            <td>Discovering multi-rhythm circuits from black-box tests (<code>0%</code> noise shortcuts).</td>
             <td><span class="tag-open">Active B1</span></td>
           </tr>
           <tr>
-            <td><strong>7. Self-Maintaining, Non-Decaying Software</strong></td>
-            <td>Live upstream polarity/protocol drift healed via <code>follow</code> + <code>.lo</code> calibration companions.</td>
+            <td><strong>7. Software that repairs upstream drift</strong></td>
+            <td>Adapters that detect changed partner conventions and recalibrate safely.</td>
             <td><span class="tag-run">Running A1</span></td>
           </tr>
           <tr>
-            <td><strong>8. Locally Owned Intelligence &amp; Living Images</strong></td>
-            <td>Browser WASM playground &amp; portable <strong>Living Images</strong> exchanged across independent hosts.</td>
+            <td><strong>8. Local, ownable <code>.lo</code> intelligence</strong></td>
+            <td>Zero-install browser playground and shareable snapshots across machines.</td>
             <td><span class="tag-open">Active F2</span></td>
           </tr>
         </tbody>
@@ -1030,54 +1067,54 @@ cargo run --release -p lo-cli -- run packages/facilitated_two_day</pre>
     <div class="prose">
       <div class="disc-list">
         <div class="disc-row">
-          <div><div class="disc-name">Developmental &amp; Evolutionary Biology</div><span class="disc-mod">Line A &amp; Line C</span></div>
-          <p class="disc-body">Test where epithelial renewal pockets, cortical inheritance, or partner co-evolution diverge from <code>A1/C1</code>, or propose necessity ablations in <a href="https://github.com/fswd-fswd/LifeOperator/discussions">Discussions</a>.</p>
+          <div><div class="disc-name">Biology</div><span class="disc-mod">Line A &amp; Line C</span></div>
+          <p class="disc-body">Tell us where real epithelial pockets, cortical inheritance, or partner co-evolution break our <code>A1/C1</code> assumptions (<a href="https://github.com/fswd-fswd/LifeOperator/discussions">Discussions</a>).</p>
         </div>
         <div class="disc-row">
           <div><div class="disc-name">Physics &amp; Complex Systems</div><span class="disc-mod">Line A3 &amp; Branch #13</span></div>
-          <p class="disc-body">Attack commitment-capacity / jamming bounds, directional perturbation anisotropy, and HOT-vs-criticality controls.</p>
+          <p class="disc-body">Propose clean controls for testing core-vs-edge sensitivity without mistaking engineered tradeoffs for criticality.</p>
         </div>
         <div class="disc-row">
-          <div><div class="disc-name">Neuroscience &amp; Continual ML</div><span class="disc-mod">Line B &amp; Challenge #1</span></div>
-          <p class="disc-body">Tackle <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/challenges/01_clock_and_probe_discovery.md"><strong>Open Challenge #1</strong></a>, local three-factor liquid units (<code>B3</code>), or detachable Python LLM teachers (<code>python/</code>).</p>
+          <div><div class="disc-name">Neuroscience &amp; ML</div><span class="disc-mod">Line B &amp; Challenge #1</span></div>
+          <p class="disc-body">Try <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/challenges/01_clock_and_probe_discovery.md"><strong>Open Challenge #1</strong></a>, test local eligibility rules (<code>B3</code>), or plug in LLM teachers via <code>python/</code>.</p>
         </div>
         <div class="disc-row">
-          <div><div class="disc-name">Artificial Life &amp; PL / OS</div><span class="disc-mod">Line C &amp; Foundation F1–F2</span></div>
-          <p class="disc-body">Co-design metabolic task-as-food ecologies, migrate legacy Day-1/2 motifs into <code>.lo</code> userland (<code>&lt; 1,000</code>-LOC physics core), or compile the playground to WebAssembly.</p>
+          <div><div class="disc-name">Artificial Life, PL &amp; OS</div><span class="disc-mod">Line C &amp; Foundation F1–F2</span></div>
+          <p class="disc-body">Help design task-budget ecologies, move remaining Day-1/2 templates out into <code>.lo</code>, or build the WebAssembly playground.</p>
         </div>
       </div>
 
-      <h2 id="declarations">5. Selected Lineage, Honest Boundaries &amp; Open Lab Culture</h2>
+      <!-- PART 5: BACKGROUND & LIMITS -->
+      <h2 id="limits">5. Background, Explicit Limits &amp; Build</h2>
       <p>
-        Full historical and contemporary (2019–2026) annotations live in <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/related_work.md"><code>docs/related_work.md</code></a>:
+        Full annotations of related work (2019–2026 and classical foundations) are in <a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/related_work.md"><code>docs/related_work.md</code></a>:
       </p>
       <ul>
-        <li><strong>Developmental Biology &amp; Structural Inheritance:</strong> Beisson &amp; Sonneborn (1965); Knudsen &amp; Brainard (1991); Gerhart &amp; Kirschner (2007); Galenza et al. (<em>Nature Cell Biology</em> 2023); Levin (2022–2024).</li>
-        <li><strong>Active Identification &amp; Continual Learning:</strong> Moore (1956); Angluin (<code>L*</code>); Drescher (1991); Kawai &amp; Ölveczky (2015); Sutton (<code>OaK</code>, 2022–2025).</li>
-        <li><strong>Statistical Physics of Constraints &amp; Learning:</strong> Ashby (1952); Carlson &amp; Doyle (HOT, 1999); Still et al. (2012); Stern et al. (<em>PRL</em> 2025).</li>
-        <li><strong>Artificial Life &amp; Evolutionary Transitions:</strong> Hinton &amp; Nowlan (1987); Fontana &amp; Buss (<code>AlChemy</code>, 1994); Ludwig et al. (2000); Hammerschmidt et al. (2014); Agüera y Arcas et al. (<code>BFF</code>, 2024).</li>
-        <li><strong>Live Operating Environments &amp; Transactional Systems:</strong> Smalltalk-80; Chandy &amp; Lamport (1985); EROS; TxOS; Theseus OS (2020); Syndicate Dataspace OS; HVM2.</li>
+        <li><strong>Biology:</strong> Beisson &amp; Sonneborn (1965); Knudsen &amp; Brainard (1991); Gerhart &amp; Kirschner (2007); Galenza et al. (2023); Levin (2022–2024).</li>
+        <li><strong>Active Learning &amp; Continual AI:</strong> Moore (1956); Angluin (<code>L*</code>); Drescher (1991); Kawai &amp; Ölveczky (2015); Sutton (<code>OaK</code>).</li>
+        <li><strong>Physics &amp; Learning:</strong> Ashby (1952); Carlson &amp; Doyle (HOT, 1999); Still et al. (2012); Stern et al. (<em>PRL</em> 2025).</li>
+        <li><strong>Artificial Life:</strong> Hinton &amp; Nowlan (1987); Fontana &amp; Buss (1994); Ludwig et al. (2000); Hammerschmidt et al. (2014); BFF (2024).</li>
+        <li><strong>Live Systems:</strong> Smalltalk-80; Chandy &amp; Lamport (1985); EROS; TxOS; Theseus OS (2020); Syndicate; HVM2.</li>
       </ul>
 
       <div class="decl-box">
-        <h3>Explicit Scope &amp; Non-Claims (<a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/non_claims.md">docs/non_claims.md</a>)</h3>
+        <h3>What We Do Not Claim (<a href="https://github.com/fswd-fswd/LifeOperator/blob/main/docs/non_claims.md">docs/non_claims.md</a>)</h3>
         <ul>
-          <li><strong>Zero mutations in the dark &amp; hardware brakes:</strong> Mounted <code>.lo</code> units execute deterministically (<code>0</code> probes and <code>0</code> mutations when untroubled); irreversible external devices rely on pre-output <code>Hesitate</code> gating.</li>
-          <li><strong>Methodological candor:</strong> First-order Jacobian checks (<code>RankDeficientNeedsTopology</code>) are local heuristics with explicit nonlinear (<code>Y = u + v²</code>) and asynchronous (<code>y = a*b*u</code>) boundary cases; Day-2 raw-echo retention is disclosed as a designer-seeded mechanism pending <code>Roadmap B2</code>; heavy tails require HOT and stationary-replay controls before claiming criticality.</li>
-          <li><strong>Open horizon:</strong> Population evolution (<code>Line C</code>), liquid plasticity (<code>B3</code>), <code>0% → 100%</code> Theseus turnover (<code>A2</code>), and WASM compilation (<code>F2</code>) remain open targets, not overstated as completed.</li>
+          <li>Mounted <code>.lo</code> units never mutate on their own when nothing is failing (<code>0</code> probes when untroubled); irreversible external devices rely on pre-output pauses (<code>Hesitate</code>) rather than rollback.</li>
+          <li>Local derivative checks (<code>lo-evolve</code>) are first-order heuristics with explicit nonlinear (<code>Y = u + v²</code>) and asynchronous (<code>y = a*b*u</code>) edge cases; Day-2 echo retention was designed by hand pending <code>Roadmap B2</code>; and <code>A3</code>, <code>B3</code>, <code>Line C</code>, and <code>F2</code> are still open research.</li>
         </ul>
       </div>
 
       <div class="decl-box">
-        <h3>Open Research Culture &amp; Dual Licensing (<a href="https://github.com/fswd-fswd/LifeOperator/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>)</h3>
+        <h3>License &amp; Collaboration (<a href="https://github.com/fswd-fswd/LifeOperator/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>)</h3>
         <ul>
-          <li><strong>Participate with or without a Pull Request:</strong> Dual-licensed under <code>MIT OR Apache-2.0</code> (<code>Signed-off-by</code> DCO 1.1). Publish standalone <code>.lo</code> organisms, post counterexamples or biological critiques in <a href="https://github.com/fswd-fswd/LifeOperator/discussions">GitHub Discussions</a> or <a href="https://github.com/fswd-fswd/LifeOperator/issues">Issues</a>, or email <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a>.</li>
+          <li>Dual-licensed under <code>MIT OR Apache-2.0</code> (<code>Signed-off-by</code> DCO 1.1). Standalone <code>.lo</code> packages, counterexamples, and critiques via <a href="https://github.com/fswd-fswd/LifeOperator/discussions">Discussions</a>, <a href="https://github.com/fswd-fswd/LifeOperator/issues">Issues</a>, or <a href="mailto:wenggehua@westlake.edu.cn">wenggehua@westlake.edu.cn</a> are credited directly alongside code.</li>
         </ul>
       </div>
 
       <details class="appendix">
         <summary>
-          <span>Technical Appendix: Build Commands &amp; Live 64-Seed Verification Ledger</span>
+          <span>Technical Appendix: Build Commands &amp; 64-Seed Verification Ledger</span>
           <span style="font-family:var(--mono); font-size:0.78rem; color:var(--teal);">Expand ↓</span>
         </summary>
         <div style="margin-top:16px;">
@@ -1134,15 +1171,15 @@ cargo run -p lo-evolve --example three_author_inheritance</pre>
         steps: [
           {
             file: "packages/copresence_three_act/02_uncalibrated_sensor.lo",
-            prose: `<p>An uncalibrated channel emits <code>raw_z = true_sigma * x</code> where <code>true_sigma in {-1, +1}</code> is private and <code>x in {-1, +1}</code> is symmetric. Because <code>I(sigma; z_1:T) = 0</code> bits for every horizon <code>T</code>, running alone for 200 steps stays stuck at <strong>53.1% ± 6.3%</strong> chance; <code>CoPresenceConstructor</code> honestly refuses to guess.</p>`,
+            prose: `<p>This wire only sees <code>raw_z = true_sigma * x</code>, where <code>true_sigma</code> is private and <code>x</code> is equally likely to be <code>+1</code> or <code>-1</code>. Watching <code>raw_z</code> alone never reveals the sign: even after 200 steps, accuracy stays at chance (<strong>53.1% ± 6.3%</strong>), so the builder refuses to guess.</p>`,
             code: `unit UncalibratedSensor (owner = sensor_host) {
-  private cell true_sigma : Int = -1   <span class="c-dim">// sealed from JunctionView</span>
-  cell raw_z              : Int = 0    <span class="c-dim">// marginal distribution is 50/50 under +1 or -1</span>
+  private cell true_sigma : Int = -1   <span class="c-dim">// hidden from neighbors</span>
+  cell raw_z              : Int = 0    <span class="c-dim">// 50/50 under +1 or -1</span>
 }`
           },
           {
             file: "lifeop freeze packages/copresence_three_act J_CAL",
-            prose: `<p>One shared event (<code>k = 1</code>) alongside a temporary <code>ReferenceScaffold</code> pins down <code>sigma_hat = -1</code>. We then <strong>surgically lesion the scaffold (<code>active = false</code>)</strong> and export the grown unit to plain <code>.lo</code> code (<code>0</code> new IR enum variants). Independent third-party callers reach <strong>100% accuracy</strong> with zero scaffold dependency.</p>`,
+            prose: `<p>One shared event (<code>k = 1</code>) alongside a temporary reference unit fixes <code>sigma_hat = -1</code>. We then disable that reference unit (<code>active = false</code>) and export plain <code>.lo</code> code. Independent callers keep running at <strong>100% accuracy</strong> with the reference unit gone.</p>`,
             code: `unit J_CAL_grown_unit (owner = caller_13) {
   cell J_CAL__sigma_hat : Int = -1
   observe calibrated_x_obs = (J_CAL__sigma_hat * raw_z)
@@ -1156,12 +1193,12 @@ cargo run -p lo-evolve --example three_author_inheritance</pre>
           null,
           {
             file: "packages/copresence_three_act/session.lo (BudPocket)",
-            prose: `<p>Under live invariant <code>coupled_y == signal_u</code> where <code>coupled_y = gain_a * gain_b * signal_u</code>, moving <code>(1, 1) → (2, 0.5)</code> one unit at a time fails <strong>100% of single-unit steps</strong> at the <code>Promise</code> gate. Staging <code>gain_a = 2.0</code> inside a <code>BudPocket</code> holds promotion safely in <code>Maturing</code> (<code>0</code> live faults) until <code>gain_b = 0.5</code> arrives, then promotes atomically at <strong>100%</strong>.</p>`,
+            prose: `<p>Under the live rule <code>coupled_y == signal_u</code> (where <code>coupled_y = gain_a * gain_b * signal_u</code>), moving <code>(1, 1) → (2, 0.5)</code> one unit at a time fails every time at the safety gate. Staging <code>gain_a = 2.0</code> inside a <code>BudPocket</code> holds it safely until <code>gain_b = 0.5</code> arrives, then switches both together at <strong>100%</strong>.</p>`,
             code: `open_bud GainSwapPocket (parents = [AlignedEffector])
 stage_bud GainSwapPocket (gain_a = 2.0)
-<span class="c-dim">promote_bud GainSwapPocket expect_promoted = false   // held maturing, 0 live Promise faults</span>
+<span class="c-dim">promote_bud GainSwapPocket expect_promoted = false   // held maturing, 0 live faults</span>
 stage_bud GainSwapPocket (gain_b = 0.5)
-<span class="c-em">promote_bud GainSwapPocket expect_promoted = true    // atomic cut: (2.0, 0.5), coupled_y == 4.0</span>`
+<span class="c-em">promote_bud GainSwapPocket expect_promoted = true    // switched together: (2.0, 0.5), coupled_y == 4.0</span>`
           }
         ]
       },
@@ -1178,7 +1215,7 @@ stage_bud GainSwapPocket (gain_b = 0.5)
         steps: [
           {
             file: "packages/facilitated_two_day/02_shared_organ.lo",
-            prose: `<p>Owner B's shared resource cycles through <em>Busy</em>, <em>Cold</em>, and <em>Ready</em> while its passive label always reads <code>"ONLINE"</code>. Before any caller fails, nothing is built: <code>0</code> test pulses and <code>0</code> extra state cells.</p>`,
+            prose: `<p>Owner B's shared resource cycles through <em>Busy</em>, <em>Cold</em>, and <em>Ready</em> while its status label always reads <code>"ONLINE"</code>. Before any caller fails, nothing is built: <code>0</code> test pulses and <code>0</code> extra state cells.</p>`,
             code: `unit SharedOrgan (owner = owner_b) {
   private cell b_owner_reserved : Int  = 0
   cell b_public_status          : Text = "ONLINE"
@@ -1187,7 +1224,7 @@ stage_bud GainSwapPocket (gain_b = 0.5)
           },
           {
             file: "Exported .lo view after Day 1",
-            prose: `<p>After Day-1 trouble on a cold slot, isolated rehearsal discovers a 3-way echo (<code>0</code> owner clobbers), gives Day 1 its binary <em>"free?"</em> check, and retains the raw 3-way echo in <code>J_SHARED__raw_echo_tap</code>.</p>`,
+            prose: `<p>After failing on a cold slot on Day 1, sandbox rehearsal discovers a 3-way echo (<code>0</code> owner overwrites), gives Day 1 its binary <em>"free?"</em> check, and keeps the raw 3-way echo in <code>J_SHARED__raw_echo_tap</code>.</p>`,
             code: `observe safe_window_sense active_probe(
   probe = micro_ping, echo = b_echo_bus,
   <span class="c-em">tap = J_SHARED__raw_echo_tap</span>, positive = ["ECHO_COLD", "ECHO_PRIMED"],
@@ -1196,7 +1233,7 @@ stage_bud GainSwapPocket (gain_b = 0.5)
           },
           {
             file: "Exported .lo view after Day 2",
-            prose: `<p>Day 2 needs <em>Ready</em> slots only. Branching directly off Day 1's kept echo finishes in <strong>12–16 simulated tries</strong> across seeds <code>0–63</code> versus <strong>22–30 tries</strong> from scratch (mechanism verified; general retention learning is open in <code>Roadmap B2</code>).</p>`,
+            prose: `<p>Day 2 needs <em>Ready</em> slots only. Branching off Day 1's kept echo finishes in <strong>12–16 tries</strong> across seeds <code>0–63</code> versus <strong>22–30 tries</strong> from scratch (general retention learning is open in <code>Roadmap B2</code>).</p>`,
             code: `<span class="c-em">observe exapt_opportunistic_direct_commit_sense tap_exapt(</span>
   upstream = safe_window_sense, tap = J_SHARED__raw_echo_tap,
   positive = ["ECHO_PRIMED"], out = J_SHARED__exapt_opportunistic_direct_commit_cell
@@ -1221,9 +1258,9 @@ stage_bud GainSwapPocket (gain_b = 0.5)
           <text x="50" y="146" font-family="monospace" font-size="10.3" fill="#616B78">P(z=+1) = P(z=-1) = 0.5</text>
 
           <rect x="304" y="54" width="252" height="176" rx="9" fill="#FDF7F3" stroke="#D9A38C" stroke-dasharray="5,4"/>
-          <text x="430" y="122" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#823918">I(sigma; z_1:T) = 0 bits</text>
-          <text x="430" y="146" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#6E5246">53.1% ± 6.3% at T = 200</text>
-          <text x="430" y="168" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#9C4A22">Honest Refusal (0 guesses)</text>
+          <text x="430" y="122" text-anchor="middle" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#823918">No way to tell ±1 apart</text>
+          <text x="430" y="146" text-anchor="middle" font-family="sans-serif" font-size="11.5" fill="#6E5246">53.1% ± 6.3% at step 200</text>
+          <text x="430" y="168" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#9C4A22">Refuses to guess</text>
 
           <rect x="612" y="54" width="214" height="176" rx="9" fill="#FFFFFF" stroke="#D5CFC2"/>
           <text x="628" y="82" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#192129">Aligned Effector</text>
@@ -1237,26 +1274,26 @@ stage_bud GainSwapPocket (gain_b = 0.5)
           <text x="50" y="94" font-family="monospace" font-size="10.5" fill="#4E5865">raw_z = -1 (at k=1)</text>
           <rect x="34" y="172" width="214" height="68" rx="8" fill="#F6F4EE" stroke="#C8C1B1" stroke-dasharray="4,3"/>
           <text x="50" y="197" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#616B78">Reference Scaffold</text>
-          <text x="50" y="216" font-family="monospace" font-size="10.2" fill="#9C4A22">Lesioned after k=1 (active=false)</text>
+          <text x="50" y="216" font-family="monospace" font-size="10.2" fill="#9C4A22">Disabled after k=1 (active=false)</text>
 
           <rect x="302" y="54" width="256" height="176" rx="9" fill="#EAF3F1" stroke="#165B56" stroke-width="1.5"/>
-          <text x="430" y="86" text-anchor="middle" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#144540">Frozen .lo Organ + Companion</text>
-          <text x="430" y="108" text-anchor="middle" font-family="monospace" font-size="10.4" fill="#165B56">sigma_hat = -1 · 0 new IR enums</text>
+          <text x="430" y="86" text-anchor="middle" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#144540">Frozen .lo + Helper</text>
+          <text x="430" y="108" text-anchor="middle" font-family="monospace" font-size="10.4" fill="#165B56">sigma_hat = -1 · 0 new opcodes</text>
           <line x1="324" y1="122" x2="536" y2="122" stroke="#C5DCD7"/>
           <text x="430" y="146" text-anchor="middle" font-family="sans-serif" font-size="11.4" fill="#192129">calibrated_x = sigma_hat * raw_z</text>
           <text x="430" y="168" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#144540">+ recalibrate_polarity(arg)</text>
 
           <rect x="612" y="54" width="214" height="176" rx="9" fill="#FFFFFF" stroke="#165B56"/>
           <text x="628" y="84" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#192129">3rd-Party Caller C</text>
-          <text x="628" y="110" font-family="sans-serif" font-size="11.4" fill="#144540" font-weight="600">100% post-lesion accuracy</text>
-          <text x="628" y="132" font-family="monospace" font-size="10.2" fill="#616B78">0 constructors · 0 scaffold</text>
+          <text x="628" y="110" font-family="sans-serif" font-size="11.4" fill="#144540" font-weight="600">100% post-removal accuracy</text>
+          <text x="628" y="132" font-family="monospace" font-size="10.2" fill="#616B78">0 builders · 0 scaffold</text>
         `;
       } else if (s === 2) {
         body = bare ? `
           <rect x="34" y="54" width="214" height="176" rx="9" fill="#FDF7F3" stroke="#9C4A22" stroke-width="1.4"/>
-          <text x="50" y="82" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#823918">Transplant / Flipped Host</text>
+          <text x="50" y="82" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#823918">Flipped Host</text>
           <text x="50" y="106" font-family="monospace" font-size="10.6" fill="#9C4A22">true_sigma: -1 → +1</text>
-          <text x="50" y="130" font-family="sans-serif" font-size="11.2" fill="#5C453B">Pre-flip raw trace still says -1</text>
+          <text x="50" y="130" font-family="sans-serif" font-size="11.2" fill="#5C453B">Old trace still says -1</text>
 
           <rect x="302" y="54" width="256" height="176" rx="9" fill="#FDF7F3" stroke="#D89274" stroke-dasharray="5,3"/>
           <text x="430" y="92" text-anchor="middle" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#823918">Bare Frozen Answer</text>
@@ -1265,17 +1302,17 @@ stage_bud GainSwapPocket (gain_b = 0.5)
           <text x="430" y="160" text-anchor="middle" font-family="monospace" font-size="10.6" font-weight="700" fill="#9C4A22">AssumptionInvalidated (cost pL)</text>
 
           <rect x="612" y="54" width="214" height="176" rx="9" fill="#FFFFFF" stroke="#9C4A22"/>
-          <text x="628" y="84" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#192129">Promise Commit Gate</text>
+          <text x="628" y="84" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#192129">Safety Gate</text>
           <text x="628" y="110" font-family="sans-serif" font-size="11.3" fill="#823918">0% accuracy on flipped host</text>
-          <text x="628" y="132" font-family="monospace" font-size="10.2" fill="#165B56">Rolled back: 0 live corruptions</text>
+          <text x="628" y="132" font-family="monospace" font-size="10.2" fill="#165B56">Rolled back: 0 corruptions</text>
         ` : `
           <rect x="34" y="54" width="214" height="176" rx="9" fill="#FFFFFF" stroke="#165B56" stroke-width="1.4"/>
-          <text x="50" y="82" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#192129">Transplant / Flipped Host</text>
+          <text x="50" y="82" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#192129">Flipped Host</text>
           <text x="50" y="106" font-family="monospace" font-size="10.6" fill="#165B56">true_sigma: -1 → +1</text>
           <text x="50" y="130" font-family="sans-serif" font-size="11.2" fill="#4E5865">1 probe witness at cost c = 2</text>
 
           <rect x="302" y="54" width="256" height="176" rx="9" fill="#EAF3F1" stroke="#165B56" stroke-width="1.6"/>
-          <text x="430" y="88" text-anchor="middle" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#144540">Inherited Question Companion</text>
+          <text x="430" y="88" text-anchor="middle" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#144540">Re-Asking Helper</text>
           <text x="430" y="112" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#165B56">1. invalidate → Hesitate brake</text>
           <text x="430" y="134" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#165B56">2. recalibrate_polarity → +1</text>
           <text x="430" y="162" text-anchor="middle" font-family="sans-serif" font-size="11.4" font-weight="700" fill="#144540">Wins whenever pL &gt; c (p &gt; 0.20)</text>
@@ -1290,25 +1327,25 @@ stage_bud GainSwapPocket (gain_b = 0.5)
           <rect x="34" y="54" width="214" height="176" rx="9" fill="#FFFFFF" stroke="#165B56"/>
           <text x="50" y="82" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#192129">Live Pipeline (100% Up)</text>
           <text x="50" y="106" font-family="monospace" font-size="10.5" fill="#165B56">(gain_a, gain_b) = (1.0, 1.0)</text>
-          <text x="50" y="130" font-family="sans-serif" font-size="11.2" fill="#4E5865">Promise: a * b * u == u</text>
-          <text x="50" y="152" font-family="monospace" font-size="10.1" fill="#9C4A22">Serial 1-by-1: 0% pass</text>
+          <text x="50" y="130" font-family="sans-serif" font-size="11.2" fill="#4E5865">Rule: a * b * u == u</text>
+          <text x="50" y="152" font-family="monospace" font-size="10.1" fill="#9C4A22">One-by-one: 0% pass</text>
 
           <rect x="302" y="54" width="256" height="176" rx="9" fill="#EAF3F1" stroke="#165B56" stroke-width="1.6"/>
-          <text x="430" y="86" text-anchor="middle" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#144540">Transitional BudPocket</text>
-          <text x="430" y="112" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#4E5865">Stage 1: a_bud=2.0 (held maturing)</text>
-          <text x="430" y="134" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#144540">Stage 2: b_bud=0.5 (2.0*0.5 == 1)</text>
-          <text x="430" y="162" text-anchor="middle" font-family="sans-serif" font-size="11.4" font-weight="700" fill="#165B56">Atomic Verify-and-Promote</text>
+          <text x="430" y="86" text-anchor="middle" font-family="Georgia, serif" font-size="13.8" font-weight="700" fill="#144540">BudPocket</text>
+          <text x="430" y="112" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#4E5865">Step 1: a=2.0 (held maturing)</text>
+          <text x="430" y="134" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#144540">Step 2: b=0.5 (2.0*0.5 == 1)</text>
+          <text x="430" y="162" text-anchor="middle" font-family="sans-serif" font-size="11.4" font-weight="700" fill="#165B56">Switch Both Together</text>
 
           <rect x="612" y="54" width="214" height="176" rx="9" fill="#FFFFFF" stroke="#165B56"/>
-          <text x="628" y="84" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#192129">Post-Handoff State</text>
+          <text x="628" y="84" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#192129">After Handoff</text>
           <text x="628" y="108" font-family="monospace" font-size="10.5" fill="#144540">(gain_a, gain_b) = (2.0, 0.5)</text>
           <text x="628" y="132" font-family="sans-serif" font-size="11.3" font-weight="600" fill="#165B56">100% promoted · 0 live faults</text>
         `;
       }
       svg.innerHTML = `
         <text x="34" y="30" font-family="monospace" font-size="10.1" font-weight="600" fill="#616B78">UPSTREAM / INCUMBENT</text>
-        <text x="430" y="30" text-anchor="middle" font-family="monospace" font-size="10.1" font-weight="600" fill="#165B56">BOUNDARY ORGAN / BUDPOCKET</text>
-        <text x="612" y="30" font-family="monospace" font-size="10.1" font-weight="600" fill="#616B78">DOWNSTREAM / COMMIT GATE</text>
+        <text x="430" y="30" text-anchor="middle" font-family="monospace" font-size="10.1" font-weight="600" fill="#165B56">BOUNDARY MODULE / BUDPOCKET</text>
+        <text x="612" y="30" font-family="monospace" font-size="10.1" font-weight="600" fill="#616B78">DOWNSTREAM / SAFETY GATE</text>
         ${body}
       `;
     }
@@ -1326,39 +1363,39 @@ stage_bud GainSwapPocket (gain_b = 0.5)
                     <text x="430" y="155" text-anchor="middle" font-family="sans-serif" font-size="11.4" fill="#858D9C">0 test pulses · 0 extra state</text>`;
       } else if (s === 1) {
         midInner = `<rect x="310" y="76" width="240" height="56" rx="7" fill="#FFFFFF" stroke="#165B56" stroke-width="1.3"/>
-                    <text x="430" y="101" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#192129">Preserved 3-Way Echo Tap</text>
+                    <text x="430" y="101" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#192129">Kept 3-Way Echo Tap</text>
                     <text x="430" y="119" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#4D6662">Busy | Cold | Ready</text>
                     <rect x="310" y="158" width="240" height="44" rx="7" fill="#EAF3F1" stroke="#9AC4BC"/>
                     <text x="430" y="185" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#144540">Day-1 Binary "Free?" Output</text>`;
       } else if (s === 2) {
         midInner = `<rect x="310" y="64" width="240" height="50" rx="7" fill="#FFFFFF" stroke="#165B56" stroke-width="1.3"/>
-                    <text x="430" y="88" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#192129">Preserved 3-Way Echo Tap</text>
+                    <text x="430" y="88" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="600" fill="#192129">Kept 3-Way Echo Tap</text>
                     <text x="430" y="104" text-anchor="middle" font-family="monospace" font-size="10.3" fill="#4D6662">Busy | Cold | Ready</text>
                     <rect x="320" y="148" width="220" height="58" rx="7" fill="#EAF3F1" stroke="#165B56" stroke-width="1.4"/>
                     <text x="430" y="173" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#144540">Day-2 Ready-Only Filter</text>
                     <text x="430" y="192" text-anchor="middle" font-family="monospace" font-size="10.2" fill="#165B56">12–16 tries (vs 22–30 cold)</text>`;
       } else if (!drop) {
         midInner = `<rect x="308" y="76" width="244" height="126" rx="8" fill="#FFFFFF" stroke="#165B56" stroke-width="1.5"/>
-                    <text x="430" y="106" text-anchor="middle" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#144540">Exported .lo Organ</text>
+                    <text x="430" y="106" text-anchor="middle" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#144540">Exported .lo Module</text>
                     <text x="430" y="128" text-anchor="middle" font-family="monospace" font-size="10.4" fill="#616B78">0 builders running</text>
-                    <text x="430" y="158" text-anchor="middle" font-family="sans-serif" font-size="11.4" font-weight="600" fill="#165B56">Intercepts Cold ("NONE") · Commits Ready</text>`;
+                    <text x="430" y="158" text-anchor="middle" font-family="sans-serif" font-size="11.4" font-weight="600" fill="#165B56">Blocks Cold ("NONE") · Runs Ready</text>`;
       } else {
         midInner = `<rect x="308" y="76" width="244" height="126" rx="8" fill="none" stroke="#D9A38C" stroke-dasharray="4,4"/>
                     <text x="430" y="112" text-anchor="middle" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#823918">Exported .lo Removed</text>
                     <rect x="332" y="140" width="196" height="34" rx="6" fill="#FCEAE2" stroke="#D89274"/>
-                    <text x="430" y="161" text-anchor="middle" font-family="monospace" font-size="10.8" font-weight="700" fill="#9C4A22">Strikes Cold → "COLD_MISS"</text>`;
+                    <text x="430" y="161" text-anchor="middle" font-family="monospace" font-size="10.8" font-weight="700" fill="#9C4A22">Hits Cold → "COLD_MISS"</text>`;
       }
       svg.innerHTML = `
         <text x="34" y="30" font-family="monospace" font-size="10.1" font-weight="600" fill="#616B78">SHARED RESOURCE (OWNER B)</text>
-        <text x="430" y="30" text-anchor="middle" font-family="monospace" font-size="10.1" font-weight="600" fill="${drop ? '#9C4A22' : '#165B56'}">GROWN BOUNDARY ORGAN (.LO)</text>
+        <text x="430" y="30" text-anchor="middle" font-family="monospace" font-size="10.1" font-weight="600" fill="${drop ? '#9C4A22' : '#165B56'}">GROWN MODULE (.LO)</text>
         <text x="618" y="30" font-family="monospace" font-size="10.1" font-weight="600" fill="#616B78">INDEPENDENT CALLERS</text>
         <rect x="34" y="48" width="208" height="196" rx="9" fill="#FFFFFF" stroke="#D5CFC2"/>
         <text x="50" y="74" font-family="Georgia, serif" font-size="13.6" font-weight="700" fill="#192129">Shared Resource</text>
-        <text x="50" y="94" font-family="sans-serif" font-size="11" fill="#616B78">Passive label: "ONLINE"</text>
+        <text x="50" y="94" font-family="sans-serif" font-size="11" fill="#616B78">Status label: "ONLINE"</text>
         <text x="50" y="126" font-family="sans-serif" font-size="11.3" fill="#5A2723">• Busy (owner reserved)</text>
         <text x="50" y="152" font-family="sans-serif" font-size="11.3" fill="#5C4014">• Cold (free, unprimed)</text>
         <text x="50" y="178" font-family="sans-serif" font-size="11.3" fill="#154641">• Ready (free &amp; primed)</text>
-        <text x="50" y="218" font-family="monospace" font-size="10" fill="#165B56">Promise: 0 owner clobbers</text>
+        <text x="50" y="218" font-family="monospace" font-size="10" fill="#165B56">Rule: 0 owner overwrites</text>
         <rect x="288" y="48" width="284" height="196" rx="10" fill="${midFill}" stroke="${midBorder}" stroke-width="1.3" ${midDash}/>
         ${midInner}
         <rect x="618" y="48" width="208" height="196" rx="9" fill="#FFFFFF" stroke="#D5CFC2"/>
@@ -1404,18 +1441,18 @@ stage_bud GainSwapPocket (gain_b = 0.5)
           document.getElementById("demo-prose").innerHTML = st.prose;
           document.getElementById("demo-code").innerHTML = st.code;
         } else if (!abAlt) {
-          document.getElementById("demo-file").textContent = "packages/copresence_three_act/session.lo (Inherited Question Companion)";
-          document.getElementById("demo-prose").innerHTML = `<p>When the host partner flips polarity (<code>true_sigma: -1 → +1</code>), the organ's <strong>executable calibration companion</strong> sets <code>sigma_hat = 0</code> (engaging the <code>Hesitate</code> safety brake with <code>0</code> wrong-sign commits), re-asks the polarity question with <code>1</code> probe at cost <code>c = 2.0</code>, and restores <strong>100% accuracy</strong> (strictly beating Frozen Answers whenever <code>pL &gt; c</code>, i.e., <code>p &gt; 0.20</code>).</p>`;
+          document.getElementById("demo-file").textContent = "packages/copresence_three_act/session.lo (Re-Asking Helper)";
+          document.getElementById("demo-prose").innerHTML = `<p>When the host flips polarity (<code>true_sigma: -1 → +1</code>), the helper clears <code>sigma_hat = 0</code> (pausing safely with <code>0</code> wrong-sign writes), re-asks the polarity question with <code>1</code> probe at cost <code>c = 2.0</code>, and restores <strong>100% accuracy</strong>—beating Frozen Answers whenever <code>pL &gt; c</code> (<code>p &gt; 0.20</code>).</p>`;
           document.getElementById("demo-code").innerHTML = `invoke_act invalidate_calibration by carol arg = 0
-<span class="c-dim">invoke_follow "commit_aligned" by carol arg = 0 expect_verified = false  // Hesitated safely (0 faults)</span>
-<span class="c-em">invoke_act recalibrate_polarity by carol arg = 1                        // 1 probe re-grounds sigma_hat = +1</span>
+<span class="c-dim">invoke_follow "commit_aligned" by carol arg = 0 expect_verified = false  // Paused safely (0 faults)</span>
+<span class="c-em">invoke_act recalibrate_polarity by carol arg = 1                        // 1 probe updates sigma_hat = +1</span>
 <span class="c-em">invoke_follow "commit_aligned" by carol arg = 0 expect_verified = true   // 100% restored</span>`;
         } else {
           document.getElementById("demo-file").textContent = "packages/copresence_three_act/session.lo (Bare Frozen Answer)";
-          document.getElementById("demo-prose").innerHTML = `<p>Without the calibration companion, a bare <strong>Frozen Answer</strong> (<code>Pin@rev1</code>) applies the stale sign <code>-1</code> on the flipped host (<code>0%</code> accuracy, expected catastrophe cost <code>pL</code>) — caught at the transactional <code>Promise</code> gate (<code>AssumptionInvalidated</code>, <code>0</code> live state corruptions). Replaying yesterday's pre-flip raw trace also infers <code>-1</code> (<code>0%</code> accuracy).</p>`;
+          document.getElementById("demo-prose").innerHTML = `<p>Without the helper, a bare <strong>Frozen Answer</strong> (<code>Pin@rev1</code>) applies the stale sign <code>-1</code> on the flipped host (<code>0%</code> accuracy, expected loss <code>pL</code>) and is caught at the safety gate (<code>0</code> live corruptions). Replaying yesterday's pre-flip log also infers <code>-1</code> (<code>0%</code> accuracy).</p>`;
           document.getElementById("demo-code").innerHTML = `owner_set UncalibratedSensor.true_sigma = 1 by sensor_host
 <span class="c-warn">invoke_pin act_aligned rev = 1 by carol arg = 0 expect_invalidated = true</span>
-assert_cell_eq(wrong_sign_faults, 0)   <span class="c-dim">// rolled back cleanly before commit</span>`;
+assert_cell_eq(wrong_sign_faults, 0)   <span class="c-dim">// rolled back before commit</span>`;
         }
         drawSvgA();
       } else {
@@ -1425,14 +1462,14 @@ assert_cell_eq(wrong_sign_faults, 0)   <span class="c-dim">// rolled back cleanl
           document.getElementById("demo-prose").innerHTML = st.prose;
           document.getElementById("demo-code").innerHTML = st.code;
         } else if (!abAlt) {
-          document.getElementById("demo-file").textContent = "07_independent_follower.lo (all builders disabled)";
-          document.getElementById("demo-prose").innerHTML = `<p>Mounted in a fresh static session with zero constructors active, an independent 15-line caller invokes the exported <code>.lo</code> organ by name: cold windows are intercepted cleanly (<code>"NONE"</code>) and ready windows commit at <strong>100%</strong>.</p>`;
+          document.getElementById("demo-file").textContent = "07_independent_follower.lo (no builders running)";
+          document.getElementById("demo-prose").innerHTML = `<p>Mounted in a fresh session with no builders running, an independent 15-line caller calls the exported <code>.lo</code> module by name: cold windows are caught (<code>"NONE"</code>) and ready windows commit at <strong>100%</strong>.</p>`;
           document.getElementById("demo-code").innerHTML = `<span class="c-em">mount "frozen_j_shared.lo"</span>
 invoke_follow "guest_reader_order_done" by guest_reader arg = "COLD"
 <span class="c-em">assert_cell_eq(b_day2_witness, "NONE")</span>`;
         } else {
-          document.getElementById("demo-file").textContent = "07_independent_follower.lo (1-line surgical lesion)";
-          document.getElementById("demo-prose").innerHTML = `<p>Commenting out that single <code>mount</code> line removes the grown intermediate piece: the identical call strikes the cold resource directly, recording <code>"COLD_MISS"</code>.</p>`;
+          document.getElementById("demo-file").textContent = "07_independent_follower.lo (1-line removal)";
+          document.getElementById("demo-prose").innerHTML = `<p>Commenting out that single <code>mount</code> line removes the exported module: the same call hits the cold resource directly and records <code>"COLD_MISS"</code>.</p>`;
           document.getElementById("demo-code").innerHTML = `<span class="c-dim">// mount "frozen_j_shared.lo"   &lt;-- removed</span>
 invoke_follow "guest_reader_order_done" by guest_reader arg = "COLD"
 <span class="c-warn">assert_cell_eq(b_day2_witness, "NONE")   // fails: records "COLD_MISS"</span>`;
@@ -1447,11 +1484,11 @@ invoke_follow "guest_reader_order_done" by guest_reader arg = "COLD"
     document.getElementById("btn-drop").addEventListener("click", () => { abAlt = true; updateWalkthrough(); });
 
     const DEFAULT_ROWS = [
-      ["A1 Co-presence & Enum Zero-Growth", "Alone@200 = 53.1% ± 6.3% → k=1 post-lesion & frozen .lo = 100.0%", "Compiled purely to GraphEval + RuleProgram (0 new IR enum variants)"],
-      ["Three Legacies crossover (pL > c)", "Companion cost = 2.0 (100% acc) vs Frozen = 10.0 & Replay = 11.2 at p=1", "Empirical crossover at p* = c/L = 0.20 across 64 seeds"],
-      ["BudPocket & observe() waves", "Coupled y=a*b*u atomic promote = 100% (0 faults); 12 readers → 1 probe", "Single-unit serial swap = 0% pass (100% blocked by Promise gate)"],
-      ["Day-2 echo reuse & Challenge #1", "12–16 tries via preserved 3-way echo tap (vs 22–30 cold-start)", "Sensor-drop 1-bit solved (100%); slot-pulse 1-bit refused (Challenge #1)"],
-      ["Teacher detach & Living Image", "0 post-detach teacher calls; mid-flight cold JSON snapshot exact", "Tested across Linux, Windows, and macOS"]
+      ["Co-presence calibration (A1)", "Alone@200 = 53.1% ± 6.3% → k=1 post-removal & frozen .lo = 100.0%", "0 new kernel opcode variants added"],
+      ["Three Legacies (pL > c)", "Re-asking helper = 2.0 (100% acc) vs Frozen = 10.0 & Replay = 11.2 at p=1", "Crosses bare frozen answers at p* = c/L = 0.20 (64 seeds)"],
+      ["BudPocket & observe() waves", "Coupled y=a*b*u swap = 100% (0 faults); 12 readers → 1 pulse", "One-by-one serial swap = 0% pass (blocked by safety gate)"],
+      ["Day-2 echo reuse & Challenge #1", "12–16 tries via kept 3-way echo (vs 22–30 cold-start)", "Sensor-drop 1-bit solved (100%); slot-pulse 1-bit refused"],
+      ["Teacher detach & snapshots", "0 post-detach teacher calls; mid-flight JSON snapshot exact", "Verified on Linux, Windows, and macOS"]
     ];
 
     function renderTable(rep) {
@@ -1474,19 +1511,19 @@ invoke_follow "guest_reader_order_done" by guest_reader arg = "COLD"
         const al200 = a1.alone_horizon_curve[a1.alone_horizon_curve.length - 1];
         const p10 = a1.legacy_crossover_curve[a1.legacy_crossover_curve.length - 1];
         rows.push([
-          "A1 Co-presence & Enum Zero-Growth",
-          `Alone@200 = ${(al200.alone_mean_accuracy * 100).toFixed(1)}% → k=1 lesion & .lo remount = ${(a1.scaffold_free_frozen_lo_remount_accuracy * 100).toFixed(1)}%`,
-          `Enum Zero-Growth verified = ${a1.enum_zero_growth_verified}`
+          "Co-presence calibration (A1)",
+          `Alone@200 = ${(al200.alone_mean_accuracy * 100).toFixed(1)}% → k=1 & .lo remount = ${(a1.scaffold_free_frozen_lo_remount_accuracy * 100).toFixed(1)}%`,
+          `0 new opcodes verified = ${a1.enum_zero_growth_verified}`
         ]);
         rows.push([
           "Three Legacies (pL > c)",
-          `Companion = ${p10.inherited_question_companion_mean_cost.toFixed(2)} (${(p10.inherited_question_accuracy_all * 100).toFixed(1)}% acc)`,
-          `At p=1.0: Frozen = ${p10.frozen_answer_mean_cost.toFixed(2)}, Pre-flip Replay = ${p10.raw_trace_replay_mean_cost.toFixed(2)} (p* = ${a1.theoretical_crossover_p_star.toFixed(2)})`
+          `Helper = ${p10.inherited_question_companion_mean_cost.toFixed(2)} (${(p10.inherited_question_accuracy_all * 100).toFixed(1)}% acc)`,
+          `At p=1.0: Frozen = ${p10.frozen_answer_mean_cost.toFixed(2)}, Replay = ${p10.raw_trace_replay_mean_cost.toFixed(2)} (p* = ${a1.theoretical_crossover_p_star.toFixed(2)})`
         ]);
         rows.push([
           "BudPocket & observe() waves",
-          `Coupled y=a*b*u promote = ${(a1.coupled_bud_swap.copresent_bud_atomic_promote_rate * 100).toFixed(0)}% (${a1.coupled_bud_swap.copresent_bud_live_faults} faults)`,
-          `Serial pass = ${(a1.coupled_bud_swap.serial_single_unit_pass_rate * 100).toFixed(0)}%; ${a1.concurrent_observe_arbitration.concurrent_readers} readers → ${a1.concurrent_observe_arbitration.physical_probes_emitted} probe`
+          `Coupled y=a*b*u swap = ${(a1.coupled_bud_swap.copresent_bud_atomic_promote_rate * 100).toFixed(0)}% (${a1.coupled_bud_swap.copresent_bud_live_faults} faults)`,
+          `Serial pass = ${(a1.coupled_bud_swap.serial_single_unit_pass_rate * 100).toFixed(0)}%; ${a1.concurrent_observe_arbitration.concurrent_readers} readers → ${a1.concurrent_observe_arbitration.physical_probes_emitted} pulse`
         ]);
       }
       rows.push([
@@ -1495,7 +1532,7 @@ invoke_follow "guest_reader_order_done" by guest_reader arg = "COLD"
         `Cold-start took ${td.regime_b_cold_start_actuations_required} tries; slot-rhythm refused = ${td.regime_d_uncorrelated_honest_zero_shortcut}`
       ]);
       rows.push([
-        "Exported .lo & Living Image",
+        "Exported .lo & snapshots",
         `Static .lo remount = ${td.frozen_lo_static_remount_verified}`,
         `Mid-flight cold JSON snapshot exact = ${td.mid_flight_cold_restore_bit_exact}`
       ]);
