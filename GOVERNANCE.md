@@ -34,6 +34,7 @@ LifeOperator is **not** governed by feature-request popularity polls. Architectu
 ## 3. Roles & Stewardship
 
 - **Lead Architect & BDFL (Alpha Phase)**: Gehua Weng (`wenggehua@westlake.edu.cn`, Westlake University) stewards Ring 0 architectural coherence, RFC approvals, and release cuts during the `0.x-alpha` phase.
+- **Strict PR-Only `main` Policy**: All changes — including maintainer and coding-agent commits — land on `main` exclusively through Pull Requests passing the 3-OS CI suite (`ubuntu-latest`, `windows-latest`, `macos-latest`), never via direct pushes to `main` (enforced by GitHub branch protection with `enforce_admins: true` and `.githooks/pre-push`; see [`AGENTS.md`](AGENTS.md)).
 - **Domain & Ring Maintainers**: Contributors who author sustained, high-craft contributions in Ring 1 (e.g., new non-omniscient constructors, formal verification, GPU kernels, language bindings) or Ring 2 (interdisciplinary `.lo` benchmark suites) may be invited as Ring Maintainers with review authority over their subsystem.
 - **Research & Community Contributors**: Everyone who opens a reproducible falsification issue, contributes a `.lo` package/PR, or shapes an RFC through rigorous cross-disciplinary critique. All substantive contributions are credited in [`CHANGELOG.md`](CHANGELOG.md).
 

@@ -77,6 +77,8 @@ jobs:
           }
           EOF
           cargo run --release --bin lifeop -- run target/verify_frozen.lo
+          cargo run --release --bin lifeop -- run packages/copresence_three_act
+          cargo run --release --bin lifeop -- freeze packages/copresence_three_act J_CAL
           cargo run --release --bin lifeop -- run packages/flagship_emergence
           cargo run --release --bin lifeop -- run packages/flagship_emergence/session_inverted_partner.lo
           cargo run --release --bin lifeop -- run packages/classic_regressions/exact_above_2pow53_stride.lo
