@@ -97,9 +97,12 @@ Science and open source thrive on generous, accurate credit. Substantive contrib
 
 ## 6. Pre-Submission Verification Checklist
 
-Before opening a code Pull Request, run the full local verification suite:
+Before opening a code Pull Request (which is also required for all maintainer and coding-agent changes; direct pushes to `main` are disabled via [`AGENTS.md`](AGENTS.md) and branch protection), run the full local verification suite:
 
 ```bash
+# 0. Activate local pre-push branch guard (blocks accidental pushes to main)
+git config core.hooksPath .githooks
+
 # 1. Formatting & zero-warning lint check
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings

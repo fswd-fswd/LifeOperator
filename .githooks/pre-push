@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+# Local guardrail blocking direct pushes to `main`.
+# Activated via: git config core.hooksPath .githooks
+
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "ERROR: Direct pushes to 'main' are disabled in LifeOperator."
+    echo "Create a branch (e.g., git checkout -b feat/my-change), push it, and open a Pull Request."
+    exit 1
+  fi
+done
+
+exit 0
