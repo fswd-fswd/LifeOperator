@@ -1,62 +1,96 @@
 # LifeOperator
 
-**A runtime for programs that grow and rewire themselves while running (`v0.3.2-alpha.1`)**
+**A runtime for programs that grow and rewire while running**
 
-> **Standard programs assume we finish building before we start running.**  
-> **LifeOperator asks how a running system can meet unfamiliar components, build small readable modules to work with them, and stay safe for whatever calls them next.**
+> **What would a computer look like if running a program could change the network that executes it?**
+>
+> We want to write an exact algorithm, let part of it learn from local events, and call an operation that another program acquired yesterday. All three should be possible on the same machine.
 
-**Author**: Gehua Weng (PhD Researcher, Center for Interdisciplinary Studies (CIS), Westlake University) · **`wenggehua@westlake.edu.cn`**
+LifeOperator is an experiment in life-inspired computer architecture. Today it runs as a **Rust userspace runtime** for small `.lo` programs. Two programs can meet, construct a readable module under a budget, and leave it for a third programmer to use. Our longer-term goal is a general-purpose machine with asynchronous events, changing connections, and an operating system for programs that keep learning together.
 
-[Interactive Page](https://fswd-fswd.github.io/LifeOperator/viz/index.html) · [Vision](VISION.md) · [Roadmap](ROADMAP.md) · [Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md) · [15-Min Guide](docs/quickstart_first_lo_program.md) · [Architecture](ARCHITECTURE.md) · [Non-Claims](docs/non_claims.md) · [Discussions](https://github.com/fswd-fswd/LifeOperator/discussions)
+**Gehua Weng** · PhD Researcher, Center for Interdisciplinary Studies (CIS), Westlake University · [wenggehua@westlake.edu.cn](mailto:wenggehua@westlake.edu.cn)
 
----
+[Interactive page](https://fswd-fswd.github.io/LifeOperator/viz/index.html) · [15-minute guide](docs/quickstart_first_lo_program.md) · [Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md) · [Vision](VISION.md) · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Limits](docs/non_claims.md) · [Discussions](https://github.com/fswd-fswd/LifeOperator/discussions)
 
-## 1. The Core Idea: Building While Running
+[Building while running](#1-building-while-running) · [Run the experiments](#2-what-runs-today) · [Explore the machine](#3-the-machine-and-its-operating-system) · [Join the research](#4-eight-research-directions) · [Background and build](#5-background-limits-and-build)
 
-Software and deep learning usually separate **building** from **running** in opposite ways. Conventional code is compiled offline: it is readable and exact, but brittle when an undocumented state or changed partner shows up. Neural networks learn from data, but once deployed their weights are usually frozen at uniform compute cost—and updating them live risks overwriting older skills inside an opaque matrix.
+## 1. Building while running
 
-Living systems do not have this split. Embryos grow new tissues while staying alive; nervous systems replace motor circuits without losing learned habits; cells read DNA blueprints using machinery that is already running. LifeOperator is an early testbed exploring this regime, both as a **userspace runtime** (inspired by Erlang/BEAM and Smalltalk images) and as a **replayable model system** where every run can be rewound, forked, or ablated to see what breaks.
+A cell uses machinery it already has to make new machinery. A developing nervous system uses connections while activity changes which connections persist. These examples suggest a programming question. **Can the result of a computation become part of the machinery available for the next computation?**
 
-| | Conventional Code & Deep Learning | Living Systems | LifeOperator |
-| :--- | :--- | :--- | :--- |
-| **Building vs. running** | Compile or train offline, then run a fixed artifact. | Growth, protection, and action happen in one lifetime. | Runs deterministically when things work (`0` probes); rehearses in a sandbox when something fails. |
-| **Learning & cost** | Frozen models pay full compute on every routine call; live updates risk forgetting. | Familiar habits are cheap; local mismatches accumulate until triggering targeted remodeling. | Keeps local traces and steers around existing guarantees; slow LLM teachers step in only on friction and then detach. |
-| **Interfaces & heredity** | Fixed signatures; `yes/no` outputs hide internal cues; glue code rots. | Tissues connect on contact, keep intermediate signals, and pass down structure alongside DNA. | Unfamiliar units grow readable `.lo` modules on contact, leaving fixed rules, re-checking helpers, or live partners. |
+### A third programmer arrives
 
-![How One Capability Lives Across Learning, Programming, and Evolution](docs/assets/capability_life_history.svg)
+A shared device reports `ONLINE` whether it is reserved, free but cold, or ready for immediate use. Its owner needs a guarantee that nobody will overwrite a reservation.
 
-We track one capability across three stages:
-
-1. **Encounter and local learning.** Suppose a new sensor wire only sees $z_t = \sigma x_t$, where the sign $\sigma \in \{-1, +1\}$ is hidden and $x_t$ is equally likely to be $+1$ or $-1$. Watching $z_t$ alone never reveals the sign. Brief co-presence with an anchored partner—or sending a small test pulse and watching the echo—turns action into a new observation. Routine calls stay silent; small mismatches ignore random noise and wake a slow teacher only when needed. *(Open question in `Roadmap B1`: can an action grown today serve as tomorrow's test probe?)*
-2. **Third-party use and why an OS is needed.** Hand-written modules and runtime-grown circuits share the same `.lo` format, so a third program can call what two units grew yesterday. Once downstream callers rely on an interface, two OS problems appear right away: calling `observe()` on an active probe can disturb a shared device if concurrent callers collide, and swapping coupled parts mid-run (like $y = a \cdot b \cdot u = u$) cannot be done one unit at a time without a temporary `bud` pocket holding both together. *(Open hypothesis in `Roadmap A3`: sustained downstream reliance may naturally lock the used core while keeping unused edges sensitive.)*
-3. **What gets passed on.** An older program can leave three things behind for newcomers: a **frozen answer** (fast, zero runtime checks, but breaks if a partner flips), an **executable way to re-ask the question** (costs a probe when transplanted, but wins whenever partner flips cost more than probing, $pL > c$), or a **living partner** that changes the starting environment itself. *(Open hypothesis in `Roadmap Line C`: pairing dual-channel inheritance with resource budgets could let cooperating units evolve as higher-level wholes.)*
-
----
-
-## 2. What Runs Today (60-Second Proof & 64-Seed Results)
-
-You can run both main experiments locally in about a minute:
-
-```bash
-cargo run --release -p lo-cli -- run packages/copresence_three_act
-cargo run --release -p lo-cli -- freeze packages/copresence_three_act J_CAL
-cargo run --release -p lo-cli -- run packages/facilitated_two_day
-cargo run --release -p lo-cli -- bench --seed 20261209 --trace-dir viz/traces
-```
-
-![First Empirical Benchmarks Across 64 Seeds](docs/assets/a1_copresence_and_bud_results.svg)
-
-- **Co-presence calibration and host flips ([`packages/copresence_three_act`](packages/copresence_three_act), Panels A–B).** Watching $z_t = \sigma x_t$ alone stays at chance even after 200 steps (`53.1% ± 6.3%`). A single shared event (`k = 1`) alongside a temporary reference unit fixes the sign. After we disable and remove that reference unit, the exported `.lo` module keeps running at `100%` accuracy and carries a small helper (`recalibrate_polarity`) without adding any new opcode types to the runtime. When a new host flips polarity with probability $p$ (wrong-sign loss $L = 10$, re-probe cost $c = 2$), keeping the re-asking helper beats both bare frozen answers and replaying old logs above $p^* = c/L = 0.20$.
-- **Live coupled swaps and concurrent observations (Panel C).** Under the live rule $y = a \cdot b \cdot u = u$, trying to move $(a, b)$ from $(1, 1)$ to $(2, 0.5)$ one unit at a time fails `100%` of the time at the safety gate (`0` live corruptions). Staging both inside a temporary [`BudPocket`](crates/lo-kernel/src/bud.rs) switches them together cleanly (`100%`, `0` faults). At the same time, `12` concurrent readers on an active probe share `1` physical pulse (`11` merged).
-- **Keeping intermediate echoes & [Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md).** In [`packages/facilitated_two_day`](packages/facilitated_two_day), keeping Day 1's raw 3-way echo lets Day 2 learn a stricter filter in `12–16` tries instead of `22–30` from scratch (`0` owner overwrites). Deleting the single `mount` line in [`07_independent_follower.lo`](packages/facilitated_two_day/07_independent_follower.lo) immediately drops accuracy to `"COLD_MISS"`. Inside that same file, a 1-bit task driven by a public clock pulse while Day 1's sensor stays flat is **refused (`CalibrationFailed`)**—which is where **[Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md)** begins.
+- **Day 1.** A worker needs to know whether the device is free. A short pulse returns one of three echoes. A constructor turns the reply into a yes/no test and keeps the original echo.
+- **Day 2.** A faster program can skip preparation only when the device is ready. Yesterday's yes/no answer loses exactly that distinction. The retained echo lets a second constructor publish a more selective action.
+- **Later.** [Another programmer](packages/facilitated_two_day/07_independent_follower.lo) arrives with no knowledge of the pulse, the echo vocabulary, or the device's private state. This is the line they write to use the new action.
 
 ```text
-// Plain .lo exported by `lifeop freeze packages/copresence_three_act J_CAL`:
+invoke follow("opportunistic_direct_commit", arg)
+```
+
+In this simulation the [session](packages/facilitated_two_day/session.lo) schedules the encounters and construction attempts. The [constructor](crates/lo-constructors/src/developmental.rs) tries candidate rules, checks them against the device, and publishes the action. The late caller can now use an operation missing from the original device interface.
+
+### What living systems suggest
+
+| Question | A familiar software design | A clue from life | What we can test in LifeOperator |
+| --- | --- | --- | --- |
+| When does construction happen? | Build an application, then deploy it. | Developing tissues function while they grow. | Can a new operation appear while earlier callers still get the results they rely on? |
+| Where does learning cost arise? | Run a training job or ask a model for each decision. | Local activity can leave traces that affect later responses. | Can a local mismatch trigger a short trial, then let a tutor leave routine execution? |
+| What crosses an interface? | Publish a function and its return value. | A signal used for one purpose can acquire another. | What should we keep when a future use of an intermediate signal is unknown? |
+| What does a successor inherit? | Ship code, data, or an image of a running system. | Development also depends on the partners already present. | When should we pass on an answer, a way to ask again, or a working partner? |
+
+![One capability across local learning, service to other programs, and inheritance](docs/assets/capability_life_history.svg)
+
+**Encounter and learning.** A sensor observes `z = σx`. Its unknown sign `σ` is fixed, and each `x` is independently and equally likely to be +1 or −1. Either sign gives the same distribution of observations. A partner that briefly exposes the same event as `x` resolves the ambiguity in one noiseless observation, since `zx = σ`. Can an action learned today supply tomorrow's reference?
+
+**Service and shared use.** Reading a sensor can itself send a pulse. Twelve callers asking the same question could interfere with each other. A runtime can coordinate those reads. A harder question arises once many callers depend on one piece of code. Does that dependence make some parts hard to change while others remain easy to adapt?
+
+**Inheritance and ecology.** A new host can inherit a fixed calibration, an executable procedure for recalibrating, or access to a partner that supplies a reference. We can compare the first two today. Following the third over generations would let us ask when a group of mutually dependent programs can persist and reproduce together.
+
+## 2. What runs today
+
+Use the [main branch](https://github.com/fswd-fswd/LifeOperator/tree/main) with Rust and Cargo. The [v0.3.2-alpha.1 release](https://github.com/fswd-fswd/LifeOperator/releases/tag/v0.3.2-alpha.1) predates the [three-act package](packages/copresence_three_act). Run these commands from the repository root. The first command builds the interpreter.
+
+```bash
+cargo run --release --locked -p lo-cli -- run packages/copresence_three_act
+cargo run --release --locked -p lo-cli -- freeze packages/copresence_three_act J_CAL
+cargo run --release --locked -p lo-cli -- run packages/facilitated_two_day
+cargo run --release --locked -p lo-cli -- bench --seed 20261209 --trace-dir target/lo-traces
+```
+
+Look for `assertions_passed=15` in the three-act session and `assertions_passed=38` in the two-day session. The last command writes fresh results under `target/lo-traces/`. Compare them with the [calibration and handoff data](viz/traces/04_a1_copresence_and_bud.json) and the [two-day data](viz/traces/00_flagship_emergence.json).
+
+![Calibration after removing the reference, transfer costs after a polarity flip, coupled updates and shared reads](docs/assets/a1_copresence_and_bud_results.svg)
+
+### A. Can a temporary reference leave a lasting skill?
+
+In the [three-act experiment](packages/copresence_three_act/session.lo), the reference and the sensor briefly see the same event. We then disable the reference and wait past the trace window. A third caller asks the calibrated unit to act in both directions.
+
+| Test | Result in the 64-seed calibration benchmark |
+| --- | --- |
+| Estimate the sign from the sensor alone after 200 observations | 53.1% accuracy, standard error 6.3 percentage points |
+| Share one noiseless event, then remove the reference | 100% accuracy |
+| Export the module and mount it in a fresh session without the reference | 100% accuracy |
+| Corrupt 15% of reference events, using 1, 3, 5 or 9 shared events | 81.3%, 95.3%, 93.8% and 100% in this sample |
+
+Three observations happened to outperform five in this run. The noise model uses a fresh sample at each setting, so the order can change on another run.
+
+### B. Should you inherit the answer or the question?
+
+Suppose a replacement sensor reverses the sign with probability `p`. A wrong sign costs `L = 10`. A fresh reference costs `c = 2` and resolves the sign perfectly in this model. Keeping the old answer costs `pL` in expectation. Replaying the old trace adds 1.2 cost units and carries the same stale sign. Recalibrating costs `c`. The predicted break-even point for a fixed answer and a new reference is **p = c/L = 0.20**.
+
+Here is the module printed by `freeze`. Notice that a programmer can invalidate an old answer, supply a new witness, and inspect the rule the next caller will execute.
+
+```text
 unit J_CAL_grown_unit (owner = caller_13) {
   cell J_CAL__sigma_hat : Int = 1
   cell J_CAL__calibrated_x : Int = -1
   observe calibrated_x_obs = (J_CAL__sigma_hat * raw_z)
-  act invalidate_calibration (/* rev=1 */) { set J_CAL__sigma_hat = 0 }
+  act invalidate_calibration (/* rev=1 */) {
+    set J_CAL__sigma_hat = 0
+  }
   act recalibrate_polarity (/* rev=1 */) {
     hesitate_if arg == 0 "nonzero_reference_witness_required"
     set J_CAL__sigma_hat = (raw_z * arg)
@@ -69,61 +103,143 @@ unit J_CAL_grown_unit (owner = caller_13) {
 }
 ```
 
----
+The session supplies the witness and decides when to recalibrate. The module uses the existing expression and rule instructions. Discovering a useful reference in an unfamiliar host remains open.
 
-## 3. How the Runtime Is Organized
+### C. What happens when two parts must change together?
 
-To keep the core small and auditable, [`ARCHITECTURE.md`](ARCHITECTURE.md) separates a fixed **runtime kernel** (cells, traces, safety rollback, budgets) from **`.lo` modules**, **learning builders**, and **optional native/GPU accelerators**—so new capabilities can be written in `.lo` without expanding the kernel's instruction set:
+Imagine a running application that requires `y = a × b × u = u` for every input. Moving from `(a, b) = (1, 1)` to `(2, 0.5)` preserves the product. Each individual change breaks it for a nonzero input.
 
-![Four Machine Strata and Multi-Host Overlay OS Carriers](docs/assets/architecture_and_modules.svg)
+Across 64 trials the promise check blocked every one-at-a-time update with zero live corruptions. A [BudPocket](crates/lo-kernel/src/bud.rs) held the partial change aside and promoted both changes together in every trial, with zero observed live faults. In a separate simulated read test, eight direct readers and four readers of a derived signal shared one probe. The runtime merged eleven requests. The [benchmark code](crates/lo-cli/src/copresence_bench.rs) models the readers and counts pulses inside the runtime.
 
-| Command / Verb | What it does | Status (`v0.3.2`) |
-| :--- | :--- | :--- |
-| `mount` · `form_junction` | Load `.lo` units with private state and connect their public pins | Running |
-| `promise` · `hesitate` | Roll back unsafe updates before commit (`0` overwrites) and pause before risky hardware output | Running |
-| `trial` · `develop` | Test probes and candidate circuits in an isolated copy under a strict probe cap | Running |
-| `bud` · `transplant` | Stage coupled live updates together (`BudPocket`) and re-check polarity in a new host | Running (`A1`) |
-| `pin` · `follow` · `freeze` | Lock an audited version, follow updates, or export grown units back to plain `.lo` text | Running |
-| `lesion` · `snapshot` · `replay` | Disable a grown unit to test necessity, save full snapshots (with in-flight signals), and replay bit-for-bit | Running |
-| `prune` · `grow/quote` | Drop unused state (`#8`) and move remaining builders into `.lo` so the core stays `< 1,000` lines (`F1`) | Open |
+### D. What did the third programmer actually inherit?
 
----
-
-## 4. Long-Term Directions & How to Get Involved
-
-| # | Goal ([`VISION.md`](VISION.md) · [`ROADMAP.md`](ROADMAP.md)) | Concrete test we are working toward | Status |
-| :- | :--- | :--- | :--- |
-| **1** | **Model system for developmental biology** | Ablation tests showing when co-presence calibration and `bud` pockets are required | Running (`A1`) / Active (`A2`) |
-| **2** | **Online learning without backprop** | Recovering from streaming drift with local traces and `0` routine LLM teacher tokens | Active / Seed (`B1–B3`) |
-| **3** | **Cost & tradeoffs of acquiring programs** | Measuring probe cost vs. forgetting and testing whether stable cores emerge (`A3`) | Seed (`A3, B2`) |
-| **4** | **Safe live software & lab machines** | `0` safety violations while replacing `100%` of running parts or drifting instruments | Foothold + `A2` |
-| **5** | **Co-evolution & higher-level units** | Seeing cooperating pairs reproduce and compete under resource budgets | Seed (`C1–C2`) |
-| **6** | **Automated readable experiments** | Discovering multi-rhythm circuits from black-box tests (`0%` noise shortcuts) | Active (`B1`) |
-| **7** | **Software that repairs upstream drift** | Adapters that detect changed partner conventions and recalibrate safely | Running (`A1`) |
-| **8** | **Local, ownable `.lo` intelligence** | Zero-install browser playground and shareable snapshots across machines | Active (`F2`) |
-
-**Ways to contribute (no Rust required):**
-- **Biology**: Tell us where real epithelial pockets, cortical inheritance, or partner co-evolution break our `A1/C1` assumptions ([Discussions](https://github.com/fswd-fswd/LifeOperator/discussions) / [Idea Issue](.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md)).
-- **Physics & Complex Systems**: Propose clean controls for testing core-vs-frontier sensitivity without mistaking engineered tradeoffs for criticality (`Roadmap A3`).
-- **Neuroscience & ML**: Try **[Open Challenge #1](docs/challenges/01_clock_and_probe_discovery.md)**, test local eligibility rules (`B3`), or plug in LLM teachers via [`python/`](python/).
-- **Artificial Life, PL & OS**: Help design task-budget ecologies (`Line C`), move remaining Day-1/2 templates out into `.lo` (`F1`), or build the WebAssembly playground (`F2`).
-
----
-
-## 5. Background, Explicit Limits & Build
-
-Full annotations of related work (2019–2026 and classical foundations) are in **[`docs/related_work.md`](docs/related_work.md)**:
-- **Biology**: *Beisson & Sonneborn (1965)*; *Knudsen & Brainard (1991)*; *Gerhart & Kirschner (2007)*; *Galenza et al. (2023)*; *Levin (2022–2024)*.
-- **Active Learning & Continual AI**: *Moore (1956)*; *Angluin ($L^*$)*; *Drescher (1991)*; *Kawai & Ölveczky (2015)*; *Sutton (`OaK`)*.
-- **Physics & Learning**: *Ashby (1952)*; *Carlson & Doyle (HOT, 1999)*; *Still et al. (2012)*; *Stern et al. (PRL 2025)*.
-- **Artificial Life**: *Hinton & Nowlan (1987)*; *Fontana & Buss (1994)*; *Ludwig et al. (2000)*; *Hammerschmidt et al. (2014)*; *BFF (2024)*.
-- **Live Systems**: *Smalltalk-80*; *Chandy & Lamport (1985)*; *EROS*; *TxOS*; *Theseus OS (2020)*; *Syndicate*; *HVM2*.
-
-**What we do not claim ([`docs/non_claims.md`](docs/non_claims.md))**: Mounted `.lo` units never mutate on their own when nothing is failing (`0` probes when untroubled); irreversible external devices rely on pre-output pauses (`Hesitate`) rather than rollback; local derivative checks (`lo-evolve`) are first-order heuristics with explicit nonlinear ($Y = u + v^2$) and asynchronous ($y = a b u$) edge cases; Day-2 echo retention was designed by hand pending `Roadmap B2`; and `A3`, `B3`, `Line C`, and `F2` are still open research.
-
-**License & Collaboration ([`CONTRIBUTING.md`](CONTRIBUTING.md))**: Dual-licensed under **`MIT OR Apache-2.0`** (`Signed-off-by` DCO 1.1). Standalone `.lo` packages, counterexamples, and critiques via [Discussions](https://github.com/fswd-fswd/LifeOperator/discussions), [Issues](https://github.com/fswd-fswd/LifeOperator/issues), or **`wenggehua@westlake.edu.cn`** are credited directly alongside code.
+In [the two-day experiment](packages/facilitated_two_day), a limit of 16 exploratory actions makes the retained echo matter. Over outer seeds 0–63, reuse took **12–16 actions** and starting from scratch took **22–30**. Day 1's worker kept its full yield with zero owner overwrites. At the published seed, the 14 actions include nine exploratory trials and five uses of the inherited sensor. These are simulated action counts.
 
 ```bash
-cargo test --workspace && cargo run -p lo-evolve --example three_author_inheritance
-cargo build --release -p lo-ffi && pip install ./python && python3 python/examples/custom_python_tutor.py
+cargo run --release --locked -p lo-cli -- freeze packages/facilitated_two_day J_SHARED --out target/frozen_j_shared.lo
 ```
+
+Look for `positive = ["ECHO_PRIMED"]` in the exported file. Run the [static session in Step 4](docs/quickstart_first_lo_program.md#L117-L151) twice, keeping the independent caller in place.
+
+| Change in the static session | Result on the cold device |
+| --- | --- |
+| Keep `mount "frozen_j_shared.lo"` | The guard waits. The witness stays `NONE` and all six assertions pass. |
+| Omit only that line | The same caller tries too early. The witness becomes `COLD_MISS` and the assertion fails. |
+
+Freezing or inspecting a package directory executes its session again. Use a saved snapshot to inspect a particular earlier state.
+
+**How to read the seed counts.** The figure uses 64 internal trials for each calibration point at base seed `20261209`. The echo ranges come from a separate sweep of 64 base seeds. Across that sweep, 46 complete benchmark runs passed every check. In the other 18, at least one sensor-only accuracy fell outside the [suite's strict 0.50 ± 0.12 interval](crates/lo-cli/src/bench.rs#L125-L136). Reproduce one case with `cargo run --release --locked -p lo-cli -- bench --seed 10 --out target/seed10.json`. The command writes the report and exits with a failed check. At 25 observations the sensor-only estimate is 35.94%.
+
+### Open Challenge #1 · Find the right clock
+
+Day 1's sensor says “free” in two consecutive slots. One task changes only once per three-slot cycle, so the current constructor can use a falling edge of that sensor as a clock. A second task flips on **every** slot, including the step from free to free. The edge detector misses that step.
+
+A [hand-wired control](crates/lo-cli/src/flagship.rs) counts the public `b_slot_in` pulses and reaches 100% yield in the published run. The [current constructor attempt](packages/facilitated_two_day/session.lo#L90-L98) returns `CalibrationFailed`. Can your program discover the right clock within 36 actions, protect the owner, and decline to invent a pattern for independent random bits?
+
+[Read the challenge, controls and evaluation rules](docs/challenges/01_clock_and_probe_discovery.md) · [Inspect the simulated device](packages/facilitated_two_day/02_shared_organ.lo)
+
+## 3. The machine and its operating system
+
+### How the runtime is organized
+
+A `Unit` owns state and exposes operations. A `Junction` specifies which signals and actions neighboring units can share. A constructor can use this limited view to try a rule in a copy of the simulated world. If the rule passes the checks, the runtime can publish it for other programs to call.
+
+![Four layers of the runtime and possible hosts, from the CLI and browser to future hardware](docs/assets/architecture_and_modules.svg)
+
+The [architecture](ARCHITECTURE.md) separates the kernel, reusable `.lo` modules, constructors, and optional accelerators. A useful test for that boundary is whether a programmer can add a new kind of observer without adding a special instruction to the kernel. Calibration uses existing rules. The echo and edge detectors still have dedicated representations in [the interpreter](crates/lo-ir/src/reactive.rs).
+
+| Operation | What it does | Where it works today |
+| --- | --- | --- |
+| `mount`, `form_junction` | Load units, expose selected ports and wire signals. | Session |
+| `on_signal`, `emit … after` | Respond to an arriving event and schedule a later one. | Unit rules |
+| `promise`, `hesitate_if` | Check a commitment at commit time or pause before an action. | Simulated updates and local rules |
+| `constructor`, `develop`, isolated trials | Try candidates under a limit on actions and state. | Session, with some builders in Rust |
+| `open_bud`, `stage_bud`, `promote_bud` | Prepare related changes and check them together. | Three-act session |
+| `pin`, `follow`, `freeze` | Select an implementation revision, resolve an operation by intent, or export code. | Runtime bindings and CLI |
+| `lesion_unit`, snapshots, replay | Disable a unit and compare outcomes, or restore state with messages in flight. | Session and kernel tests |
+| `prune`, general `grow` and `quote` | Reclaim unused structures and let programs construct and inspect other programs. | Research proposals |
+
+### When does a new connection take effect?
+
+Suppose a message leaves A for B at 0 ms. Its journey takes 10 ms. At 5 ms a local rule removes the connection. At 7 ms another rule creates a connection between the same two endpoints.
+
+**At 10 ms, should B receive the message?** If a reply comes back, which connection should learn from it? A choice about delivery changes both the answer a program computes today and the structure it carries into tomorrow.
+
+| Design question | Present implementation | Research goal |
+| --- | --- | --- |
+| Asynchronous time | The [CPU interpreter](crates/lo-kernel/src/resident.rs#L752-L769) orders arrivals within a fiber by time, then sequence number. | Let independent regions progress without a shared step. Define which event orders a programmer may rely on. |
+| Changing topology | A session can connect units. An [event handler](crates/lo-lang/src/package.rs#L155-L311) can branch and send signals over existing paths. | Allow a local event to create or retire an authorized connection while other work proceeds. |
+| Structural memory | A builder can save a selected intermediate signal. | Let local activity and delayed feedback decide which structures survive under a memory limit, without a global backward pass. |
+| Programmability | Hand-written and generated modules can call public operations. | Let a newly formed operation participate in the next construction, while preserving the exact behavior promised to existing callers. |
+
+**A proposed test.** Give two programs permission to interact and a fixed memory budget. Let local rules encounter a timing pattern, form a useful new connection, and use its output to build a second operation. A third program must be able to call it. Leave the time and choice of rewiring out of the session script. Compare with fixed connections, ordinary state and conditional branches under the same inputs and budgets. Count storage, messages, delay and the code the third author must supply.
+
+### Who can teach a shared program?
+
+Suppose I let your application use a skill mine learned. **Have I also given it permission to teach the version my application will call tomorrow?**
+
+Pinning a revision fixes the implementation. Its state can still change. A snapshot can preserve a whole earlier world, including pending messages. What if we want to keep sharing the input service while letting two applications acquire different histories?
+
+This is one reason to build an experimental operating system on this machine. A useful first milestone would let a programmer load an application, leave it running, return later, and decide which learned state a new application can use or change. Today's CLI, bindings and snapshots let us investigate parts of that question. A persistent, programmable guest OS remains a goal.
+
+## 4. Eight research directions
+
+The [vision](VISION.md) and [roadmap](ROADMAP.md) describe three connected lines of research. **A** asks how a running system can change while keeping commitments. **B** asks what it can learn locally. **C** asks what a successor can inherit. The machine and language work in **F1–F2** supports all three.
+
+| Research direction | A test worth running | Current evidence or next step |
+| --- | --- | --- |
+| 1. Developmental biology | Remove a temporary partner at different stages. When does the acquired function survive? | A1 runs in simulation. A2 extends replacement across a system. |
+| 2. Online learning without backpropagation | After a tutor leaves, change the goal and measure recovery from local traces. | Tutor detachment runs in a bounded example. B1–B3 remain open. |
+| 3. Costs of acquiring programs | Measure probe cost, forgetting and sensitivity as more callers depend on one operation. | A3 and B2 propose controls for dependence and retention. |
+| 4. Live software and lab instruments | Replace every component under load while measuring faults and blocked actions. | A1 tests coupled changes. Full turnover and physical deployment remain open. |
+| 5. Co-evolution and higher-level units | Let partners compete and reproduce under a resource budget. Test whether pairs persist across generations. | C1 covers one transfer. C2 proposes a population experiment. |
+| 6. Automated, readable experiments | Find the clock, export the rule and reject noise controls. | B1 is open for submissions. |
+| 7. Repair after interface drift | Detect a partner's changed sign, pause and recalibrate. | A1 runs with a supplied witness. Discovering the witness is open. |
+| 8. Local ownership of learned programs | Move a running image between machines and inspect what the next owner inherits. | Snapshots run locally. F2 proposes a browser playground and portable images. |
+
+### Ways to contribute
+
+- **Programming languages and operating systems.** Propose a delivery rule for the 10 ms example. Supply a pair of programs that distinguish it from another rule. Or help move an existing Rust constructor into `.lo`.
+- **Biology and development.** Use a case of transient epithelial scaffolding or cortical inheritance to identify an assumption the calibration experiment misses.
+- **Physics and complex systems.** Design a control that separates sensitivity caused by shared use from optimized trade-offs, slow drift or thresholded noise.
+- **Neuroscience and machine learning.** Test a local eligibility rule with delayed feedback. Try [the clock challenge](docs/challenges/01_clock_and_probe_discovery.md) or connect a detachable tutor via [Python](python/).
+- **Artificial life.** Specify a resource budget under which a live partner and an inherited calibration rule have different survival consequences.
+
+A small program, a counterexample or an experimental critique is welcome. Start a [discussion](https://github.com/fswd-fswd/LifeOperator/discussions), [open an issue](https://github.com/fswd-fswd/LifeOperator/issues), use the [interdisciplinary idea template](.github/ISSUE_TEMPLATE/04_interdisciplinary_idea.md), or [email the author](mailto:wenggehua@westlake.edu.cn).
+
+## 5. Background, limits and build
+
+### Where the questions come from
+
+The [annotated reading guide](docs/related_work.md) connects the experiments to several traditions.
+
+- **Development and inheritance** — Beisson and Sonneborn, Knudsen and Brainard, Gerhart and Kirschner, Galenza and colleagues, and Michael Levin.
+- **Active learning and continual computation** — Moore, Angluin's `L*`, Drescher, Kawai and Ölveczky, and Sutton's OaK.
+- **Physics of adaptation** — Ashby, Carlson and Doyle on highly optimized tolerance, Still and colleagues on prediction, and Stern and colleagues on physical learning.
+- **Artificial life** — Hinton and Nowlan, Fontana and Buss, Ludwig and colleagues, Hammerschmidt and colleagues, and BFF.
+- **Live systems** — Smalltalk images, Erlang/BEAM, Chandy and Lamport snapshots, EROS, TxOS, Theseus, Syndicate and HVM2.
+
+### What the evidence covers
+
+Construction in these experiments is scheduled. Humans chose the sensor and action vocabulary, the candidate families and the Day 1 retention policy. A successful rule demonstrates that a particular construction works under those conditions. Learning which signals to keep and discovering new probes under a finite budget are open questions.
+
+An untroubled worker uses zero exploratory probes in the [two-day test](viz/traces/00_flagship_emergence.json). The [separate rule-tutor experiment](viz/traces/01_living_tools.json) records one call during construction, zero routine calls after detachment and one recovery call after a shift. This tests the handoff protocol. Whether a slower teacher such as an LLM can usefully intervene only on difficult cases is a separate question.
+
+The simulator can roll back internal state. An irreversible external action needs a check before output. First-order derivative tests also have limits. At `v = 0` they miss the effect of changing `v` in `Y = u + v²`. In the coupled gain example a smooth path exists even though the first single-component update fails. The [explicit limits and simpler baselines](docs/non_claims.md) cover these cases, including where a fixed adapter is cheaper.
+
+### Build and extend
+
+```bash
+cargo test --workspace
+cargo run -p lo-evolve --example three_author_inheritance
+```
+
+For the optional [Python tutor example](python/examples/custom_python_tutor.py), use a Python environment with pip and build the native library first.
+
+```bash
+cargo build --release -p lo-ffi
+python3 -m pip install ./python
+python3 python/examples/custom_python_tutor.py
+```
+
+[Contributing](CONTRIBUTING.md) · [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · DCO 1.1 sign-off for code contributions
