@@ -1,0 +1,50 @@
+// The same public protocol, with a region whose responses hide its progress.
+// The input history and local rule never leave this unit. Change the mask to
+// any integer from 0 through 15 before running the session.
+unit Neighbor (owner = neighbor_host) {
+  private cell endpoint : Relay = 0
+  private cell state : Int = 21
+  private cell wear : Int = 0
+  private cell mask : Int = 5
+  private cell shift : Int = 0
+  private cell held : Int = 0
+  cell applied : Int = 21
+  cell visits : Int = 0
+  cell last_pulse : Int = 0
+
+  act arrive {
+    form endpoint () {
+      set last_pulse = arg
+      if state == 21 {
+        if arg == 1 { set state = 43 }
+      } else if state == 43 {
+        if arg == 1 {
+          set wear = wear + 1
+          if wear < 2 { set state = 57 } else { set state = 86 }
+        }
+      } else if state == 57 {
+        if arg == -1 { set state = 95 }
+      } else if state == 157 {
+        if arg == 1 { set state = 21 }
+      } else if state == 86 {
+        set shift = shift * 2
+        if arg == 1 { set shift = shift + 1 }
+        if shift > 15 { set shift = shift - 16 }
+        set held = held + 1
+        if held > 3 {
+          if shift == mask {
+            set state = 57
+            set shift = 0
+            set held = 0
+          }
+        }
+      } else if state == 95 {
+        if arg == 1 { set state = 157 }
+      }
+      set applied = state
+      set visits = visits + 1
+      post reply(state) after 2ms
+    }
+    post contact(state) reply endpoint after 1ms
+  }
+}

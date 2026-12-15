@@ -1,0 +1,29 @@
+// This later program knows only menu. Its first effect consumes one ticket.
+// Preserve a partial value and the original return address across the second call.
+unit Client (owner = author) {
+  private cell book : Relay = 0
+  private cell receipt : Relay = 0
+  cell tail : Relay = 0
+  cell starts : Int = 0
+  cell debits : Int = 0
+  cell completed : Int = 0
+  cell total : Int = 0
+  cell result : Int = 0
+
+  act connect { set book = menu }
+  act submit {
+    set starts = starts + 1
+    form receipt once (wanted = arg, ticket = starts) {
+      set debits = debits + 1
+      form tail once (subtotal = arg * 1000 + ticket, requested = wanted) {
+        if arg == requested {
+          set result = subtotal + arg
+          set total = total + result
+          set completed = completed + 1
+        }
+      }
+      post book(wanted) reply tail after 1ms
+    }
+    post book(21) reply receipt after 1ms
+  }
+}
