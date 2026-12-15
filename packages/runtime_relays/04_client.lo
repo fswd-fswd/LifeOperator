@@ -1,0 +1,28 @@
+// This unit uses just command. Both continuations reuse the same publication cell.
+unit Client (owner = client) {
+  private cell inbox : Relay = 0
+  cell batch : Int = 0
+  cell first : Int = 0
+  cell second : Int = 0
+  cell arrival : Int = 0
+
+  act pair (args = [-1, 1]) {
+    emit batch = arg after 1ms
+  }
+
+  on_signal batch {
+    set first = 0
+    set second = 0
+    set arrival = 0
+    form inbox once () {
+      set first = arg
+      set arrival = arrival * 10 + 1
+    }
+    post command(batch) reply inbox after 1ms
+    form inbox once () {
+      set second = arg
+      set arrival = arrival * 10 + 2
+    }
+    post command(0 - batch) reply inbox after 2ms
+  }
+}

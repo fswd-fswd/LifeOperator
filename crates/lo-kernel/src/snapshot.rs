@@ -267,6 +267,21 @@ impl Space {
         let syms = self.build_symbol_table();
         let fid_opt = sample_fiber.or_else(|| self.fibers.keys().next().copied());
 
+        if let Some(f) = fid_opt.and_then(|id| self.fibers.get(&id)) {
+            let holds_address = u.owned_cells.iter().any(|id| {
+                matches!(
+                    f.traces.get(id).and_then(|t| t.current()).map(|v| &v.value),
+                    Some(Value::Relay { .. })
+                )
+            });
+            if holds_address || f.relays.has_receivers_for(unit_id) {
+                return Err(LoError::TypeError(format!(
+                    "unit {} contains runtime relay state, use save_snapshot to preserve the fiber",
+                    u.name
+                )));
+            }
+        }
+
         let mut lines = Vec::new();
         match &u.origin {
             UnitOrigin::MountedPackage { source_path } => {

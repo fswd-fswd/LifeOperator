@@ -12,6 +12,9 @@ pub struct ScheduledMessage {
     pub payload: Value,
     pub stimulus_cell: Option<CellId>,
     pub notify_junction: Option<JunctionId>,
+    /// When present the cell identifies the creation site only. Dispatch uses the pinned id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relay: Option<crate::relay::RelayDelivery>,
 }
 
 /// Local causal observation recorded at a `Junction` at the exact instant `arrival_ms` when an

@@ -1,0 +1,13 @@
+// A user arriving later takes one handle. Even future encounters are usable.
+unit User (owner = author) {
+  private cell book : Relay = 0
+  private cell receipt : Relay = 0
+  cell received : Int = 0
+
+  act attach (args = [0]) { set book = menu }
+  act request {
+    set received = -1
+    form receipt once () { set received = arg }
+    post book(arg) reply receipt after 1ms
+  }
+}

@@ -1,0 +1,42 @@
+// A contact is an address, never a list of its effects. For each observed
+// outcome, add one callable branch in front of the previous lookup chain.
+unit Catalog (owner = learner) {
+  private cell head : Relay = 0
+  private cell trial : Relay = 0
+  private cell temp : Relay = 0
+  cell contact : Relay = 0
+  cell menu : Relay = 0
+  cell learned : Int = 0
+
+  act open_catalog (args = [0]) {
+    form head () { post reply(0) after 1ms }
+    form menu () { post head(arg) reply reply after 1ms }
+
+    // reply carries the newly encountered endpoint for this trial.
+    form trial (control = command) {
+      form temp once (device = reply, setting = arg, move = control) {
+        form temp once (peer = device, how = setting, route = move) {
+          // This callback runs when the actual effect comes back. Capture
+          // the head here, so two overlapping trials cannot lose an entry.
+          form head (key = arg, use = peer, input = how, via = route, prev = head) {
+            if arg == key {
+              form temp once (target = use, customer = reply) {
+                post target(arg) reply customer after 1ms
+              }
+              post via(input) reply temp after 1ms
+            } else {
+              post prev(arg) reply reply after 1ms
+            }
+          }
+          set learned = learned + 1
+        }
+        post device(arg) reply temp after 1ms
+      }
+      post control(arg) reply temp after 1ms
+    }
+    form contact (experiment = trial) {
+      post experiment(1) reply arg after 1ms
+      post experiment(-1) reply arg after 1ms
+    }
+  }
+}

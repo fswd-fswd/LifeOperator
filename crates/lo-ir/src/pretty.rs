@@ -56,6 +56,7 @@ pub fn format_value_lo(v: &Value) -> String {
         Value::Text(s) => format!("\"{s}\""),
         Value::Vector(xs) => format!("{xs:?}"),
         Value::Record(m) => format!("{m:?}"),
+        Value::Relay { .. } => "/* runtime relay requires a snapshot */ Unbound".into(),
         Value::Conflict { claims } => format!("\"CONFLICT_{}\"", claims.len()),
     }
 }
@@ -81,6 +82,9 @@ fn render_node(g: &OpGraph, nid: NodeId, syms: &SymbolTable) -> String {
             }
         }
         IrOp::Arg => "arg".into(),
+        IrOp::RecordGet { record, pointer } if matches!(g.nodes.get(record.0), Some(IrOp::Arg)) => {
+            pointer.trim_start_matches('/').into()
+        }
         IrOp::Const(v) => format_value_lo(v),
         IrOp::Add(a, b) => format!(
             "({} + {})",
@@ -119,6 +123,44 @@ pub fn render_rule_stmts(stmts: &[RuleStmt], syms: &SymbolTable, indent: usize) 
     let mut lines = Vec::new();
     for st in stmts {
         match st {
+            RuleStmt::Form {
+                target,
+                once,
+                captures,
+                body,
+            } => {
+                let life = if *once { " once" } else { "" };
+                let bindings = captures
+                    .iter()
+                    .map(|(key, expr)| format!("{key} = {}", render_graph_expr(expr, syms)))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                lines.push(format!(
+                    "{pad}form {}{life} ({bindings}) {{",
+                    syms.cell(*target)
+                ));
+                lines.push(render_rule_stmts(body, syms, indent + 2));
+                lines.push(format!("{pad}}}"));
+            }
+            RuleStmt::Post {
+                port,
+                payload,
+                reply,
+                delay_ms,
+            } => {
+                let back = reply
+                    .as_ref()
+                    .map(|g| format!(" reply {}", render_graph_expr(g, syms)))
+                    .unwrap_or_default();
+                lines.push(format!(
+                    "{pad}post {}({}){back} after {delay_ms}ms",
+                    render_graph_expr(port, syms),
+                    render_graph_expr(payload, syms)
+                ));
+            }
+            RuleStmt::Retire { port } => {
+                lines.push(format!("{pad}retire {}", render_graph_expr(port, syms)))
+            }
             RuleStmt::SetCell { target, expr } => {
                 lines.push(format!(
                     "{pad}set {} = {}",

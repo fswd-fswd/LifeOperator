@@ -1,0 +1,19 @@
+// Mounted after calibration. The only external names used are reader and drive_port.
+unit Controller (owner = integrator) {
+  private cell waiting : Relay = 0
+  private cell installed : Int = 0
+  cell command : Relay = 0
+
+  act compose (args = [0]) {
+    if installed == 1 {
+      retire command
+    }
+    form command (sense = reader, drive = drive_port) {
+      form waiting once (goal = arg, sink = reply, motor = drive) {
+        post motor(goal * arg) reply sink after 1ms
+      }
+      post sense(0) reply waiting after 1ms
+    }
+    set installed = 1
+  }
+}
