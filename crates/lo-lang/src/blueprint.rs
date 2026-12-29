@@ -253,11 +253,16 @@ pub(crate) fn tokenize(src: &str) -> Result<Vec<Tok>, String> {
 pub(crate) struct Parser {
     pub(crate) toks: Vec<Tok>,
     pub(crate) pos: usize,
+    pub(crate) relay_fields: Vec<String>,
 }
 
 impl Parser {
     pub(crate) fn new(toks: Vec<Tok>) -> Self {
-        Self { toks, pos: 0 }
+        Self {
+            toks,
+            pos: 0,
+            relay_fields: Vec::new(),
+        }
     }
 
     pub(crate) fn peek(&self) -> Option<&Tok> {
@@ -524,6 +529,14 @@ impl Parser {
             Some(Tok::FloatLit(f)) => {
                 self.pos += 1;
                 Ok(g.push(IrOp::Const(Value::Float(f))))
+            }
+            Some(Tok::Ident(id)) if self.relay_fields.contains(&id) => {
+                self.pos += 1;
+                let record = g.push(IrOp::Arg);
+                Ok(g.push(IrOp::RecordGet {
+                    record,
+                    pointer: format!("/{id}"),
+                }))
             }
             Some(Tok::Ident(id)) if id == "arg" => {
                 self.pos += 1;

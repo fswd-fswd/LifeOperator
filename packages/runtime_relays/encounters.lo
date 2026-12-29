@@ -1,0 +1,43 @@
+session encounters {
+  mount "01_partner.lo"
+  mount "02_builder.lo" using [probe_port]
+  invoke_act present by neighbor arg = 1
+  invoke_act calibrate by builder arg = 0
+  mount "03_controller.lo" using [reader, drive_port]
+  invoke_act compose by integrator arg = 0
+
+  mount "05_catalog.lo" using [command]
+  invoke_act open_catalog by learner arg = 0
+  mount "06_neighbors.lo" using [contact]
+  invoke_act encounter by visitors arg = 4
+  invoke_act encounter by visitors arg = 7
+  assert_cell_eq(learned, 4)
+  assert_cell_eq(visits, 4)
+
+  // No route to 157 yet. This request must not touch any endpoint.
+  mount "07_user.lo" using [menu]
+  invoke_act attach by author arg = 0
+  invoke_act request by author arg = 157
+  assert_cell_eq(received, 0)
+  assert_cell_eq(visits, 4)
+  invoke_act request by author arg = 43
+  assert_cell_eq(received, 43)
+  assert_cell_eq(applied, 43)
+  assert_cell_eq(visits, 5)
+
+  // Same machine and caller, a new endpoint. No rebinding of the user's book.
+  invoke_act encounter by visitors arg = 13
+  assert_cell_eq(learned, 6)
+  assert_cell_eq(visits, 7)
+  invoke_act orient by neighbor arg = -1
+  invoke_act request by author arg = 157
+  assert_cell_eq(received, 157)
+  assert_cell_eq(applied, 157)
+  assert_cell_eq(visits, 8)
+
+  // An old branch remains usable.
+  invoke_act request by author arg = 21
+  assert_cell_eq(received, 21)
+  assert_cell_eq(applied, 21)
+  assert_cell_eq(visits, 9)
+}

@@ -1,0 +1,27 @@
+// The response law is private. Positive pulses alone do not distinguish the two laws.
+unit Partner (owner = neighbor) {
+  private cell polarity : Int = 1
+  cell probe_port : Relay = 0
+  cell drive_port : Relay = 0
+
+  act present (args = [0, 1]) {
+    form probe_port (coupled = arg) {
+      if arg == 1 {
+        post reply(polarity) after 8ms
+      } else {
+        if coupled == 1 {
+          post reply(polarity * arg) after 2ms
+        } else {
+          post reply(polarity) after 2ms
+        }
+      }
+    }
+    form drive_port () {
+      post reply(polarity * arg) after 1ms
+    }
+  }
+
+  act orient (args = [-1, 1]) {
+    set polarity = arg
+  }
+}

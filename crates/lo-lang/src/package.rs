@@ -144,12 +144,61 @@ impl SpaceSession {
         self.mount_unit_str(&src, Some(path.display().to_string()))
     }
 
+    /// Restrict the imported names for this compilation. The new unit can still
+    /// export public names. This is lexical scoping, not an authority sandbox.
+    pub fn mount_unit_using(
+        &mut self,
+        src: &str,
+        source_path: Option<String>,
+        imports: &[String],
+    ) -> Result<UnitMountReport, String> {
+        let mut visible = BTreeMap::new();
+        for name in imports {
+            let id = self
+                .cells
+                .get(name)
+                .ok_or_else(|| format!("unknown or private import `{name}`"))?;
+            visible.insert(name.clone(), *id);
+        }
+        // Mounting registers cells and ports as it parses. A failed import in a
+        // late unit must not leave a partial unit in a running session.
+        let prior = self.space.checkpoint();
+        let old_units = self.units.clone();
+        let old_callers = self.callers.clone();
+        let next_id = self.next_caller_id;
+        let mut cells = std::mem::replace(&mut self.cells, visible);
+        let mut acts = std::mem::take(&mut self.act_ports);
+        let mut observations = std::mem::take(&mut self.observe_ports);
+        let result = self.mount_unit_str(src, source_path);
+        if result.is_ok() {
+            cells.append(&mut self.cells);
+            acts.append(&mut self.act_ports);
+            observations.append(&mut self.observe_ports);
+        } else {
+            self.space.restore_checkpoint(prior);
+            self.units = old_units;
+            self.callers = old_callers;
+            self.next_caller_id = next_id;
+        }
+        self.cells = cells;
+        self.act_ports = acts;
+        self.observe_ports = observations;
+        result
+    }
+
     fn parse_rule_stmts(
         &self,
         p: &mut Parser,
         visible_cells: &BTreeMap<String, CellId>,
     ) -> Result<Vec<RuleStmt>, String> {
         Self::parse_rule_stmts_with_acts(p, visible_cells, &self.act_ports)
+    }
+
+    fn relay_expr(p: &mut Parser, cells: &BTreeMap<String, CellId>) -> Result<OpGraph, String> {
+        let mut g = OpGraph::new("relay");
+        let out = p.parse_cond_or_expr(&mut g, cells)?;
+        g.set_outputs(vec![out]);
+        Ok(g)
     }
 
     fn parse_rule_stmts_with_acts(
@@ -165,6 +214,81 @@ impl SpaceSession {
             }
             let kw = p.expect_ident()?;
             match kw.as_str() {
+                "form" => {
+                    let dest = p.expect_ident()?;
+                    let target = *visible_cells
+                        .get(&dest)
+                        .ok_or_else(|| format!("unknown relay destination `{dest}`"))?;
+                    let once = matches!(p.peek(), Some(Tok::Ident(s)) if s == "once");
+                    if once {
+                        p.next()?;
+                    }
+                    p.expect(&Tok::LParen)?;
+                    let mut fields = vec!["arg".to_string(), "reply".to_string()];
+                    let mut captures = Vec::new();
+                    while !matches!(p.peek(), Some(Tok::RParen)) {
+                        let key = p.expect_ident()?;
+                        if fields.contains(&key)
+                            || visible_cells.contains_key(&key)
+                            || matches!(key.as_str(), "true" | "false")
+                        {
+                            return Err(format!("duplicate or reserved relay capture `{key}`"));
+                        }
+                        p.expect(&Tok::Eq)?;
+                        captures.push((key.clone(), Self::relay_expr(p, visible_cells)?));
+                        fields.push(key);
+                        if !matches!(p.peek(), Some(Tok::RParen)) {
+                            p.expect(&Tok::Comma)?;
+                        }
+                    }
+                    p.expect(&Tok::RParen)?;
+                    p.expect(&Tok::LBrace)?;
+                    // Nested receivers inherit only values explicitly captured here.
+                    let parent = std::mem::replace(&mut p.relay_fields, fields);
+                    let body = Self::parse_rule_stmts_with_acts(p, visible_cells, act_ports);
+                    p.relay_fields = parent;
+                    let body = body?;
+                    p.expect(&Tok::RBrace)?;
+                    stmts.push(RuleStmt::Form {
+                        target,
+                        once,
+                        captures,
+                        body,
+                    });
+                }
+                "post" => {
+                    let port = Self::relay_expr(p, visible_cells)?;
+                    p.expect(&Tok::LParen)?;
+                    let payload = Self::relay_expr(p, visible_cells)?;
+                    p.expect(&Tok::RParen)?;
+                    let reply = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "reply") {
+                        p.next()?;
+                        Some(Self::relay_expr(p, visible_cells)?)
+                    } else {
+                        None
+                    };
+                    if p.expect_ident()? != "after" {
+                        return Err("post requires a positive delay after the payload".into());
+                    }
+                    let (delay_ms, _) = p.parse_signed_number()?;
+                    if !delay_ms.is_finite() || delay_ms <= 0.0 {
+                        return Err("post delay must be finite and positive".into());
+                    }
+                    if matches!(p.peek(), Some(Tok::Ident(s)) if s == "ms") {
+                        p.next()?;
+                    }
+                    stmts.push(RuleStmt::Post {
+                        port,
+                        payload,
+                        reply,
+                        delay_ms,
+                    });
+                }
+                "retire" => {
+                    stmts.push(RuleStmt::Retire {
+                        port: Self::relay_expr(p, visible_cells)?,
+                    });
+                }
                 "set" => {
                     let target_name = p.expect_ident()?;
                     let &target = visible_cells
@@ -997,7 +1121,20 @@ impl SpaceSession {
                         Some(d) => d.join(&rel_str),
                         None => Path::new(&rel_str).to_path_buf(),
                     };
-                    let rep = self.mount_unit_file(&full_path)?;
+                    let rep = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "using") {
+                        p.next()?;
+                        let imports = p.parse_ident_list()?;
+                        let src = std::fs::read_to_string(&full_path).map_err(|e| {
+                            format!("failed to read `{}`: {e}", full_path.display())
+                        })?;
+                        self.mount_unit_using(
+                            &src,
+                            Some(full_path.display().to_string()),
+                            &imports,
+                        )?
+                    } else {
+                        self.mount_unit_file(&full_path)?
+                    };
                     units_mounted.push(rep.unit_name);
                 }
                 "form_junction" => {

@@ -1,0 +1,16 @@
+// The host supplies only encounter data. An address is offered to Catalog.
+// Each anonymous endpoint has a different private response and a real side effect.
+unit Neighbors (owner = visitors) {
+  private cell endpoint : Relay = 0
+  cell applied : Int = 0
+  cell visits : Int = 0
+
+  act encounter {
+    form endpoint (tag = arg) {
+      set applied = tag * tag + tag * arg + 1
+      set visits = visits + 1
+      post reply(applied) after 1ms
+    }
+    post contact(endpoint) after 1ms
+  }
+}

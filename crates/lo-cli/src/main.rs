@@ -2,6 +2,7 @@ pub mod bench;
 pub mod blueprint;
 pub mod copresence_bench;
 pub mod flagship;
+mod live;
 pub mod organisms;
 
 use std::env;
@@ -244,6 +245,12 @@ fn main() {
     let cmd = args.get(1).map(|s| s.as_str()).unwrap_or("bench");
 
     match cmd {
+        "live" => {
+            if let Err(err) = live::run(&args[2..]) {
+                eprintln!("live session failed: {err}");
+                std::process::exit(1);
+            }
+        }
         "demo" => {
             let target = args.get(2).map(|s| s.as_str()).unwrap_or("all");
             let mut trace_dir: Option<PathBuf> = None;
@@ -534,7 +541,7 @@ fn main() {
         }
         other => {
             eprintln!(
-                "Unknown command `{other}`. Available: `run`, `session`, `inspect`, `freeze`, `demo`, `bench`, `serve`."
+                "Unknown command `{other}`. Available: `run`, `session`, `live`, `inspect`, `freeze`, `demo`, `bench`, `serve`."
             );
             std::process::exit(2);
         }

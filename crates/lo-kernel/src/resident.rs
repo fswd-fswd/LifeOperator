@@ -493,7 +493,7 @@ impl Space {
                     self.collect_rule_dependencies(unit_id, then_branch, deps);
                     self.collect_rule_dependencies(unit_id, else_branch, deps);
                 }
-                RuleStmt::Repeat { body, .. } => {
+                RuleStmt::Repeat { body, .. } | RuleStmt::Form { body, .. } => {
                     self.collect_rule_dependencies(unit_id, body, deps);
                 }
                 _ => {}
@@ -721,6 +721,7 @@ impl Space {
             payload,
             stimulus_cell,
             notify_junction,
+            relay: None,
         });
         Ok(deliver_at_ms)
     }
@@ -760,7 +761,12 @@ impl Space {
                 f.pending_messages
                     .iter()
                     .enumerate()
-                    .filter(|(_, m)| m.deliver_at_ms <= target_ms + 1e-9)
+                    // Preserve the legacy cell tolerance. A positive-delay
+                    // relay must never run before its own deadline.
+                    .filter(|(_, m)| {
+                        m.deliver_at_ms <= target_ms
+                            || (m.relay.is_none() && m.deliver_at_ms <= target_ms + 1e-9)
+                    })
                     .min_by(|(_, a), (_, b)| {
                         a.deliver_at_ms
                             .partial_cmp(&b.deliver_at_ms)
@@ -785,6 +791,14 @@ impl Space {
                 m
             };
 
+            if let Some(address) = msg.relay {
+                if let Some((uid, owner, frame, body)) =
+                    self.receive_relay(fiber, address, msg.payload)?
+                {
+                    self.exec_rule_stmts(owner, fiber, uid, &frame, &body)?;
+                }
+                continue;
+            }
             self.write_cell_internal(
                 fiber,
                 msg.target_cell,
@@ -1005,6 +1019,39 @@ impl Space {
     ) -> Result<StmtFlow, LoError> {
         for st in stmts {
             match st {
+                RuleStmt::Form {
+                    target,
+                    once,
+                    captures,
+                    body,
+                } => {
+                    let mut bindings = BTreeMap::new();
+                    for (key, graph) in captures {
+                        bindings.insert(
+                            key.clone(),
+                            self.eval_unit_graph(fiber, unit_id, arg, graph)?,
+                        );
+                    }
+                    self.form_relay(fiber, unit_id, *target, *once, bindings, body)?;
+                }
+                RuleStmt::Post {
+                    port,
+                    payload,
+                    reply,
+                    delay_ms,
+                } => {
+                    let address = self.eval_unit_graph(fiber, unit_id, arg, port)?;
+                    let value = self.eval_unit_graph(fiber, unit_id, arg, payload)?;
+                    let back = reply
+                        .as_ref()
+                        .map(|g| self.eval_unit_graph(fiber, unit_id, arg, g))
+                        .transpose()?;
+                    self.post_relay(fiber, unit_id, address, value, back, *delay_ms)?;
+                }
+                RuleStmt::Retire { port } => {
+                    let address = self.eval_unit_graph(fiber, unit_id, arg, port)?;
+                    self.retire_relay(fiber, unit_id, &address)?;
+                }
                 RuleStmt::SetCell { target, expr } => {
                     let val = self.eval_unit_graph(fiber, unit_id, arg, expr)?;
                     let now = self.fibers[&fiber].clock_ms;
@@ -2996,6 +3043,14 @@ impl Space {
 
         for st in stmts {
             match st {
+                // Constructor sandboxes have a fixed set of allowed cells and actions.
+                // A dynamic recipient could escape that set.
+                RuleStmt::Form { .. } | RuleStmt::Post { .. } | RuleStmt::Retire { .. } => {
+                    return Err(LoError::TypeError(
+                        "relay statements require a mounted unit, outside junction constructors"
+                            .into(),
+                    ));
+                }
                 RuleStmt::SetCell { target, expr } => {
                     check_cell(*target)?;
                     check_graph(expr)?;

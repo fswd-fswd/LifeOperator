@@ -2,6 +2,7 @@ pub mod bud;
 pub mod construct;
 pub mod device;
 pub mod governance;
+pub mod relay;
 pub mod resident;
 pub mod scheduler;
 pub mod snapshot;

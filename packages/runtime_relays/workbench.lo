@@ -1,0 +1,20 @@
+// Keep the machine running with lifeop live. The user holds one menu handle.
+session workbench {
+  mount "01_partner.lo"
+  mount "02_builder.lo" using [probe_port]
+  invoke_act present by neighbor arg = 1
+  invoke_act calibrate by builder arg = 0
+  mount "03_controller.lo" using [reader, drive_port]
+  invoke_act compose by integrator arg = 0
+  mount "04_client.lo" using [command]
+  mount "05_catalog.lo" using [command]
+  invoke_act open_catalog by learner arg = 0
+  mount "06_neighbors.lo" using [contact]
+  invoke_act encounter by visitors arg = 4
+  invoke_act encounter by visitors arg = 7
+  mount "07_user.lo" using [menu]
+  invoke_act attach by author arg = 0
+  assert_cell_eq(learned, 4)
+  assert_cell_eq(visits, 4)
+  checkpoint start
+}

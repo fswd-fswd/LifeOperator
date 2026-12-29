@@ -1,0 +1,61 @@
+// The two samples can return in either order. Neither is a label from the host.
+unit Builder (owner = builder) {
+  private cell pending : Relay = 0
+  private cell plus : Int = 0
+  private cell minus : Int = 0
+  private cell inspect : Int = 0
+  private cell phase : Int = 1
+  cell drift : Int = 0
+  cell remembers : Int = -1
+  cell reader : Relay = 0
+
+  act calibrate (args = [0]) {
+    if remembers != -1 {
+      retire reader
+    }
+    set remembers = -1
+    set plus = 0
+    set minus = 0
+    form pending once () {
+      set plus = arg
+      emit inspect = 1 after 1ms
+    }
+    post probe_port(1) reply pending after 1ms
+    form pending once () {
+      set minus = arg
+      emit inspect = 1 after 1ms
+    }
+    post probe_port(-1) reply pending after 1ms
+  }
+
+  on_signal drift {
+    set phase = 0 - phase
+  }
+
+  on_signal inspect {
+    if remembers == -1 {
+      if plus != 0 {
+        if minus != 0 {
+          if plus == minus {
+            // The partner ignores our phase. Forward the caller's address directly.
+            set remembers = 0
+            form reader (wire = probe_port) {
+              post wire(phase) reply reply after 1ms
+              set phase = 0 - phase
+            }
+          } else {
+            // Under the signed product law each pulse needs its own send-time phase.
+            set remembers = 1
+            form reader (wire = probe_port) {
+              form pending once (at_send = phase, client = reply) {
+                post client(arg * at_send) after 1ms
+              }
+              post wire(phase) reply pending after 1ms
+              set phase = 0 - phase
+            }
+          }
+        }
+      }
+    }
+  }
+}

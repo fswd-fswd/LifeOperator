@@ -1,0 +1,24 @@
+session runtime_relays {
+  mount "01_partner.lo"
+  mount "02_builder.lo" using [probe_port]
+  invoke_act present by neighbor arg = 1
+  invoke_act calibrate by builder arg = 0
+  assert_cell_eq(remembers, 1)
+
+  mount "03_controller.lo" using [reader, drive_port]
+  invoke_act compose by integrator arg = 0
+  mount "04_client.lo" using [command]
+
+  // The partner changes after training. Request two overtakes request one.
+  invoke_act orient by neighbor arg = -1
+  invoke_act pair by client arg = 1
+  assert_cell_eq(arrival, 21)
+  assert_cell_eq(first, 1)
+  assert_cell_eq(second, -1)
+
+  invoke_act orient by neighbor arg = 1
+  invoke_act pair by client arg = -1
+  assert_cell_eq(arrival, 21)
+  assert_cell_eq(first, -1)
+  assert_cell_eq(second, 1)
+}

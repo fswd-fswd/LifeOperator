@@ -110,6 +110,22 @@ pub enum BindingPolicy {
 /// Notice: zero demo-specific opcodes (`ArmHiddenState`, `GatedCommit`, etc.) exist in the IR.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum RuleStmt {
+    /// Allocate a receiver at runtime. Captures are evaluated once, in the creating frame.
+    Form {
+        target: CellId,
+        once: bool,
+        captures: Vec<(String, OpGraph)>,
+        body: Vec<RuleStmt>,
+    },
+    /// Address a receiver by value, optionally passing another receiver as a return path.
+    Post {
+        port: OpGraph,
+        payload: OpGraph,
+        reply: Option<OpGraph>,
+        delay_ms: f64,
+    },
+    /// Only the receiver's defining unit may retire it.
+    Retire { port: OpGraph },
     /// Evaluates `expr` and writes `target` immediately.
     SetCell { target: CellId, expr: OpGraph },
     /// Evaluates `expr` now and schedules physical delivery to `target` after `delay_ms`.

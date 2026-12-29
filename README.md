@@ -53,6 +53,8 @@ In this simulation the [session](packages/facilitated_two_day/session.lo) schedu
 
 ## 2. What runs today
 
+To try building a connection inside a running `.lo` program, open the [interactive relay workbench](packages/runtime_relays). A caller keeps one address while newly encountered neighbors change which requests it can fulfill. Roll back the encounter and try the same request again.
+
 Use the [main branch](https://github.com/fswd-fswd/LifeOperator/tree/main) with Rust and Cargo. The [v0.3.2-alpha.1 release](https://github.com/fswd-fswd/LifeOperator/releases/tag/v0.3.2-alpha.1) predates the [three-act package](packages/copresence_three_act). Run these commands from the repository root. The first command builds the interpreter.
 
 ```bash
