@@ -1,0 +1,66 @@
+// Find every effect of moving the starting point from origin to arg.
+// A pair (p,b) means some shared word takes origin to p and arg to b.
+unit Rebase (owner = assembler) {
+  cell building : Int = 0
+  cell rounds : Int = 0
+  cell coverage : Int = 0
+  cell conflict : Int = 0
+  cell ready : Int = 0
+  cell evidence : Relation = links()
+  cell action : Relation = links()
+  private cell pos : Relation = links()
+  private cell neg : Relation = links()
+  private cell domain : Relation = links()
+  private cell row : Relation = links()
+  private cell expanded : Relation = links()
+  private cell check : Relation = links()
+  private cell grow : Int = 0
+
+  act build {
+    hesitate_if building == 1 "another build is in progress"
+    hesitate_if choices(states, arg) != 1 "unknown start"
+    set building = 1
+    set ready = 0
+    set action = links()
+    set evidence = links()
+    set rounds = 0
+    set conflict = 0
+    set pos = positive
+    set neg = negative
+    set domain = states
+    set row = link(origin, arg)
+
+    // Coverage and determinism refer only to this snapshot of observations.
+    set coverage = 1
+    set check = then(pos, inverse(pos))
+    if union(check, domain) != check { set coverage = 0 }
+    set check = then(neg, inverse(neg))
+    if union(check, domain) != check { set coverage = 0 }
+    if union(domain, then(inverse(pos), pos)) != domain { set conflict = 1 }
+    if union(domain, then(inverse(neg), neg)) != domain { set conflict = 1 }
+    emit grow = 1 after 1ms
+  }
+
+  on_signal grow {
+    // For every (p,b) and observed p -e-> q, b -e-> c, insert (q,c).
+    set expanded = union(row, then(then(inverse(pos), row), pos))
+    set expanded = union(expanded, then(then(inverse(neg), row), neg))
+    set rounds = rounds + 1
+    if expanded != row {
+      set row = expanded
+      emit grow = 1 after 1ms
+    } else {
+      set evidence = row
+      if union(domain, then(inverse(row), row)) != domain { set conflict = 1 }
+      set check = then(row, inverse(row))
+      if union(check, domain) != check { set coverage = 0 }
+      if coverage == 1 {
+        if conflict == 0 {
+          set action = row
+          set ready = 1
+        }
+      }
+      set building = 0
+    }
+  }
+}

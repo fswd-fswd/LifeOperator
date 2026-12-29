@@ -1,0 +1,14 @@
+// A later user asks which inputs would have given a requested output.
+unit Preimage (owner = planner) {
+  cell backward : Relation = links()
+  cell possible : Int = 0
+  cell required : Int = 0
+  act reverse {
+    set backward = inverse(program)
+  }
+  act need {
+    set possible = choices(backward, arg)
+    set required = 0
+    if possible == 1 { set required = lookup(backward, arg) }
+  }
+}

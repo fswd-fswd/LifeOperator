@@ -57,6 +57,8 @@ To try building a connection inside a running `.lo` program, open the [interacti
 
 Then let [a neighbor change without notice](packages/learned_probes). Watch the guest discard a failed prediction, build a new sequence of probes from its own observations and finish the pending request. A second session hides progress behind repeated identical readings.
 
+[Compose observed actions](packages/composable_actions) in a later program. Stop the producer, combine two learned tables, and freeze the client for use in a fresh session. Try the same recorder on the changing neighbor to see where histories disagree.
+
 Use the [main branch](https://github.com/fswd-fswd/LifeOperator/tree/main) with Rust and Cargo. The [v0.3.2-alpha.1 release](https://github.com/fswd-fswd/LifeOperator/releases/tag/v0.3.2-alpha.1) predates the [three-act package](packages/copresence_three_act). Run these commands from the repository root. The first command builds the interpreter.
 
 ```bash

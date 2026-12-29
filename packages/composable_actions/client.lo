@@ -1,0 +1,21 @@
+// No imports. A sender transfers actual values, not references to its cells.
+unit Client (owner = reader) {
+  cell fragment : Relation = links()
+  cell program : Relation = links()
+  cell count : Int = 0
+  cell output : Int = 0
+  private cell received_parts : Int = 0
+  on_signal fragment {
+    if received_parts == 0 {
+      set program = arg
+    } else {
+      set program = then(program, arg)
+    }
+    set received_parts = received_parts + 1
+  }
+  act apply {
+    set count = choices(program, arg)
+    set output = 0
+    if count == 1 { set output = lookup(program, arg) }
+  }
+}

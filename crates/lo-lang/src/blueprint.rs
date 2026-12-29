@@ -4,12 +4,12 @@
 //! `Charter`s, `OpGraph` promises (with automatic `i128` exact-integer commitment preservation
 //! even above `2^53`), downstream `Operator` couplings, autonomous port discovery, and assertions.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use lo_core::{CallerId, CellId, Charter, LoError, PortId, Rights, Value};
+use lo_core::{CallerId, CellId, Charter, LoError, PortId, Relation, Rights, Value};
 use lo_evolve::{discover_emergent_ports_from_space, GenesisDiagnosis};
-use lo_ir::{CoordRef, IrOp, NodeId, OpGraph};
+use lo_ir::{CoordRef, IrOp, NodeId, OpGraph, RelationOp};
 use lo_kernel::{Maturity, OperatorBody, Space, SteerOutcome};
 use serde::{Deserialize, Serialize};
 
@@ -324,6 +324,7 @@ impl Parser {
 
     pub(crate) fn parse_value_lit(&mut self) -> Result<Value, String> {
         match self.peek().cloned() {
+            Some(Tok::Ident(s)) if s == "links" => self.parse_links(),
             Some(Tok::StrLit(s)) => {
                 self.pos += 1;
                 Ok(Value::Text(s))
@@ -344,6 +345,36 @@ impl Parser {
             }
             other => Err(format!("expected value literal, got {other:?}")),
         }
+    }
+
+    fn parse_links(&mut self) -> Result<Value, String> {
+        self.next()?;
+        self.expect(&Tok::LParen)?;
+        let mut pairs = BTreeSet::new();
+        let field = |p: &mut Self| -> Result<i64, String> {
+            let (_, value) = p.parse_signed_number()?;
+            value
+                .and_then(|n| i64::try_from(n).ok())
+                .ok_or_else(|| "links requires pairs of exact i64 integers".into())
+        };
+        if !matches!(self.peek(), Some(Tok::RParen)) {
+            loop {
+                let from = field(self)?;
+                self.expect(&Tok::Comma)?;
+                pairs.insert((from, field(self)?));
+                if pairs.len() > Relation::LIMIT {
+                    return Err("too many pairs in links".into());
+                }
+                if !matches!(self.peek(), Some(Tok::Comma)) {
+                    break;
+                }
+                self.next()?;
+            }
+        }
+        self.expect(&Tok::RParen)?;
+        Ok(Value::Relation(
+            Relation::try_from(pairs).map_err(|e| e.to_string())?,
+        ))
     }
 
     pub(crate) fn parse_value_list(&mut self) -> Result<Vec<Value>, String> {
@@ -545,6 +576,29 @@ impl Parser {
             Some(Tok::Ident(id)) if id == "true" || id == "false" => {
                 self.pos += 1;
                 Ok(g.push(IrOp::Const(Value::Bool(id == "true"))))
+            }
+            // In "post port(arg)" the parentheses belong to the statement.
+            // Existing cell and capture names must still resolve as addresses.
+            Some(Tok::Ident(id))
+                if !cells.contains_key(&id)
+                    && matches!(self.toks.get(self.pos + 1), Some(Tok::LParen)) =>
+            {
+                if id == "links" {
+                    return Ok(g.push(IrOp::Const(self.parse_links()?)));
+                }
+                let op = RelationOp::from_name(&id)
+                    .ok_or_else(|| format!("unknown function or cell `{id}`"))?;
+                self.next()?;
+                self.expect(&Tok::LParen)?;
+                let mut args = Vec::new();
+                for i in 0..op.arity() {
+                    if i > 0 {
+                        self.expect(&Tok::Comma)?;
+                    }
+                    args.push(self.parse_cond_or_expr(g, cells)?);
+                }
+                self.expect(&Tok::RParen)?;
+                Ok(g.push(IrOp::Relation { op, args }))
             }
             Some(Tok::Ident(_)) => {
                 let c = self.parse_coord_ref(cells)?;

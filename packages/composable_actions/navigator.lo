@@ -1,0 +1,49 @@
+session observed_repair {
+  mount "../runtime_relays/01_partner.lo"
+  mount "../runtime_relays/02_builder.lo" using [probe_port]
+  invoke_act present by neighbor arg = 1
+  invoke_act calibrate by builder arg = 0
+  mount "../runtime_relays/03_controller.lo" using [reader, drive_port]
+  invoke_act compose by integrator arg = 0
+  mount "../learned_probes/navigator.lo" using [command]
+  invoke_act open by maker arg = 0
+  mount "../learned_probes/neighbor.lo" using [contact]
+  invoke_act arrive by neighbor_host arg = 0
+  mount "record.lo" using [applied, last_pulse]
+  invoke_act begin by historian arg = 0
+  mount "../runtime_relays/07_user.lo" using [menu]
+  invoke_act attach by author arg = 0
+  invoke_act request by author arg = 157
+  advance_ms 10000
+  assert_cell_eq(received, 157)
+  mount "../learned_probes/client.lo" using [menu]
+  invoke_act connect by author arg = 0
+  invoke_act submit by author arg = 157
+  advance_ms 10000
+  assert_cell_eq(result, 21158)
+  assert_cell_eq(completed, 1)
+  assert_cell_eq(debits, 1)
+  assert_cell_eq(visits, 15)
+  assert_cell_eq(samples, 15)
+  mount "rebase.lo" using [origin, states, positive, negative]
+  invoke_act build by assembler arg = 21
+  assert_cell_eq(conflict, 1)
+  assert_cell_eq(ready, 0)
+  assert_cell_eq(action, links())
+  // Keep working from the immutable observations, with no access to the peer.
+  lesion_unit Neighbor (active = false)
+  lesion_unit Navigator (active = false)
+  lesion_unit Record (active = false)
+  mount "partial.lo" using [states, positive, negative]
+  invoke_act extract by analyst arg = 0
+  assert_cell_eq(alternatives, links(57, 86, 86, 57))
+  assert_cell_eq(program, links(57, 157, 64, 57))
+  mount "inverse.lo" using [program]
+  invoke_act reverse by planner arg = 0
+  invoke_act need by planner arg = 157
+  assert_cell_eq(possible, 1)
+  assert_cell_eq(required, 57)
+  invoke_act need by planner arg = 86
+  assert_cell_eq(possible, 0)
+  assert_cell_eq(visits, 15)
+}

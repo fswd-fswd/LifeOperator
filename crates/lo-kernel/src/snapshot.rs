@@ -318,6 +318,7 @@ impl Space {
             let ty = match &cur_val {
                 Value::Float(_) => "Float",
                 Value::Text(_) => "Text",
+                Value::Relation(_) => "Relation",
                 _ => "Int",
             };
             let prefix = if is_priv { "  private cell" } else { "  cell" };
