@@ -1,0 +1,20 @@
+// A new user needs a negative pulse followed by a positive one. Keep a
+// partial answer only where each individual step has one observed outcome.
+unit Partial (owner = analyst) {
+  cell alternatives : Relation = links()
+  cell program : Relation = links()
+  private cell forks : Relation = links()
+  private cell pos : Relation = links()
+  private cell neg : Relation = links()
+
+  act extract {
+    // Each off-diagonal pair shares a predecessor under one pulse.
+    set forks = without(then(inverse(positive), positive), states)
+    set alternatives = forks
+    set pos = without(positive, then(positive, forks))
+    set forks = without(then(inverse(negative), negative), states)
+    set alternatives = union(alternatives, forks)
+    set neg = without(negative, then(negative, forks))
+    set program = then(neg, pos)
+  }
+}

@@ -1,0 +1,70 @@
+session composable_actions {
+  mount "frame.lo"
+  mount "record.lo" using [applied, last_pulse]
+  invoke_act begin by historian arg = 0
+
+  // A continuous walk. With only a reflection observed, abstain.
+  invoke_act change by worker arg = -1
+  mount "rebase.lo" using [origin, states, positive, negative]
+  invoke_act build by assembler arg = 4
+  assert_cell_eq(coverage, 0)
+  assert_cell_eq(ready, 0)
+  assert_cell_eq(action, links())
+
+  // Visit all signed edges, without resetting or reading any private cell.
+  invoke_act change by worker arg = 1
+  invoke_act change by worker arg = 1
+  invoke_act change by worker arg = 1
+  invoke_act change by worker arg = 1
+  invoke_act change by worker arg = -1
+  invoke_act change by worker arg = 1
+  invoke_act change by worker arg = -1
+  invoke_act change by worker arg = -1
+  invoke_act change by worker arg = 1
+  invoke_act change by worker arg = -1
+  invoke_act change by worker arg = -1
+  invoke_act change by worker arg = 1
+  invoke_act change by worker arg = -1
+  invoke_act change by worker arg = -1
+  invoke_act change by worker arg = 1
+  assert_cell_eq(samples, 16)
+  assert_cell_eq(applied, 0)
+  lesion_unit Frame (active = false)
+  lesion_unit Record (active = false)
+
+  // All subsequent computation uses the observations left behind.
+  invoke_act build by assembler arg = 1
+  assert_cell_eq(coverage, 1)
+  assert_cell_eq(conflict, 0)
+  assert_cell_eq(ready, 1)
+  mount "client.lo" using []
+  mount "send.lo" using [action, fragment]
+  checkpoint compose
+  invoke_act send by assembler arg = 0
+  invoke_act apply by reader arg = 4
+  assert_cell_eq(count, 1)
+  assert_cell_eq(output, 5)
+
+  // Rebuilding the publisher changes no copy held by a client.
+  invoke_act build by assembler arg = 4
+  assert_cell_eq(ready, 1)
+  invoke_act apply by reader arg = 4
+  assert_cell_eq(output, 5)
+  invoke_act send by assembler arg = 0
+  lesion_unit Send (active = false)
+  lesion_unit Rebase (active = false)
+  invoke_act apply by reader arg = 0
+  assert_cell_eq(output, 7)
+  invoke_act apply by reader arg = 1
+  assert_cell_eq(output, 6)
+
+  // A third author arrives after the publisher has stopped.
+  mount "inverse.lo" using [program]
+  invoke_act reverse by planner arg = 0
+  invoke_act need by planner arg = 6
+  assert_cell_eq(possible, 1)
+  assert_cell_eq(required, 1)
+  invoke_act need by planner arg = 100
+  assert_cell_eq(possible, 0)
+  assert_cell_eq(samples, 16)
+}

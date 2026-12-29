@@ -1,0 +1,38 @@
+// Observe the public write made after each signed pulse. The producer does
+// not call us, and neither its private state nor its implementation is needed.
+unit Record (owner = historian) {
+  cell origin : Int = 0
+  cell states : Relation = links()
+  cell positive : Relation = links()
+  cell negative : Relation = links()
+  cell samples : Int = 0
+  private cell previous : Int = 0
+  private cell enabled : Int = 0
+
+  act begin {
+    set origin = applied
+    set previous = applied
+    set states = link(origin, origin)
+    set positive = links()
+    set negative = links()
+    set samples = 0
+    set enabled = 1
+  }
+
+  on_signal applied {
+    if enabled == 1 {
+      if last_pulse == 1 {
+        set positive = union(positive, link(previous, arg))
+      } else if last_pulse == -1 {
+        set negative = union(negative, link(previous, arg))
+      } else {
+        set enabled = 0
+      }
+      if enabled == 1 {
+        set states = union(states, link(arg, arg))
+        set previous = arg
+        set samples = samples + 1
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 pub mod charter;
 pub mod meter;
 pub mod provenance;
+mod relation;
 pub mod value;
 
 use std::fmt;
@@ -10,6 +11,7 @@ use serde::{Deserialize, Serialize};
 pub use charter::{Charter, Facet, Quota, Rights, SideEffectClass};
 pub use meter::MeterLedger;
 pub use provenance::{ProvenanceCone, TemporalTrace, TraceSample};
+pub use relation::Relation;
 pub use value::{
     discrepancy_magnitude, values_agree, ActPortId, BudId, CallerId, CellId, ConflictClaim,
     FiberId, JunctionId, ObservePortId, OpId, PortId, PromiseId, TutorId, UnitId, Value,

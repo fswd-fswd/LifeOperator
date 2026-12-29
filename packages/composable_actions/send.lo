@@ -1,0 +1,6 @@
+unit Send (owner = assembler) {
+  act send {
+    hesitate_if action == links() "no complete action"
+    emit fragment = action after 1ms
+  }
+}

@@ -1,0 +1,22 @@
+// A quarter turn in local coordinates, or a change of handedness.
+// Only the operation and the resulting frame are public.
+unit Frame (owner = worker) {
+  private cell angle : Int = 0
+  private cell reflected : Int = 0
+  cell last_pulse : Int = 0
+  cell applied : Int = 0
+
+  act change {
+    if arg == 1 {
+      set angle = angle + 1 - 2 * reflected
+      if angle == 4 { set angle = 0 }
+      if angle == -1 { set angle = 3 }
+    } else if arg == -1 {
+      set reflected = 1 - reflected
+    } else {
+      hesitate_if true "expected a turn or reflection"
+    }
+    set last_pulse = arg
+    set applied = angle + 4 * reflected
+  }
+}

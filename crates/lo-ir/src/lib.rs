@@ -3,6 +3,7 @@ pub mod guard;
 pub mod linalg;
 pub mod pretty;
 pub mod reactive;
+mod relation;
 
 pub use graph::{CoordRef, IrEnv, IrOp, NodeId, OpGraph};
 pub use guard::{CrystallizedTree, Guard, GuardedEvalResult, SideExitReport};
@@ -15,6 +16,7 @@ pub use reactive::{
     BindingPolicy, ClosedLoopActionIr, EffectContract, ReactiveObserveIr, RuleStmt, SemanticAnchor,
     SignalTrigger,
 };
+pub use relation::RelationOp;
 
 #[cfg(test)]
 mod tests {

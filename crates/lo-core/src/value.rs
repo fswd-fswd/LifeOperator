@@ -59,6 +59,8 @@ pub enum Value {
     Float(f64),
     Vector(Vec<f64>),
     Text(String),
+    /// A bounded, possibly partial and many-valued relation on exact integers.
+    Relation(crate::Relation),
     /// An opaque address in a single fiber. Guest literals cannot mint addresses.
     Relay {
         fiber: FiberId,
@@ -79,6 +81,7 @@ impl fmt::Display for Value {
             Value::Float(x) => write!(f, "{x}"),
             Value::Vector(xs) => write!(f, "{xs:?}"),
             Value::Text(s) => write!(f, "\"{s}\""),
+            Value::Relation(r) => write!(f, "{r}"),
             Value::Relay { fiber, id } => write!(f, "relay({fiber}/{id})"),
             Value::Record(m) => write!(f, "{m:?}"),
             Value::Conflict { claims } => write!(f, "Conflict({} claims)", claims.len()),

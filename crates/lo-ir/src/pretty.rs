@@ -55,6 +55,7 @@ pub fn format_value_lo(v: &Value) -> String {
         }
         Value::Text(s) => format!("\"{s}\""),
         Value::Vector(xs) => format!("{xs:?}"),
+        Value::Relation(r) => r.to_string(),
         Value::Record(m) => format!("{m:?}"),
         Value::Relay { .. } => "/* runtime relay requires a snapshot */ Unbound".into(),
         Value::Conflict { claims } => format!("\"CONFLICT_{}\"", claims.len()),
@@ -86,6 +87,13 @@ fn render_node(g: &OpGraph, nid: NodeId, syms: &SymbolTable) -> String {
             pointer.trim_start_matches('/').into()
         }
         IrOp::Const(v) => format_value_lo(v),
+        IrOp::Relation { op, args } => {
+            let inputs = args
+                .iter()
+                .map(|id| render_node(g, *id, syms))
+                .collect::<Vec<_>>();
+            format!("{}({})", op.name(), inputs.join(", "))
+        }
         IrOp::Add(a, b) => format!(
             "({} + {})",
             render_node(g, *a, syms),

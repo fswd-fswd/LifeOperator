@@ -60,6 +60,10 @@ pub enum IrOp {
     Input(CoordRef),
     Arg,
     Const(Value),
+    Relation {
+        op: crate::RelationOp,
+        args: Vec<NodeId>,
+    },
     Add(NodeId, NodeId),
     Sub(NodeId, NodeId),
     Mul(NodeId, NodeId),
@@ -211,6 +215,20 @@ impl OpGraph {
                 IrOp::Input(coord) => env.read_coord(*coord),
                 IrOp::Arg => (env.read_arg(), ProvenanceCone::default()),
                 IrOp::Const(c) => (c.clone(), ProvenanceCone::default()),
+                IrOp::Relation { op, args } => {
+                    let mut p = ProvenanceCone::default();
+                    let mut inputs = Vec::with_capacity(args.len());
+                    for id in args {
+                        let input = vals
+                            .get(id.0)
+                            .ok_or_else(|| LoError::TypeError("invalid relation operand".into()))?;
+                        inputs.push(input);
+                        p.merge(&provs[id.0]);
+                    }
+                    let (result, visits) = op.eval(&inputs)?;
+                    ops_executed += visits;
+                    (result, p)
+                }
                 IrOp::Add(a, b) => {
                     let mut p = provs[a.0].clone();
                     p.merge(&provs[b.0]);
