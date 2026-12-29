@@ -75,6 +75,27 @@ Try the paired cases that agree until a late observation, then remove
 multi-step probing or refinement. No part of this experiment establishes
 recovery from arbitrary hidden state or from irreversible external effects.
 
+## 3. Take an operation away from its producer
+
+[Source at 12b8c17](https://github.com/fswd-fswd/LifeOperator/tree/12b8c1700a0caa4a2bb89072bb7281ed51fa6684) · [Design](../rfcs/0007-relation-values.md) · [Walkthrough](../packages/composable_actions/README.md) · [Tests](../crates/lo-lang/tests/composable_actions.rs)
+
+What can another author run when the sender has stopped? A recorder builds
+finite tables from signed actions. An independent [client](../packages/composable_actions/client.lo)
+can compose two results, reject ambiguous reads and keep the value across
+a remount. Reversing delivery order can change the program.
+
+```sh
+cargo run --release --locked -p lo-cli -- run packages/composable_actions
+cargo run --release --locked -p lo-cli -- run packages/composable_actions/navigator.lo
+cargo test --locked -p lo-lang --test composable_actions -- --nocapture
+```
+
+The [ordinary guest](../packages/composable_actions/rebase.lo) follows
+pairs of walks under equal inputs. Its test independently enumerates
+entire transformations. Keep the refused answers as well as the successes.
+An observed table cannot repeat a physical effect or track an evolving
+producer on its own.
+
 ## Design questions
 
 - [0006](../rfcs/0006-runtime-relays.md) asks which instance should receive a late reply.
