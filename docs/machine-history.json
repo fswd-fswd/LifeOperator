@@ -1,0 +1,374 @@
+{
+  "revisions": {
+    "base": "98940b3f5350f60f58460359ba9547ec9cac3af7",
+    "receivers": "1803f03c37e2eeb00bbce544986812475128d8e9",
+    "values": "12b8c1700a0caa4a2bb89072bb7281ed51fa6684",
+    "fields": "805fa066da7aba5e5fd3af4dd20979f0d55c8971"
+  },
+  "runs": [
+    {
+      "interpreter": "base",
+      "guest": "facilitated_two_day",
+      "first": "base",
+      "checks": 38,
+      "public_sha256": "80819dd2f715c81092c6c5b1633283904545d763457aa0cc279d22e9eaec08b2"
+    },
+    {
+      "interpreter": "base",
+      "guest": "copresence_three_act",
+      "first": "base",
+      "checks": 15,
+      "public_sha256": "c2ccb16fcc0846cefe91b79b45e8d1d93d4550cc363631ebb0e3d6e41ef673c3"
+    },
+    {
+      "interpreter": "base",
+      "guest": "flagship_emergence",
+      "first": "base",
+      "checks": 10,
+      "public_sha256": "713608273db6e31580d2d29b522a85cb5730ed8d917024ef1feac544e7b5b464"
+    },
+    {
+      "interpreter": "base",
+      "guest": "flagship_emergence/session_inverted_partner.lo",
+      "first": "base",
+      "checks": 4,
+      "public_sha256": "b9e954b1cdc03a7c90f396b20af5c012d50cf615f72c7eb0d890fd3f1352ad32"
+    },
+    {
+      "interpreter": "base",
+      "guest": "runtime_relays",
+      "first": "receivers",
+      "rejected": "unknown rule statement `form`"
+    },
+    {
+      "interpreter": "base",
+      "guest": "runtime_relays/encounters.lo",
+      "first": "receivers",
+      "rejected": "unknown rule statement `form`"
+    },
+    {
+      "interpreter": "base",
+      "guest": "learned_probes",
+      "first": "receivers",
+      "rejected": "unknown rule statement `form`"
+    },
+    {
+      "interpreter": "base",
+      "guest": "composable_actions",
+      "first": "values",
+      "rejected": "expected value literal, got Some(Ident(\"links\"))"
+    },
+    {
+      "interpreter": "base",
+      "guest": "composable_actions/navigator.lo",
+      "first": "values",
+      "rejected": "unknown rule statement `form`"
+    },
+    {
+      "interpreter": "base",
+      "guest": "active_relations",
+      "first": "fields",
+      "rejected": "unknown rule statement `open_field`"
+    },
+    {
+      "interpreter": "base",
+      "guest": "active_relations/cycles.lo",
+      "first": "fields",
+      "rejected": "unknown rule statement `open_field`"
+    },
+    {
+      "interpreter": "base",
+      "guest": "active_relations/navigator.lo",
+      "first": "fields",
+      "rejected": "unknown rule statement `open_field`"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "facilitated_two_day",
+      "first": "base",
+      "checks": 38,
+      "public_sha256": "80819dd2f715c81092c6c5b1633283904545d763457aa0cc279d22e9eaec08b2"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "copresence_three_act",
+      "first": "base",
+      "checks": 15,
+      "public_sha256": "c2ccb16fcc0846cefe91b79b45e8d1d93d4550cc363631ebb0e3d6e41ef673c3"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "flagship_emergence",
+      "first": "base",
+      "checks": 10,
+      "public_sha256": "713608273db6e31580d2d29b522a85cb5730ed8d917024ef1feac544e7b5b464"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "flagship_emergence/session_inverted_partner.lo",
+      "first": "base",
+      "checks": 4,
+      "public_sha256": "b9e954b1cdc03a7c90f396b20af5c012d50cf615f72c7eb0d890fd3f1352ad32"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "runtime_relays",
+      "first": "receivers",
+      "checks": 7,
+      "public_sha256": "057601d9e2263e0cde9d9d3e5f4664f2b246c20f10fa9f5cc851178193f49b88"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "runtime_relays/encounters.lo",
+      "first": "receivers",
+      "checks": 15,
+      "public_sha256": "a1185057300087988bbd7da98f924c197370259bcb89d6d2a1235a616d450262"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "learned_probes",
+      "first": "receivers",
+      "checks": 21,
+      "public_sha256": "b846fa006e034fcdb548617c0bf463b90212a447f661f14bea34bf1a24436096"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "composable_actions",
+      "first": "values",
+      "rejected": "expected value literal, got Some(Ident(\"links\"))"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "composable_actions/navigator.lo",
+      "first": "values",
+      "rejected": "expected value literal, got Some(Ident(\"links\"))"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "active_relations",
+      "first": "fields",
+      "rejected": "unknown rule statement `open_field`"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "active_relations/cycles.lo",
+      "first": "fields",
+      "rejected": "unknown rule statement `open_field`"
+    },
+    {
+      "interpreter": "receivers",
+      "guest": "active_relations/navigator.lo",
+      "first": "fields",
+      "rejected": "unknown rule statement `open_field`"
+    },
+    {
+      "interpreter": "values",
+      "guest": "facilitated_two_day",
+      "first": "base",
+      "checks": 38,
+      "public_sha256": "80819dd2f715c81092c6c5b1633283904545d763457aa0cc279d22e9eaec08b2"
+    },
+    {
+      "interpreter": "values",
+      "guest": "copresence_three_act",
+      "first": "base",
+      "checks": 15,
+      "public_sha256": "c2ccb16fcc0846cefe91b79b45e8d1d93d4550cc363631ebb0e3d6e41ef673c3"
+    },
+    {
+      "interpreter": "values",
+      "guest": "flagship_emergence",
+      "first": "base",
+      "checks": 10,
+      "public_sha256": "713608273db6e31580d2d29b522a85cb5730ed8d917024ef1feac544e7b5b464"
+    },
+    {
+      "interpreter": "values",
+      "guest": "flagship_emergence/session_inverted_partner.lo",
+      "first": "base",
+      "checks": 4,
+      "public_sha256": "b9e954b1cdc03a7c90f396b20af5c012d50cf615f72c7eb0d890fd3f1352ad32"
+    },
+    {
+      "interpreter": "values",
+      "guest": "runtime_relays",
+      "first": "receivers",
+      "checks": 7,
+      "public_sha256": "057601d9e2263e0cde9d9d3e5f4664f2b246c20f10fa9f5cc851178193f49b88"
+    },
+    {
+      "interpreter": "values",
+      "guest": "runtime_relays/encounters.lo",
+      "first": "receivers",
+      "checks": 15,
+      "public_sha256": "a1185057300087988bbd7da98f924c197370259bcb89d6d2a1235a616d450262"
+    },
+    {
+      "interpreter": "values",
+      "guest": "learned_probes",
+      "first": "receivers",
+      "checks": 21,
+      "public_sha256": "b846fa006e034fcdb548617c0bf463b90212a447f661f14bea34bf1a24436096"
+    },
+    {
+      "interpreter": "values",
+      "guest": "composable_actions",
+      "first": "values",
+      "checks": 18,
+      "public_sha256": "65b909555195c3f0f2f1cc5e917a48c1caf2d6f9d80c2bd8c836eb21197ce5c9"
+    },
+    {
+      "interpreter": "values",
+      "guest": "composable_actions/navigator.lo",
+      "first": "values",
+      "checks": 15,
+      "public_sha256": "d3e938c2d8815b370b8bfa6e383a629d0d41fc34e9e3a36a3038235434dd3446"
+    },
+    {
+      "interpreter": "values",
+      "guest": "active_relations",
+      "first": "fields",
+      "rejected": "unknown rule statement `open_field`"
+    },
+    {
+      "interpreter": "values",
+      "guest": "active_relations/cycles.lo",
+      "first": "fields",
+      "rejected": "unknown rule statement `open_field`"
+    },
+    {
+      "interpreter": "values",
+      "guest": "active_relations/navigator.lo",
+      "first": "fields",
+      "rejected": "unknown rule statement `open_field`"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "facilitated_two_day",
+      "first": "base",
+      "checks": 38,
+      "public_sha256": "80819dd2f715c81092c6c5b1633283904545d763457aa0cc279d22e9eaec08b2"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "copresence_three_act",
+      "first": "base",
+      "checks": 15,
+      "public_sha256": "c2ccb16fcc0846cefe91b79b45e8d1d93d4550cc363631ebb0e3d6e41ef673c3"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "flagship_emergence",
+      "first": "base",
+      "checks": 10,
+      "public_sha256": "713608273db6e31580d2d29b522a85cb5730ed8d917024ef1feac544e7b5b464"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "flagship_emergence/session_inverted_partner.lo",
+      "first": "base",
+      "checks": 4,
+      "public_sha256": "b9e954b1cdc03a7c90f396b20af5c012d50cf615f72c7eb0d890fd3f1352ad32"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "runtime_relays",
+      "first": "receivers",
+      "checks": 7,
+      "public_sha256": "057601d9e2263e0cde9d9d3e5f4664f2b246c20f10fa9f5cc851178193f49b88"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "runtime_relays/encounters.lo",
+      "first": "receivers",
+      "checks": 15,
+      "public_sha256": "a1185057300087988bbd7da98f924c197370259bcb89d6d2a1235a616d450262"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "learned_probes",
+      "first": "receivers",
+      "checks": 21,
+      "public_sha256": "b846fa006e034fcdb548617c0bf463b90212a447f661f14bea34bf1a24436096"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "composable_actions",
+      "first": "values",
+      "checks": 18,
+      "public_sha256": "65b909555195c3f0f2f1cc5e917a48c1caf2d6f9d80c2bd8c836eb21197ce5c9"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "composable_actions/navigator.lo",
+      "first": "values",
+      "checks": 15,
+      "public_sha256": "d3e938c2d8815b370b8bfa6e383a629d0d41fc34e9e3a36a3038235434dd3446"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "active_relations",
+      "first": "fields",
+      "checks": 27,
+      "public_sha256": "b2786a7cf5d71b10efa5520c6db75d02f478f7c8d7cd41649e71aee5e1bdf361"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "active_relations/cycles.lo",
+      "first": "fields",
+      "checks": 7,
+      "public_sha256": "5e5c38bf40b4cdb8f1c3efdf498fca4d69b079bb6869dc2b20b015d034284c55"
+    },
+    {
+      "interpreter": "fields",
+      "guest": "active_relations/navigator.lo",
+      "first": "fields",
+      "checks": 13,
+      "public_sha256": "87dd4417b334cac6350c32aaf34dd800322ce5a18127c45c69805d4c965d95da"
+    }
+  ],
+  "handoff": {
+    "kind": "Session",
+    "session_name": "isolated",
+    "units_mounted": [
+      "Client"
+    ],
+    "junctions_formed": [],
+    "constructor_reports": [],
+    "actions_invoked": 1,
+    "snapshots_taken": 0,
+    "assertions_passed": 2,
+    "public_cell_snapshot": {
+      "count": {
+        "ExactInt": 1
+      },
+      "fragment": {
+        "Relation": [
+          [
+            -2,
+            81
+          ],
+          [
+            -1,
+            71
+          ]
+        ]
+      },
+      "output": {
+        "ExactInt": 71
+      },
+      "program": {
+        "Relation": [
+          [
+            -2,
+            81
+          ],
+          [
+            -1,
+            71
+          ]
+        ]
+      }
+    }
+  }
+}
