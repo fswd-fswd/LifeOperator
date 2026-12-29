@@ -14,6 +14,8 @@ LifeOperator is an experiment in life-inspired computer architecture. Today it r
 
 [Building while running](#1-building-while-running) · [Run the experiments](#2-what-runs-today) · [Explore the machine](#3-the-machine-and-its-operating-system) · [Join the research](#4-eight-research-directions) · [Background and build](#5-background-limits-and-build)
 
+**[Follow the machine across revisions](docs/machine-history.md)** · Find the source, design questions, reproducible commands and known limits for each step.
+
 ## 1. Building while running
 
 A cell uses machinery it already has to make new machinery. A developing nervous system uses connections while activity changes which connections persist. These examples suggest a programming question. **Can the result of a computation become part of the machinery available for the next computation?**
