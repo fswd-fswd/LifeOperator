@@ -1,0 +1,14 @@
+// The instruction for extending a path by a hop can itself be withdrawn.
+unit Paths (owner = cartographer) {
+  cell paths : Relation = links()
+  cell incoming : Relation = links()
+  act roads {
+    support net(1, 2, links(11, 12, 12, 13, 13, 12))
+    watch paths = net(1)
+    watch incoming = net into(13)
+  }
+  act seed { support net(2, 1, link(arg, 11)) }
+  act erase { support net(2, 1, links()) }
+  act extend { support net(3, 2, link(1, 1)) }
+  act halt { support net(3, 2, links()) }
+}

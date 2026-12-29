@@ -1,0 +1,55 @@
+session running_job {
+  mount "storage.lo"
+  invoke_act start by keeper arg = 0
+  mount "../runtime_relays/01_partner.lo"
+  mount "../runtime_relays/02_builder.lo" using [probe_port]
+  invoke_act present by neighbor arg = 1
+  invoke_act calibrate by builder arg = 0
+  mount "../runtime_relays/03_controller.lo" using [reader, drive_port]
+  invoke_act compose by integrator arg = 0
+  mount "../learned_probes/navigator.lo" using [command]
+  invoke_act open by maker arg = 0
+  mount "../learned_probes/neighbor.lo" using [contact]
+  invoke_act arrive by neighbor_host arg = 0
+  mount "../composable_actions/record.lo" using [applied, last_pulse]
+  invoke_act begin by historian arg = 0
+  mount "adapter.lo" using [net, positive, negative]
+  mount "entry.lo" using [net, origin]
+  invoke_act attach_job by job arg = 64
+  mount "../runtime_relays/07_user.lo" using [menu]
+  invoke_act attach by author arg = 0
+  invoke_act request by author arg = 157
+  advance_ms 10000
+  assert_cell_eq(received, 157)
+  mount "../learned_probes/client.lo" using [menu]
+  invoke_act connect by author arg = 0
+  invoke_act submit by author arg = 157
+  advance_ms 10000
+  assert_cell_eq(result, 21158)
+  assert_cell_eq(completed, 1)
+  assert_cell_eq(debits, 1)
+  assert_cell_eq(visits, 15)
+  assert_cell_eq(samples, 15)
+
+  // A later client has neither the device nor a list of learned labels.
+  mount "reader.lo" using [net]
+  invoke_act inspect by late arg = -7
+  invoke_act choose by late arg = 57
+  assert_cell_eq(choices_here, 7)
+  assert_cell_eq(current, links())
+
+  // Only now load the prior reference implementation to check the second
+  // question. It cannot write into the field and supplies no seed.
+  mount "../composable_actions/rebase.lo" using [origin, states, positive, negative]
+  invoke_act build by assembler arg = 64
+  mount "compare.lo" using [paired, evidence]
+  invoke_act check_row by auditor arg = 0
+  assert_cell_eq(equal_rows, true)
+  assert_cell_eq(conflict, 1)
+  invoke_act suspend_positive by contributor arg = 0
+  assert_cell_eq(offers, links(57, 64, 95, 57))
+  invoke_act restore_positive by contributor arg = 0
+  invoke_act check_row by auditor arg = 0
+  assert_cell_eq(equal_rows, true)
+  assert_cell_eq(visits, 15)
+}

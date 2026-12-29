@@ -61,6 +61,11 @@ pub enum Value {
     Text(String),
     /// A bounded, possibly partial and many-valued relation on exact integers.
     Relation(crate::Relation),
+    /// Shared, fiber-local store. Integer labels are meaningful only inside it.
+    Field {
+        fiber: FiberId,
+        site: CellId,
+    },
     /// An opaque address in a single fiber. Guest literals cannot mint addresses.
     Relay {
         fiber: FiberId,
@@ -82,6 +87,7 @@ impl fmt::Display for Value {
             Value::Vector(xs) => write!(f, "{xs:?}"),
             Value::Text(s) => write!(f, "\"{s}\""),
             Value::Relation(r) => write!(f, "{r}"),
+            Value::Field { fiber, site } => write!(f, "field({fiber}/{site})"),
             Value::Relay { fiber, id } => write!(f, "relay({fiber}/{id})"),
             Value::Record(m) => write!(f, "{m:?}"),
             Value::Conflict { claims } => write!(f, "Conflict({} claims)", claims.len()),

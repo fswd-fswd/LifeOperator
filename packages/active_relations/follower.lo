@@ -1,0 +1,29 @@
+// Keep a requested output, rather than a particular label. The old reader's
+// local list of offers is sufficient to locate a replacement in this field.
+unit Follower (owner = adaptive) {
+  cell candidates : Int = 0
+  cell following : Int = 0
+  cell live : Relation = links()
+  private cell goal : Int = 0
+  private cell armed : Int = 0
+  private cell reconsider : Int = 0
+
+  act aim {
+    set goal = arg
+    set armed = 1
+    set reconsider = 1
+  }
+  on_signal offers {
+    if armed == 1 { set reconsider = 1 }
+  }
+  on_signal reconsider {
+    set candidates = choices(inverse(offers), goal)
+    if candidates == 1 {
+      set following = lookup(inverse(offers), goal)
+      watch live = net(following)
+    } else {
+      unwatch live
+      set live = links()
+    }
+  }
+}

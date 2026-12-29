@@ -13,8 +13,8 @@ pub use pretty::{
     render_rule_stmts, render_signal_trigger, SymbolTable,
 };
 pub use reactive::{
-    BindingPolicy, ClosedLoopActionIr, EffectContract, ReactiveObserveIr, RuleStmt, SemanticAnchor,
-    SignalTrigger,
+    BindingPolicy, ClosedLoopActionIr, EffectContract, FieldAxis, ReactiveObserveIr, RuleStmt,
+    SemanticAnchor, SignalTrigger,
 };
 pub use relation::RelationOp;
 

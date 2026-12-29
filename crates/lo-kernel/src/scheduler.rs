@@ -15,6 +15,9 @@ pub struct ScheduledMessage {
     /// When present the cell identifies the creation site only. Dispatch uses the pinned id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relay: Option<crate::relay::RelayDelivery>,
+    /// A coalesced read of the current binding, never a stale result payload.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub field_wake: bool,
 }
 
 /// Local causal observation recorded at a `Junction` at the exact instant `arrival_ms` when an

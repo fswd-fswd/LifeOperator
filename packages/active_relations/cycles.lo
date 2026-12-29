@@ -1,0 +1,19 @@
+session cycles {
+  mount "storage.lo"
+  invoke_act start by keeper arg = 0
+  mount "feedback.lo" using [net]
+  invoke_act roads by cartographer arg = 0
+  invoke_act seed by cartographer arg = 50
+  assert_cell_eq(paths, links(50, 11))
+  invoke_act extend by cartographer arg = 0
+  assert_cell_eq(paths, links(50, 11, 50, 12, 50, 13))
+  assert_cell_eq(incoming, links(1, 50, 2, 12))
+  invoke_act erase by cartographer arg = 0
+  assert_cell_eq(paths, links())
+  assert_cell_eq(incoming, links(2, 12))
+  invoke_act seed by cartographer arg = 60
+  invoke_act halt by cartographer arg = 0
+  assert_cell_eq(paths, links(60, 11))
+  invoke_act extend by cartographer arg = 0
+  assert_cell_eq(paths, links(60, 11, 60, 12, 60, 13))
+}

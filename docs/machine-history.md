@@ -8,6 +8,28 @@ tree, the guest that exercises it and a way to challenge the result.
 Run commands from the repository root. A proposal describes a candidate
 design. Runnable entries link to code that has landed.
 
+### Read the record before building
+
+[Review sequence](https://github.com/fswd-fswd/LifeOperator/pull/5) · [Replay results](machine-history.json) · [Reproduce them](#reproduce-the-history)
+
+Four interpreters, five reviews including the design. Step 2 changes
+only a guest, its tests and documentation. The last two interpreter
+boundaries were reconstructed from local work for review. These commits
+give reproducible code boundaries, not dates of discovery.
+
+| Interpreter | Guests completed | Syntax refusals | First question to try |
+| --- | ---: | ---: | --- |
+| [Starting point](#starting-point) | 4 | 8 | What remains when the reference leaves? |
+| [Receivers](#1-give-a-reply-somewhere-to-return) | 7 | 5 | Can a [later guest](#2-resume-a-paid-call-after-a-broken-prediction) run unchanged here? |
+| [Values](#3-take-an-operation-away-from-its-producer) | 9 | 3 | What travels without the producer? |
+| [Fields](#4-withdraw-support-while-other-callers-keep-working) | 12 | 0 | Which readers notice an edit? |
+
+The same twelve guests were chosen from the fields revision. Each has
+one first successful run. The twenty subsequent runs agreed with those
+baselines on final public cells. Linux and Windows agreed on the 48
+records and the exported client. This is a compatibility record for
+these programs. The counts do not measure computational power.
+
 ## Starting point
 
 [Calibration and handoff at 98940b3](https://github.com/fswd-fswd/LifeOperator/tree/98940b3f5350f60f58460359ba9547ec9cac3af7)
@@ -95,6 +117,63 @@ pairs of walks under equal inputs. Its test independently enumerates
 entire transformations. Keep the refused answers as well as the successes.
 An observed table cannot repeat a physical effect or track an evolving
 producer on its own.
+
+## 4. Withdraw support while other callers keep working
+
+[Source at 805fa06](https://github.com/fswd-fswd/LifeOperator/tree/805fa066da7aba5e5fd3af4dd20979f0d55c8971) · [Design](../rfcs/0008-active-relations.md) · [Interactive guide](../packages/active_relations/README.md) · [Tests](../crates/lo-lang/tests/active_relations.rs)
+
+A copy, a reader bound to one label and a reader looking for a given
+effect face the same edit. Which ones should change? In a shared field a
+derived triple can itself authorize composition. Each edit reaches a
+fixed point inside one fiber. Readers get delayed notifications.
+
+```sh
+cargo run --release --locked -p lo-cli -- run packages/active_relations
+cargo run --release --locked -p lo-cli -- run packages/active_relations/cycles.lo
+cargo run --release --locked -p lo-cli -- run packages/active_relations/navigator.lo
+cargo test --locked -p lo-lang --test active_relations identical_public_results
+```
+
+Try a [late read under two numbering conventions](../packages/active_relations/README.md#local-names).
+The original call can finish with identical public cells and the next
+caller can still observe different answers. The comparison with the
+earlier guest checks synchronized walks. It does not establish that a
+caller can discover a convention without evidence.
+
+## Reproduce the history
+
+Use a full Git clone with the linked revisions, Python 3.9 or later, Git
+and Cargo. The [replay tool](../tools/replay_history.py) extracts the
+pinned source trees and compiles four interpreters in separate temporary
+directories. Allow space for four debug builds. Dependencies come from
+the corresponding lockfiles. The working tree stays in place.
+
+```sh
+cargo build --locked -p lo-cli
+python3 tools/replay_history.py --candidate target/debug/lifeop --output history.json
+```
+
+On Windows use `python` and `target/debug/lifeop.exe`. With a custom
+Cargo target directory, pass the actual path of the executable. Omit
+`--candidate` to compare just the pinned revisions. Choose a new output
+filename for each report.
+
+To compare a fresh report with the [checked-in results](machine-history.json),
+omit `--candidate` and run the following from the repository root.
+
+```sh
+python3 tools/replay_history.py --output pinned.json
+git diff --no-index --ignore-space-at-eol docs/machine-history.json pinned.json
+```
+
+All interpreters see the same guests from the fields revision. The tool
+checks earlier syntax refusals separately from successful runs. It
+compares the final public cell values with those of the first compatible
+interpreter. An old parser rejecting new syntax says nothing about what
+an equivalent program could express. The final check takes a Client
+exported by the fields interpreter and runs it on the values interpreter
+without the original producer. This transfers a finite operation. It
+cannot move the dependencies that keep a live view current.
 
 ## Design questions
 

@@ -722,6 +722,7 @@ impl Space {
             stimulus_cell,
             notify_junction,
             relay: None,
+            field_wake: false,
         });
         Ok(deliver_at_ms)
     }
@@ -765,7 +766,9 @@ impl Space {
                     // relay must never run before its own deadline.
                     .filter(|(_, m)| {
                         m.deliver_at_ms <= target_ms
-                            || (m.relay.is_none() && m.deliver_at_ms <= target_ms + 1e-9)
+                            || (m.relay.is_none()
+                                && !m.field_wake
+                                && m.deliver_at_ms <= target_ms + 1e-9)
                     })
                     .min_by(|(_, a), (_, b)| {
                         a.deliver_at_ms
@@ -780,7 +783,7 @@ impl Space {
                 break;
             };
 
-            let msg = {
+            let mut msg = {
                 let f = self.fibers.get_mut(&fiber).unwrap();
                 let m = f.pending_messages.remove(idx);
                 f.clock_ms = f.clock_ms.max(m.deliver_at_ms);
@@ -791,6 +794,12 @@ impl Space {
                 m
             };
 
+            if msg.field_wake {
+                let Some(value) = self.sample_view(fiber, msg.target_cell) else {
+                    continue;
+                };
+                msg.payload = value;
+            }
             if let Some(address) = msg.relay {
                 if let Some((uid, owner, frame, body)) =
                     self.receive_relay(fiber, address, msg.payload)?
@@ -1019,6 +1028,48 @@ impl Space {
     ) -> Result<StmtFlow, LoError> {
         for st in stmts {
             match st {
+                RuleStmt::OpenField { target } => self.open_field(fiber, unit_id, *target)?,
+                RuleStmt::Support {
+                    field,
+                    slot,
+                    label,
+                    pairs,
+                } => {
+                    let address = self.eval_unit_graph(fiber, unit_id, arg, field)?;
+                    let key = self
+                        .eval_unit_graph(fiber, unit_id, arg, slot)?
+                        .as_exact_int()
+                        .ok_or_else(|| {
+                            LoError::TypeError("support slot must be an exact integer".into())
+                        })?;
+                    let p = self
+                        .eval_unit_graph(fiber, unit_id, arg, label)?
+                        .as_exact_int()
+                        .ok_or_else(|| {
+                            LoError::TypeError("support label must be an exact integer".into())
+                        })?;
+                    let Value::Relation(r) = self.eval_unit_graph(fiber, unit_id, arg, pairs)?
+                    else {
+                        return Err(LoError::TypeError("support expects a relation".into()));
+                    };
+                    self.support_field(fiber, unit_id, address, key, p, r)?;
+                }
+                RuleStmt::Watch {
+                    target,
+                    field,
+                    axis,
+                    key,
+                } => {
+                    let address = self.eval_unit_graph(fiber, unit_id, arg, field)?;
+                    let p = self
+                        .eval_unit_graph(fiber, unit_id, arg, key)?
+                        .as_exact_int()
+                        .ok_or_else(|| {
+                            LoError::TypeError("watch key must be an exact integer".into())
+                        })?;
+                    self.bind_view(fiber, unit_id, *target, Some((address, *axis, p)))?;
+                }
+                RuleStmt::Unwatch { target } => self.bind_view(fiber, unit_id, *target, None)?,
                 RuleStmt::Form {
                     target,
                     once,
@@ -3045,6 +3096,14 @@ impl Space {
             match st {
                 // Constructor sandboxes have a fixed set of allowed cells and actions.
                 // A dynamic recipient could escape that set.
+                RuleStmt::OpenField { .. }
+                | RuleStmt::Support { .. }
+                | RuleStmt::Watch { .. }
+                | RuleStmt::Unwatch { .. } => {
+                    return Err(LoError::TypeError(
+                        "field statements require a mounted unit".into(),
+                    ));
+                }
                 RuleStmt::Form { .. } | RuleStmt::Post { .. } | RuleStmt::Retire { .. } => {
                     return Err(LoError::TypeError(
                         "relay statements require a mounted unit, outside junction constructors"

@@ -1,0 +1,15 @@
+// Compute the same evidence as the old path-pair loop. Reserve a name
+// outside the state domain for a question and two names for input symbols.
+unit Paired (owner = experimenter) {
+  private cell local : Field = 0
+  cell actual : Relation = links()
+  act prepare {
+    open_field local
+    support local(1, 101, positive)
+    support local(2, 102, negative)
+    watch actual = local from(-100)
+  }
+  act align {
+    support local(3, origin, link(-100, arg))
+  }
+}

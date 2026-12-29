@@ -1,0 +1,62 @@
+session active_relations {
+  mount "storage.lo"
+  invoke_act start by keeper arg = 0
+  mount "work.lo" using [net]
+  mount "convention.lo" using [net]
+  mount "supply.lo" using [net]
+  mount "backup.lo" using [net]
+  invoke_act load by first arg = 0
+  invoke_act agree by second arg = 9
+  invoke_act supply by third arg = 30
+  mount "reader.lo" using [net]
+  invoke_act inspect by late arg = -1
+  assert_cell_eq(offers, links(10, 7, 30, 71))
+  invoke_act choose by late arg = 71
+  assert_cell_eq(selected, 30)
+  assert_cell_eq(current, links(-1, 71, -2, 81))
+  assert_cell_eq(updates, 1)
+  mount "follower.lo" using [net, offers]
+  invoke_act aim by adaptive arg = 71
+  assert_cell_eq(live, links(-1, 71, -2, 81))
+  mount "../composable_actions/client.lo" using []
+  mount "copy.lo" using [current, fragment]
+  invoke_act keep by independent arg = 0
+  invoke_act backup by fourth arg = 30
+  checkpoint shared
+
+  // An independent source withdraws. No spurious disappearance.
+  invoke_act withdraw by third arg = 0
+  assert_cell_eq(updates, 1)
+  assert_cell_eq(current, links(-1, 71, -2, 81))
+  invoke_act drop_backup by fourth arg = 0
+  assert_cell_eq(current, links())
+  assert_cell_eq(offers, links(10, 7))
+  assert_cell_eq(updates, 2)
+  assert_cell_eq(saved, links(-1, 71, -2, 81))
+  assert_cell_eq(candidates, 0)
+  assert_cell_eq(live, links())
+  invoke_act apply by reader arg = -2
+  assert_cell_eq(output, 81)
+
+  // Move the label without changing Work, Convention or Reader.
+  invoke_act supply by third arg = 912
+  assert_cell_eq(offers, links(10, 7, 912, 71))
+  assert_cell_eq(current, links())
+  assert_cell_eq(candidates, 1)
+  assert_cell_eq(following, 912)
+  assert_cell_eq(live, links(-1, 71, -2, 81))
+  invoke_act backup by fourth arg = 30
+  assert_cell_eq(candidates, 2)
+  assert_cell_eq(live, links())
+  invoke_act drop_backup by fourth arg = 0
+  assert_cell_eq(candidates, 1)
+  invoke_act choose by late arg = 71
+  assert_cell_eq(selected, 912)
+  invoke_act edit by first arg = 75
+  assert_cell_eq(current, links(-1, 75, -2, 81))
+  assert_cell_eq(live, links())
+  invoke_act apply by reader arg = -1
+  assert_cell_eq(output, 71)
+  assert_cell_eq(saved, links(-1, 71, -2, 81))
+  rollback shared
+}

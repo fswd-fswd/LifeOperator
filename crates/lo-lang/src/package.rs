@@ -214,6 +214,57 @@ impl SpaceSession {
             }
             let kw = p.expect_ident()?;
             match kw.as_str() {
+                "open_field" | "watch" | "unwatch" => {
+                    let name = p.expect_ident()?;
+                    let target = *visible_cells
+                        .get(&name)
+                        .ok_or_else(|| format!("unknown field destination `{name}`"))?;
+                    let stmt = match kw.as_str() {
+                        "open_field" => RuleStmt::OpenField { target },
+                        "unwatch" => RuleStmt::Unwatch { target },
+                        _ => {
+                            p.expect(&Tok::Eq)?;
+                            let field = Self::relay_expr(p, visible_cells)?;
+                            let axis = match p.peek() {
+                                Some(Tok::Ident(s)) if s == "from" => {
+                                    p.next()?;
+                                    lo_ir::FieldAxis::From
+                                }
+                                Some(Tok::Ident(s)) if s == "into" => {
+                                    p.next()?;
+                                    lo_ir::FieldAxis::Into
+                                }
+                                _ => lo_ir::FieldAxis::Label,
+                            };
+                            p.expect(&Tok::LParen)?;
+                            let key = Self::relay_expr(p, visible_cells)?;
+                            p.expect(&Tok::RParen)?;
+                            RuleStmt::Watch {
+                                target,
+                                field,
+                                axis,
+                                key,
+                            }
+                        }
+                    };
+                    stmts.push(stmt);
+                }
+                "support" => {
+                    let field = Self::relay_expr(p, visible_cells)?;
+                    p.expect(&Tok::LParen)?;
+                    let slot = Self::relay_expr(p, visible_cells)?;
+                    p.expect(&Tok::Comma)?;
+                    let label = Self::relay_expr(p, visible_cells)?;
+                    p.expect(&Tok::Comma)?;
+                    let pairs = Self::relay_expr(p, visible_cells)?;
+                    p.expect(&Tok::RParen)?;
+                    stmts.push(RuleStmt::Support {
+                        field,
+                        slot,
+                        label,
+                        pairs,
+                    });
+                }
                 "form" => {
                     let dest = p.expect_ident()?;
                     let target = *visible_cells

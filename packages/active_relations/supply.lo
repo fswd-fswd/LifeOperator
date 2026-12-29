@@ -1,0 +1,4 @@
+unit Supply (owner = third) {
+  act supply { support net(1, 41, link(9, arg)) }
+  act withdraw { support net(1, 41, links()) }
+}

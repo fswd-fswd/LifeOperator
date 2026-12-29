@@ -159,6 +159,7 @@ impl Space {
             stimulus_cell: None,
             notify_junction: None,
             relay: Some(RelayDelivery { id, reply }),
+            field_wake: false,
         });
         Ok(())
     }

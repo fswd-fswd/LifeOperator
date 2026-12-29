@@ -56,6 +56,7 @@ pub fn format_value_lo(v: &Value) -> String {
         Value::Text(s) => format!("\"{s}\""),
         Value::Vector(xs) => format!("{xs:?}"),
         Value::Relation(r) => r.to_string(),
+        Value::Field { .. } => "/* active field requires a snapshot */ Unbound".into(),
         Value::Record(m) => format!("{m:?}"),
         Value::Relay { .. } => "/* runtime relay requires a snapshot */ Unbound".into(),
         Value::Conflict { claims } => format!("\"CONFLICT_{}\"", claims.len()),
@@ -131,6 +132,40 @@ pub fn render_rule_stmts(stmts: &[RuleStmt], syms: &SymbolTable, indent: usize) 
     let mut lines = Vec::new();
     for st in stmts {
         match st {
+            RuleStmt::OpenField { target } => {
+                lines.push(format!("{pad}open_field {}", syms.cell(*target)))
+            }
+            RuleStmt::Support {
+                field,
+                slot,
+                label,
+                pairs,
+            } => lines.push(format!(
+                "{pad}support {}({}, {}, {})",
+                render_graph_expr(field, syms),
+                render_graph_expr(slot, syms),
+                render_graph_expr(label, syms),
+                render_graph_expr(pairs, syms)
+            )),
+            RuleStmt::Watch {
+                target,
+                field,
+                axis,
+                key,
+            } => lines.push(format!(
+                "{pad}watch {} = {}{}({})",
+                syms.cell(*target),
+                render_graph_expr(field, syms),
+                match axis {
+                    crate::FieldAxis::Label => "",
+                    crate::FieldAxis::From => " from",
+                    crate::FieldAxis::Into => " into",
+                },
+                render_graph_expr(key, syms)
+            )),
+            RuleStmt::Unwatch { target } => {
+                lines.push(format!("{pad}unwatch {}", syms.cell(*target)))
+            }
             RuleStmt::Form {
                 target,
                 once,

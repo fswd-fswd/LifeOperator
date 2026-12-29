@@ -1,0 +1,10 @@
+// Two questions on the same observations. Align 57 with the supplied start
+// in one job, and the recorder's origin with that start in the other.
+unit Entry (owner = job) {
+  cell paired : Relation = links()
+  act attach_job {
+    support net(1, 57, link(-7, arg))
+    support net(2, origin, link(-8, arg))
+    watch paired = net from(-8)
+  }
+}
