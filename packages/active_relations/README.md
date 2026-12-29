@@ -64,6 +64,24 @@ A slot edit settles synchronously inside one fiber. Watches use its normal delay
 
 Fields isolate integer namespaces. Sharing a handle allows reads and contributions. The unit identity scopes writes to slots and watch destinations, with no adversarial sandbox claim. Inside a field, colliding names may cause unintended computation. The implementation bounds source pairs and live triples separately at 1,024 each. Fiber quotas bound fields, subscriptions and pending notifications. An overflowing edit is rejected before publication. This is atomicity of one edit only. The outer simulator may still checkpoint an entire fiber. No general termination claim applies to guest feedback between asynchronous notifications.
 
+## Local names
+
+The [paired guest](paired.lo) uses label 101 for positive pulses in its
+private field. The [adapter](adapter.lo) uses that same number for
+negative pulses in another field. Both choices are valid.
+
+The [numbering test](../../crates/lo-lang/tests/active_relations.rs)
+exchanges the adapter's two labels and runs the original Navigator session.
+Its assertions and final public cell values agree. Reading label 101 at
+input 64 gives a single answer in either case, but the answers differ.
+The public field handle does not contain the facts behind it.
+
+For a matched comparison the caller supplies one observed input and
+output to the existing Reader. In this recording the two tables have
+no common pair, so the sample identifies the corresponding table under
+either numbering. The test supplies the sample from the recorded data.
+It cannot tell a stranger which example to ask for.
+
 ## Verify
 
 ```sh

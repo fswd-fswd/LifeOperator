@@ -96,6 +96,55 @@ entire transformations. Keep the refused answers as well as the successes.
 An observed table cannot repeat a physical effect or track an evolving
 producer on its own.
 
+## 4. Withdraw support while other callers keep working
+
+[Source at 805fa06](https://github.com/fswd-fswd/LifeOperator/tree/805fa066da7aba5e5fd3af4dd20979f0d55c8971) · [Design](../rfcs/0008-active-relations.md) · [Interactive guide](../packages/active_relations/README.md) · [Tests](../crates/lo-lang/tests/active_relations.rs)
+
+A copy, a reader bound to one label and a reader looking for a given
+effect face the same edit. Which ones should change? In a shared field a
+derived triple can itself authorize composition. Each edit reaches a
+fixed point inside one fiber. Readers get delayed notifications.
+
+```sh
+cargo run --release --locked -p lo-cli -- run packages/active_relations
+cargo run --release --locked -p lo-cli -- run packages/active_relations/cycles.lo
+cargo run --release --locked -p lo-cli -- run packages/active_relations/navigator.lo
+cargo test --locked -p lo-lang --test active_relations identical_public_results
+```
+
+Try a [late read under two numbering conventions](../packages/active_relations/README.md#local-names).
+The original call can finish with identical public cells and the next
+caller can still observe different answers. The comparison with the
+earlier guest checks synchronized walks. It does not establish that a
+caller can discover a convention without evidence.
+
+## Reproduce the history
+
+Use a full Git clone with the linked revisions, Python 3.9 or later, Git
+and Cargo. The [replay tool](../tools/replay_history.py) extracts the
+pinned source trees and compiles four interpreters in separate temporary
+directories. Allow space for four debug builds. Dependencies come from
+the corresponding lockfiles. The working tree stays in place.
+
+```sh
+cargo build --locked -p lo-cli
+python3 tools/replay_history.py --candidate target/debug/lifeop --output history.json
+```
+
+On Windows use `python` and `target/debug/lifeop.exe`. With a custom
+Cargo target directory, pass the actual path of the executable. Omit
+`--candidate` to compare just the pinned revisions. Choose a new output
+filename for each report.
+
+All interpreters see the same guests from the fields revision. The tool
+checks earlier syntax refusals separately from successful runs. It
+compares the final public cell values with those of the first compatible
+interpreter. An old parser rejecting new syntax says nothing about what
+an equivalent program could express. The final check takes a Client
+exported by the fields interpreter and runs it on the values interpreter
+without the original producer. This transfers a finite operation. It
+cannot move the dependencies that keep a live view current.
+
 ## Design questions
 
 - [0006](../rfcs/0006-runtime-relays.md) asks which instance should receive a late reply.

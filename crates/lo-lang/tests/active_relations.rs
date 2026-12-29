@@ -66,6 +66,72 @@ fn generated_instructions_are_retractable_with_independent_authors() {
 }
 
 #[test]
+fn identical_public_results_can_hide_different_local_names() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/active_relations");
+    let session = include_str!("../../../packages/active_relations/navigator.lo");
+    let adapter = include_str!("../../../packages/active_relations/adapter.lo");
+    let (before, after) = session
+        .split_once(r#"mount "adapter.lo" using [net, positive, negative]"#)
+        .unwrap();
+    let original = lo_lang::execute_session_file(&dir.join("navigator.lo")).unwrap();
+    let swapped = adapter
+        .replace(", 101,", ", TEMP,")
+        .replace(", 102,", ", 101,")
+        .replace(", TEMP,", ", 102,");
+    assert_ne!(adapter, swapped);
+    let mut observations = 0;
+    for (source, expected_101) in [(adapter, 57), (swapped.as_str(), 43)] {
+        let mut s = SpaceSession::new("live_session");
+        s.execute_session_str(&format!("{before}}}"), Some(&dir))
+            .unwrap();
+        s.mount_unit_using(
+            source,
+            None,
+            &["net".into(), "positive".into(), "negative".into()],
+        )
+        .unwrap();
+        let report = s
+            .execute_session_str(&format!("session running_job {{{after}"), Some(&dir))
+            .unwrap();
+        assert_eq!(report.assertions_passed, original.assertions_passed);
+        assert_eq!(report.public_cell_snapshot, original.public_cell_snapshot);
+
+        // This late client assumes the private numbering used in paired.lo.
+        s.mount_unit_using(
+            r#"unit ByNumber {
+                cell answer_by_number : Int = 0
+                act take { set answer_by_number = lookup(offers, arg) }
+            }"#,
+            None,
+            &["offers".into()],
+        )
+        .unwrap();
+        let checkpoint = s.space.save_snapshot_json().unwrap();
+        call(&mut s, "inspect", 64).unwrap();
+        call(&mut s, "take", 101).unwrap();
+        assert_eq!(read(&s, "answer_by_number"), Value::ExactInt(expected_101));
+
+        // Supply a known pair to the original Reader. Here the observed
+        // tables are disjoint. The caller supplies the example, not the sign.
+        for sign in ["positive", "negative"] {
+            let Value::Relation(table) = read(&s, sign) else {
+                panic!("missing observed relation")
+            };
+            for (x, y) in table.pairs() {
+                s.space = Space::load_snapshot_json(&checkpoint).unwrap();
+                call(&mut s, "inspect", x).unwrap();
+                call(&mut s, "choose", y).unwrap();
+                assert_eq!(read(&s, "choices_here"), Value::ExactInt(1));
+                assert_eq!(read(&s, "current"), Value::Relation(table.clone()));
+                assert_eq!(read(&s, "visits"), Value::ExactInt(15));
+                observations += 1;
+            }
+        }
+    }
+    assert_eq!(observations, 20);
+}
+
+#[test]
 fn five_async_premises_in_every_arrival_order() {
     let mut s = SpaceSession::new("arrivals");
     mount(
