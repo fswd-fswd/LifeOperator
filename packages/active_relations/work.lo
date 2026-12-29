@@ -1,0 +1,10 @@
+// Two independent stages, already present before the translator exists.
+unit Work (owner = first) {
+  act load {
+    support net(1, 10, links(-1, 7, -2, 8))
+    support net(2, 20, links(7, 71, 8, 81))
+  }
+  act edit {
+    support net(2, 20, union(link(7, arg), link(8, 81)))
+  }
+}

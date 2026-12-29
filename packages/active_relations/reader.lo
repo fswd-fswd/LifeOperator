@@ -1,0 +1,21 @@
+// This guest receives just net. Find a label by asking which local
+// action at the chosen input has yielded the requested reading.
+unit Reader (owner = late) {
+  cell offers : Relation = links()
+  cell current : Relation = links()
+  cell choices_here : Int = 0
+  cell selected : Int = 0
+  cell updates : Int = 0
+  act inspect { watch offers = net from(arg) }
+  act choose {
+    set choices_here = choices(inverse(offers), arg)
+    if choices_here == 1 {
+      set selected = lookup(inverse(offers), arg)
+      watch current = net(selected)
+    } else {
+      unwatch current
+      set current = links()
+    }
+  }
+  on_signal current { set updates = updates + 1 }
+}

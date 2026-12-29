@@ -1,0 +1,8 @@
+// Take an independent value. The current producer can subsequently disappear.
+unit Copy (owner = independent) {
+  cell saved : Relation = links()
+  act keep {
+    set saved = current
+    emit fragment = saved after 1ms
+  }
+}

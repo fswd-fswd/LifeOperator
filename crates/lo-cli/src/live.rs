@@ -26,6 +26,35 @@ fn display(s: &SpaceSession, names: &[String]) {
     println!("{}", values.join("  "));
 }
 
+fn why(s: &SpaceSession, line: &str) -> Result<String, String> {
+    let parts: Vec<_> = line.split_whitespace().collect();
+    let [":why", name, x, p, y] = parts.as_slice() else {
+        return Err("use :why <field> <source> <label> <target>".into());
+    };
+    let cell = s
+        .cells
+        .get(*name)
+        .ok_or_else(|| format!("unknown field `{name}`"))?;
+    let value = s
+        .space
+        .read_cell(s.root_caller, s.fiber, *cell)
+        .map_err(|err| err.to_string())?;
+    let lo_core::Value::Field { fiber, site } = value else {
+        return Err("expected a field".into());
+    };
+    if fiber != s.fiber {
+        return Err("field belongs to a different fiber".into());
+    }
+    let number = |n: &str| {
+        n.parse::<i64>()
+            .map_err(|_| format!("invalid integer `{n}`"))
+    };
+    s.space.fibers[&fiber]
+        .fields
+        .explain(site, number(x)?, number(p)?, number(y)?)
+        .map_err(|err| err.to_string())
+}
+
 fn statement(line: &str) -> Result<String, String> {
     let fields: Vec<_> = line.split_whitespace().collect();
     match fields.as_slice() {
@@ -36,7 +65,7 @@ fn statement(line: &str) -> Result<String, String> {
             Ok(format!("invoke_act {act} by root arg = {arg}"))
         }
         [cmd, ..] if cmd.starts_with(':') => {
-            Err("use :call <act> <integer>, :cells, :acts or :quit".into())
+            Err("use :call <act> <integer>, :why <field> <source> <label> <target>, :cells, :acts or :quit".into())
         }
         _ => Ok(line.into()),
     }
@@ -62,7 +91,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         "{} loaded, {} checks passed",
         report.session_name, report.assertions_passed
     );
-    println!("Enter a session statement, :call <act> <integer>, :cells, :acts or :quit");
+    println!("Enter a session statement, :call <act> <integer>, :why <field> <source> <label> <target>, :cells, :acts or :quit");
     display(&session, watch);
     let stdin = io::stdin();
     let interactive = stdin.is_terminal();
@@ -78,6 +107,14 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         match line {
             "" => continue,
             ":quit" => break,
+            _ if line.split_whitespace().next() == Some(":why") => {
+                match why(&session, line) {
+                    Ok(proof) => println!("{proof}"),
+                    Err(err) if interactive => eprintln!("{err}"),
+                    Err(err) => return Err(err),
+                }
+                continue;
+            }
             ":cells" => {
                 display(&session, &[]);
                 continue;

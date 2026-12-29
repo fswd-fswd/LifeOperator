@@ -105,11 +105,40 @@ pub enum BindingPolicy {
     Follow { required_intent: String },
 }
 
+/// Select a label, an outgoing neighborhood, or an incoming neighborhood.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum FieldAxis {
+    Label,
+    From,
+    Into,
+}
+
 /// Domain-agnostic target-machine statement executed inside `.lo` `act` and `on_signal` handlers.
 ///
 /// Notice: zero demo-specific opcodes (`ArmHiddenState`, `GatedCommit`, etc.) exist in the IR.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum RuleStmt {
+    /// Allocate or reopen the field at an owned cell.
+    OpenField {
+        target: CellId,
+    },
+    /// Replace this unit's slot. An empty relation withdraws the slot.
+    Support {
+        field: OpGraph,
+        slot: OpGraph,
+        label: OpGraph,
+        pairs: OpGraph,
+    },
+    /// Follow one predicate into an owned result cell until detached.
+    Watch {
+        target: CellId,
+        field: OpGraph,
+        axis: FieldAxis,
+        key: OpGraph,
+    },
+    Unwatch {
+        target: CellId,
+    },
     /// Allocate a receiver at runtime. Captures are evaluated once, in the creating frame.
     Form {
         target: CellId,
@@ -125,9 +154,14 @@ pub enum RuleStmt {
         delay_ms: f64,
     },
     /// Only the receiver's defining unit may retire it.
-    Retire { port: OpGraph },
+    Retire {
+        port: OpGraph,
+    },
     /// Evaluates `expr` and writes `target` immediately.
-    SetCell { target: CellId, expr: OpGraph },
+    SetCell {
+        target: CellId,
+        expr: OpGraph,
+    },
     /// Evaluates `expr` now and schedules physical delivery to `target` after `delay_ms`.
     EmitDelayed {
         target: CellId,
@@ -142,14 +176,20 @@ pub enum RuleStmt {
     },
     /// Local governance brake: halts execution with `ActReceipt::Hesitated` before mutating state
     /// if `cond` evaluates to true.
-    HesitateIf { cond: OpGraph, reason: String },
+    HesitateIf {
+        cond: OpGraph,
+        reason: String,
+    },
     /// Invokes a bound port under explicit `Pin` or `Follow` semantics.
     InvokeBound {
         binding: BindingPolicy,
         arg_expr: OpGraph,
     },
     /// Bounded loop (`count` iterations).
-    Repeat { count: usize, body: Vec<RuleStmt> },
+    Repeat {
+        count: usize,
+        body: Vec<RuleStmt>,
+    },
 }
 
 /// Resident event-driven handler triggered whenever a non-ignored value lands on `watch_cell`.

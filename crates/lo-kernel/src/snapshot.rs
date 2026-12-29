@@ -268,6 +268,19 @@ impl Space {
         let fid_opt = sample_fiber.or_else(|| self.fibers.keys().next().copied());
 
         if let Some(f) = fid_opt.and_then(|id| self.fibers.get(&id)) {
+            if f.fields.involves(unit_id)
+                || u.owned_cells.iter().any(|id| {
+                    matches!(
+                        f.traces.get(id).and_then(|t| t.current()).map(|v| &v.value),
+                        Some(Value::Field { .. })
+                    )
+                })
+            {
+                return Err(LoError::TypeError(format!(
+                    "unit {} contains live field state, use save_snapshot",
+                    u.name
+                )));
+            }
             let holds_address = u.owned_cells.iter().any(|id| {
                 matches!(
                     f.traces.get(id).and_then(|t| t.current()).map(|v| &v.value),

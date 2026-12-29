@@ -59,6 +59,8 @@ Then let [a neighbor change without notice](packages/learned_probes). Watch the 
 
 [Compose observed actions](packages/composable_actions) in a later program. Stop the producer, combine two learned tables, and freeze the client for use in a fresh session. Try the same recorder on the changing neighbor to see where histories disagree.
 
+[Run a shared field of active relations](packages/active_relations). A derived triple can make two older operations compose. Inspect its support, remove one contributor, and compare a fixed label, an adaptive reader and a detached program.
+
 Use the [main branch](https://github.com/fswd-fswd/LifeOperator/tree/main) with Rust and Cargo. The [v0.3.2-alpha.1 release](https://github.com/fswd-fswd/LifeOperator/releases/tag/v0.3.2-alpha.1) predates the [three-act package](packages/copresence_three_act). Run these commands from the repository root. The first command builds the interpreter.
 
 ```bash

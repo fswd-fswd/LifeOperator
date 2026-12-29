@@ -1,0 +1,4 @@
+unit Compare (owner = auditor) {
+  cell equal_rows : Bool = false
+  act check_row { set equal_rows = paired == evidence }
+}

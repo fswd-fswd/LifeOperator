@@ -1,0 +1,8 @@
+// Only supply readings. Matching walks are evidence on the observed graph.
+// No loop, join, path search or special rule for paired walks is declared.
+unit Adapter (owner = contributor) {
+  on_signal negative { support net(2, 101, arg) }
+  on_signal positive { support net(3, 102, arg) }
+  act suspend_positive { support net(3, 102, links()) }
+  act restore_positive { support net(3, 102, positive) }
+}

@@ -1,0 +1,8 @@
+// Local vocabularies meet through a shared reading. A match generates
+// (10,20,r). That triple can immediately combine the untouched work.
+unit Convention (owner = second) {
+  act agree {
+    support net(1, 40, link(10, arg))
+    support net(2, 41, link(40, 20))
+  }
+}

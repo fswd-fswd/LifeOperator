@@ -182,6 +182,13 @@ fn every_reachable_three_state_machine_with_two_total_inputs() {
         )
         .unwrap();
         s.mount_unit_str(REBASE, None).unwrap();
+        s.mount_unit_using(
+            include_str!("../../../packages/active_relations/paired.lo"),
+            None,
+            &["positive".into(), "negative".into(), "origin".into()],
+        )
+        .unwrap();
+        act(&mut s, "prepare", 0).unwrap();
         for start in 0..3 {
             let expected = Relation::try_from(
                 words
@@ -191,6 +198,12 @@ fn every_reachable_three_state_machine_with_two_total_inputs() {
             )
             .unwrap();
             let conflict = expected.len() != 3;
+            act(&mut s, "align", labels[start]).unwrap();
+            assert_eq!(
+                read(&s, "actual"),
+                Value::Relation(expected.clone()),
+                "field {code} at {start}"
+            );
             act(&mut s, "build", labels[start]).unwrap();
             assert_eq!(
                 read(&s, "evidence"),

@@ -113,6 +113,8 @@ pub struct FiberState {
     /// Relay instances, including captures and lifecycle counters, travel with the fiber.
     #[serde(default, skip_serializing_if = "crate::relay::RelayBook::is_pristine")]
     pub relays: crate::relay::RelayBook,
+    #[serde(default, skip_serializing_if = "crate::field::FieldBook::is_empty")]
+    pub fields: crate::field::FieldBook,
     pub last_act_invoked: Option<(ActPortId, Value)>,
     /// Optional coalescing micro-window (in ms) for active-probe `ObservePort`s; `0.0` (default)
     /// coalesces only within explicit concurrent waves (`Space::eval_concurrent_observe_ports`).
@@ -479,6 +481,7 @@ impl Space {
                 traces,
                 pending_messages: Vec::new(),
                 relays: Default::default(),
+                fields: Default::default(),
                 last_act_invoked: None,
                 active_observe_coalesce_ms: 0.0,
                 in_concurrent_observe_wave: false,
