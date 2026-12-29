@@ -1,0 +1,45 @@
+session learned_probes {
+  mount "../runtime_relays/01_partner.lo"
+  mount "../runtime_relays/02_builder.lo" using [probe_port]
+  invoke_act present by neighbor arg = 1
+  invoke_act calibrate by builder arg = 0
+  mount "../runtime_relays/03_controller.lo" using [reader, drive_port]
+  invoke_act compose by integrator arg = 0
+  mount "navigator.lo" using [command]
+  invoke_act open by maker arg = 0
+  mount "neighbor.lo" using [contact]
+  invoke_act arrive by neighbor_host arg = 0
+  mount "../runtime_relays/07_user.lo" using [menu]
+  invoke_act attach by author arg = 0
+  invoke_act request by author arg = 157
+  advance_ms 10000
+  assert_cell_eq(received, 157)
+  mount "client.lo" using [menu]
+  invoke_act connect by author arg = 0
+  invoke_act submit by author arg = 157
+  advance_ms 10000
+  assert_cell_eq(last_wrong, 57)
+  assert_cell_eq(instead, 86)
+  assert_cell_eq(contradictions, 1)
+  assert_cell_eq(discarded, 2)
+  assert_cell_eq(last_length, 3)
+  assert_cell_eq(last_word, 112)
+  assert_cell_eq(applied, 157)
+  assert_cell_eq(debits, 1)
+  assert_cell_eq(completed, 1)
+  assert_cell_eq(result, 21158)
+  assert_cell_eq(experiments, 9)
+  assert_cell_eq(visits, 15)
+
+  // Reuse the route. The next ticket was issued in the same live session.
+  invoke_act submit by author arg = 157
+  advance_ms 10000
+  assert_cell_eq(applied, 157)
+  assert_cell_eq(experiments, 9)
+  assert_cell_eq(visits, 22)
+  assert_cell_eq(debits, 2)
+  assert_cell_eq(completed, 2)
+  assert_cell_eq(result, 21159)
+  assert_cell_eq(total, 42317)
+  assert_cell_eq(busy, 0)
+}

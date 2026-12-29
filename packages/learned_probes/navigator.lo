@@ -1,0 +1,506 @@
+// Local learner. Its only imported name is the previous package's command.
+// A contact sends its current observation with its address as the reply port.
+// Nonzero integers are opaque observations. Zero denotes missing information.
+unit Navigator (owner = maker) {
+  cell menu : Relay = 0
+  cell contact : Relay = 0
+  cell at : Int = 0
+  cell goal : Int = 0
+  cell busy : Int = 0
+  cell parked : Int = 0
+  cell waiting : Int = 0
+  cell deliveries : Int = 0
+  cell contradictions : Int = 0
+  cell discarded : Int = 0
+  cell measurements : Int = 0
+  cell associations : Int = 0
+  cell experiments : Int = 0
+  cell longest : Int = 0
+  cell last_length : Int = 0
+  cell last_word : Int = 0
+  cell forecast : Int = 0
+  cell observed : Int = 0
+  cell last_wrong : Int = 0
+  cell instead : Int = 0
+  cell moves : Int = 0
+  cell memory_bits : Int = 0
+  cell ambiguous_exits : Int = 0
+  cell exhaustions : Int = 0
+
+  // Initially every observation has one context. A repeated observation can
+  // later split according to recent inputs. The radix leaves room for 4 bits.
+  private cell vertex : Int = 0
+  private cell width : Int = 1
+  private cell history : Int = 0
+  private cell unchanged : Int = 0
+  private cell repeated : Int = 0
+  private cell raw_hit : Int = 0
+  private cell row_raw : Int = 0
+  private cell row_repeat : Int = 0
+  private cell continue_sweep : Int = 0
+  private cell refine : Int = 0
+  private cell split_pending : Int = 0
+
+  // When an input leaves the reading unchanged, the next history key follows
+  // from the input itself. Two integer bitsets remember which pairs were tried.
+  private cell focus : Int = 0
+  private cell positives : Int = 0
+  private cell negatives : Int = 0
+  private cell offset : Int = 0
+  private cell bits : Int = 0
+  private cell next_key : Int = 0
+  private cell compact : Int = 0
+  private cell from_bits : Int = 0
+  private cell add_fact : Int = 0
+  private cell store_fact : Int = 0
+  cell packed : Int = 0
+
+  private cell device : Relay = 0
+  private cell customer : Relay = 0
+  private cell deferred : Relay = 0
+  private cell serving : Relay = 0
+  private cell script : Relay = 0
+  private cell pending : Relay = 0
+  private cell facts : Relay = 0
+  private cell marks : Relay = 0
+  private cell walk : Relay = 0
+  private cell attempt : Relay = 0
+  private cell finished : Relay = 0
+  private cell old : Relay = 0
+  private cell sweep : Relay = 0
+
+  private cell explore : Int = 0
+  private cell found : Int = 0
+  private cell length : Int = 0
+  private cell digit : Int = 1
+  private cell word : Int = 0
+  private cell place : Int = 0
+  private cell direction : Int = 0
+  private cell hit : Int = 0
+  private cell stamp : Int = 0
+  private cell cancel : Int = 0
+  private cell departed : Int = 0
+  private cell sent : Int = 0
+  private cell age : Int = 0
+
+  private cell rewriting : Int = 0
+  private cell row_from : Int = 0
+  private cell row_input : Int = 0
+  private cell row_to : Int = 0
+  private cell row_epoch : Int = 0
+  private cell save_row : Int = 0
+  private cell plan : Int = 0
+  private cell clear_marks : Int = 0
+  private cell advance : Int = 0
+  private cell landed : Int = 0
+
+  act open {
+    form contact () {
+      if device == 0 {
+        set device = reply
+        set at = arg
+        set vertex = at * 32
+      }
+    }
+
+    // A single physical neighbor has a single current state. Keep each caller's
+    // original continuation while the neighbor is occupied.
+    form menu () {
+      if busy == 1 {
+        form deferred once (older = deferred, want = arg, sink = reply) {
+          set serving = older
+          set waiting = waiting - 1
+          set goal = want
+          set customer = sink
+          emit advance = 1 after 1ms
+        }
+        set waiting = waiting + 1
+      } else {
+        set busy = 1
+        set goal = arg
+        set customer = reply
+        emit advance = 1 after 1ms
+      }
+    }
+
+    // Depth-first search on observations. A visit is a short-lived receiver.
+    // No transition table, vertex count, reset operation or path comes from the peer.
+    form walk () {
+      if arg == goal * 32 {
+        post reply(1) after 1ms
+      } else {
+        form pending once (node = arg, parent = reply) {
+          if arg == 0 {
+            post parent(0) after 1ms
+          } else {
+            form marks (key = node, below = marks) {
+              if arg == 0 {
+                set old = marks
+                set marks = below
+                retire old
+                emit clear_marks = 1 after 1ms
+              } else if arg == key {
+                post reply(0) after 1ms
+              } else if below == 0 {
+                post reply(1) after 1ms
+              } else {
+                post below(arg) reply reply after 1ms
+              }
+            }
+            set place = node
+            post attempt(1) reply parent after 1ms
+          }
+        }
+        if marks == 0 {
+          post pending(1) after 1ms
+        } else {
+          post marks(arg) reply pending after 1ms
+        }
+      }
+    }
+
+    // Try one primitive input. An unresolved edge is a question when searching
+    // for information. An observed edge can carry the search to another vertex.
+    form attempt () {
+      set direction = arg
+      set hit = 0
+      set raw_hit = 0
+      set stamp = -1
+      set compact = 0
+      if focus != 0 {
+        set offset = place - focus * 32
+        if offset > -1 {
+          if offset < 31 {
+            set next_key = 2 * offset + 1
+            if arg == 1 {
+              set next_key = next_key + 1
+              set bits = positives
+            } else { set bits = negatives }
+            // Shift the requested bit to the high position.
+            repeat 30 {
+              if offset > 0 {
+                set bits = bits * 2
+                if bits > 2147483647 { set bits = bits - 2147483648 }
+                set offset = offset - 1
+              }
+            }
+            if bits > 1073741823 {
+              repeat 2 {
+                if next_key > width * 2 - 2 { set next_key = next_key - width }
+              }
+              set compact = 1
+              set stamp = contradictions
+              set raw_hit = focus
+              set hit = focus * 32 + next_key
+              if place == vertex { set unchanged = unchanged + 1 }
+            }
+          }
+        }
+      }
+      form pending once (src = place, sign = arg, back = reply) {
+        form pending once (origin = src, pulse = sign, prediction = raw_hit, era = stamp, caller = back, packed_row = compact) {
+          if arg == 1 {
+            // Unwind a successful search into executable one-shot receivers.
+            // Each receiver keeps its own prediction, action and remaining program.
+            form script once (rest = script, here = origin, op = pulse, expect = prediction, learned_at = era, compressed = packed_row) {
+              set script = rest
+              if arg == 0 {
+                set discarded = discarded + 1
+                emit advance = 1 after 1ms
+              } else {
+                set from_bits = compressed
+                form pending once (start = here, expected = expect, revision = learned_at) {
+                  form pending once (before = start, used = arg, predicted = expected, when = revision) {
+                    set departed = before
+                    set sent = used
+                    set forecast = predicted
+                    set age = when
+                    emit landed = arg after 1ms
+                  }
+                  post device(arg) reply pending after 1ms
+                }
+                post command(op) reply pending after 1ms
+              }
+            }
+            set length = length + 1
+            // Diagnostics only. Digit 1 denotes a positive pulse and 2 a negative pulse.
+            if pulse == 1 {
+              set word = word + digit
+            } else {
+              set word = word + 2 * digit
+            }
+            set digit = digit * 10
+            post caller(1) after 1ms
+          } else if pulse == 1 {
+            set place = origin
+            post attempt(-1) reply caller after 1ms
+          } else {
+            post caller(0) after 1ms
+          }
+        }
+        if arg == 0 {
+          post pending(explore) after 1ms
+        } else if explore == 1 {
+          if stamp == contradictions {
+            post walk(arg) reply pending after 1ms
+          } else {
+            post pending(1) after 1ms
+          }
+        } else {
+          post walk(arg) reply pending after 1ms
+        }
+      }
+      if compact == 1 {
+        post pending(hit) after 1ms
+      } else if facts == 0 {
+        post pending(0) after 1ms
+      } else {
+        post facts(place) reply pending after 1ms
+      }
+    }
+
+    form finished () {
+      set found = arg
+      emit clear_marks = 1 after 1ms
+    }
+  }
+
+  // Try to reach the requested observation through known transitions. If that
+  // fails, find a route to an untried or no-longer-confirmed transition.
+  on_signal plan {
+    set explore = plan
+    set unchanged = 0
+    set length = 0
+    set word = 0
+    set digit = 1
+    post walk(vertex) reply finished after 1ms
+  }
+
+  on_signal clear_marks {
+    if marks == 0 {
+      if found == 1 {
+        if explore == 1 {
+          set experiments = experiments + 1
+          set last_length = length
+          set last_word = word
+          if length > longest { set longest = length }
+        }
+        emit advance = 1 after 1ms
+      } else if explore == 0 {
+        emit plan = 1 after 1ms
+      } else {
+        // The current partition leaves no question. If both pulses produced
+        // the same reading here, distinguish one more bit of recent history.
+        set exhaustions = exhaustions + 1
+        if unchanged == 2 {
+          emit refine = 1 after 1ms
+        } else { set parked = 1 }
+      }
+    } else {
+      post marks(0) after 1ms
+    }
+  }
+
+  on_signal refine {
+    if width < 16 {
+      set width = width * 2
+      set memory_bits = memory_bits + 1
+      set associations = associations - packed
+      set packed = 0
+      set positives = 0
+      set negatives = 0
+      set focus = at
+      set history = 0
+      set vertex = at * 32
+      set rewriting = 2
+      set sweep = facts
+      set facts = 0
+      if sweep == 0 {
+        emit continue_sweep = 1 after 1ms
+      } else { post sweep(0) after 1ms }
+    } else { set parked = 1 }
+  }
+
+  on_signal advance {
+    if script == 0 {
+      set cancel = 0
+      if split_pending == 1 {
+        set split_pending = 0
+        emit refine = 1 after 1ms
+      } else if at == goal {
+        post customer(at) after 1ms
+        set deliveries = deliveries + 1
+        set customer = 0
+        // Separate the waiting batch before scheduling a handover. New arrivals
+        // cannot overwrite the link to an already scheduled continuation.
+        if serving == 0 {
+          set serving = deferred
+          set deferred = 0
+        }
+        if serving == 0 {
+          set busy = 0
+        } else {
+          post serving(0) after 1ms
+        }
+      } else {
+        emit plan = 0 after 1ms
+      }
+    } else {
+      post script(1 - cancel) after 1ms
+    }
+  }
+
+  // A response is the actual effect, never a success or change notification.
+  on_signal landed {
+    set moves = moves + 1
+    set repeated = 0
+    if at == landed {
+      set repeated = 1
+      // Empty history has its own key. A run of negative inputs is evidence.
+      // At width w the full suffixes occupy keys [w - 1, 2*w - 2].
+      set history = history * 2 + 1
+      if sent == 1 { set history = history + 1 }
+      repeat 2 {
+        if history > width * 2 - 2 { set history = history - width }
+      }
+    } else {
+      set history = 0
+    }
+    set at = landed
+    set vertex = at * 32 + history
+    set observed = landed
+    if forecast == 0 {
+      set measurements = measurements + 1
+      emit add_fact = 1 after 1ms
+    } else {
+      if forecast != at {
+        set contradictions = contradictions + 1
+        set last_wrong = forecast
+        set instead = at
+        set cancel = 1
+        // The compressed evidence belongs to a single observation epoch.
+        set associations = associations - packed
+        set packed = 0
+        set positives = 0
+        set negatives = 0
+        // The same attempted exit sometimes leaves the reading unchanged.
+        // Retire the outstanding suffix before changing the observation key.
+        if repeated == 1 {
+          set ambiguous_exits = ambiguous_exits + 1
+          if width < 16 { set split_pending = 1 }
+        }
+      }
+      if age == contradictions {
+        emit advance = 1 after 1ms
+      } else if from_bits == 1 {
+        emit add_fact = 1 after 1ms
+      } else {
+        // One probe at a time owns the model. Replace exactly this association.
+        // Other rows retain their original observation epochs.
+        set rewriting = 1
+        set sweep = facts
+        set facts = 0
+        post sweep(0) after 1ms
+      }
+    }
+  }
+
+  on_signal add_fact {
+    set associations = associations + 1
+    if repeated == 1 {
+      if at == focus {
+        set offset = 30 - (departed - focus * 32)
+        set bits = 1
+        repeat 30 {
+          if offset > 0 {
+            set bits = bits * 2
+            set offset = offset - 1
+          }
+        }
+        if sent == 1 {
+          set positives = positives + bits
+        } else {
+          set negatives = negatives + bits
+        }
+        set packed = packed + 1
+        emit advance = 1 after 1ms
+      } else { emit store_fact = 1 after 1ms }
+    } else { emit store_fact = 1 after 1ms }
+  }
+
+  on_signal store_fact {
+    set row_from = departed
+    set row_input = sent
+    set row_to = vertex
+    set row_raw = at
+    set row_repeat = repeated
+    set row_epoch = contradictions
+    emit save_row = 1 after 1ms
+  }
+
+  // This list is made entirely out of ordinary relay instances. During a
+  // rewrite, pop and retire the old row before publishing the replacement.
+  on_signal save_row {
+    form facts (src = row_from, sign = row_input, dst = row_to, raw = row_raw, looped = row_repeat, date = row_epoch, next = facts) {
+      if rewriting != 0 {
+        set old = sweep
+        set sweep = next
+        retire old
+        set row_from = src
+        set row_input = sign
+        set row_to = dst
+        set row_raw = raw
+        set row_repeat = looped
+        set row_epoch = date
+        if rewriting == 2 {
+          // A self transition under a coarser key cannot specify the next
+          // context. Retain the observed exits and remeasure these transitions.
+          if looped == 1 {
+            set associations = associations - 1
+            emit continue_sweep = 1 after 1ms
+          } else {
+            emit save_row = 1 after 1ms
+          }
+        } else {
+          if src == departed {
+            if sign == sent {
+              set row_to = vertex
+              set row_raw = at
+              set row_repeat = repeated
+              set row_epoch = contradictions
+            }
+          }
+          emit save_row = 1 after 1ms
+        }
+      } else {
+        if src == arg {
+          if sign == direction {
+            set hit = dst
+            set raw_hit = raw
+            set stamp = date
+            if src == vertex {
+              if raw == at { set unchanged = unchanged + 1 }
+            }
+          }
+        }
+        if hit != 0 {
+          post reply(hit) after 1ms
+        } else if next == 0 {
+          post reply(0) after 1ms
+        } else {
+          post next(arg) reply reply after 1ms
+        }
+      }
+    }
+    emit continue_sweep = 1 after 1ms
+  }
+
+  on_signal continue_sweep {
+    if sweep == 0 {
+      set rewriting = 0
+      emit advance = 1 after 1ms
+    } else {
+      post sweep(0) after 1ms
+    }
+  }
+}

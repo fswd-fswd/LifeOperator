@@ -47,6 +47,34 @@ corrupt a completed call. Another guest builds new routes under one menu
 address. The guest author still supplies the trials, and a cached route
 can become wrong if a partner changes its response.
 
+## 2. Resume a paid call after a broken prediction
+
+[Guest at 91a99e5](https://github.com/fswd-fswd/LifeOperator/tree/91a99e5a6f14955f939591981af657a9b378bfc4/packages/learned_probes) · [Implementation delta](https://github.com/fswd-fswd/LifeOperator/compare/1803f03c37e2eeb00bbce544986812475128d8e9...91a99e5a6f14955f939591981af657a9b378bfc4) · [Walkthrough](../packages/learned_probes/README.md) · [Tests](../crates/lo-cli/tests/learned_probes.rs)
+
+A [client](../packages/learned_probes/client.lo) has already spent a ticket.
+A neighbor changes its reply. The guest builds a probe from observations,
+abandons the contradicted plan and keeps the original continuation. Check
+both effects and debits. A parked call counts as unresolved.
+
+```sh
+cargo run --release --locked -p lo-cli -- run packages/learned_probes
+cargo test --release --locked -p lo-cli --test learned_probes -- --nocapture
+```
+
+The implementation changes guest code, a test and documentation only.
+To challenge that boundary, build the preceding interpreter outside this
+checkout, then give it the later program by absolute path.
+
+```sh
+git worktree add --detach ../lo-receiver 1803f03c37e2eeb00bbce544986812475128d8e9
+cargo run --release --locked --manifest-path ../lo-receiver/Cargo.toml -p lo-cli -- run "$PWD/packages/learned_probes"
+```
+
+The author sets the search order, memory bound, equality test and goal.
+Try the paired cases that agree until a late observation, then remove
+multi-step probing or refinement. No part of this experiment establishes
+recovery from arbitrary hidden state or from irreversible external effects.
+
 ## Design questions
 
 - [0006](../rfcs/0006-runtime-relays.md) asks which instance should receive a late reply.
