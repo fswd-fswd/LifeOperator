@@ -3,6 +3,8 @@ use lo_lang::{execute_session_with_space, SpaceSession};
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::Path;
 
+const HELP: &str = "Enter a session statement, :load <session.lo>, :watch [cells...], :call <act> <integer>, :why <field> <source> <label> <target>, :checks, :cells, :acts or :quit";
+
 fn display(s: &SpaceSession, names: &[String]) {
     let f = &s.space.fibers[&s.fiber];
     println!(
@@ -64,9 +66,7 @@ fn statement(line: &str) -> Result<String, String> {
         {
             Ok(format!("invoke_act {act} by root arg = {arg}"))
         }
-        [cmd, ..] if cmd.starts_with(':') => {
-            Err("use :call <act> <integer>, :why <field> <source> <label> <target>, :cells, :acts or :quit".into())
-        }
+        [cmd, ..] if cmd.starts_with(':') => Err(HELP.into()),
         _ => Ok(line.into()),
     }
 }
@@ -82,7 +82,10 @@ fn show_discoveries(report: &lo_lang::SessionRunReport) {
 
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
     let Some((file, watch)) = args.split_first() else {
-        return Err("usage: lifeop live <session.lo or package> [public cells to watch...]".into());
+        return Err(
+            "usage: lifeop live <session.lo, package or snapshot.json> [public cells to watch...]"
+                .into(),
+        );
     };
     let path = Path::new(file);
     let base = if path.is_dir() {
@@ -90,19 +93,23 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     } else {
         path.parent()
     };
-    let (mut session, report) = execute_session_with_space(path)?;
-    show_discoveries(&report);
+    let (mut session, checks) = if path.is_file() && path.extension().is_some_and(|e| e == "json") {
+        (SpaceSession::open_image(path)?, 0)
+    } else {
+        let (session, report) = execute_session_with_space(path)?;
+        show_discoveries(&report);
+        (session, report.assertions_passed)
+    };
     for name in watch {
         if !session.cells.contains_key(name) {
             return Err(format!("unknown public cell `{name}`"));
         }
     }
-    println!(
-        "{} loaded, {} checks passed",
-        report.session_name, report.assertions_passed
-    );
-    println!("Enter a session statement, :call <act> <integer>, :why <field> <source> <label> <target>, :cells, :acts or :quit");
+    println!("{} loaded, {} checks passed", session.space.name, checks);
+    println!("{HELP}");
     display(&session, watch);
+    let mut watch = watch.to_vec();
+    let mut passed = checks;
     let stdin = io::stdin();
     let interactive = stdin.is_terminal();
     let mut lines = stdin.lock().lines();
@@ -117,6 +124,24 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         match line {
             "" => continue,
             ":quit" => break,
+            ":checks" => {
+                println!("{passed} checks passed in this session");
+                continue;
+            }
+            _ if line.split_whitespace().next() == Some(":watch") => {
+                let names: Vec<_> = line.split_whitespace().skip(1).map(String::from).collect();
+                if let Some(name) = names.iter().find(|n| !session.cells.contains_key(*n)) {
+                    let err = format!("unknown public cell `{name}`");
+                    if !interactive {
+                        return Err(err);
+                    }
+                    eprintln!("{err}");
+                } else {
+                    watch = names;
+                    display(&session, &watch);
+                }
+                continue;
+            }
             _ if line.split_whitespace().next() == Some(":why") => {
                 match why(&session, line) {
                     Ok(proof) => println!("{proof}"),
@@ -143,19 +168,27 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
             }
             _ => {}
         }
-        let result = statement(line).and_then(|body| {
-            let src = format!("session {} {{ {body}\n}}", report.session_name);
-            session
-                .execute_session_str(&src, base)
-                .map(|r| show_discoveries(&r))
-        });
-        if let Err(err) = result {
-            if !interactive {
-                return Err(err);
+        let result = if line.split_whitespace().next() == Some(":load") {
+            let file = line[":load".len()..].trim();
+            session.load_extension(Path::new(file))
+        } else {
+            statement(line).and_then(|body| session.execute_live_input(&body, base))
+        };
+        match result {
+            Ok(r) => {
+                passed += r.assertions_passed;
+                show_discoveries(&r);
+                if line.starts_with(":load") {
+                    println!(
+                        "{} loaded, {} checks passed",
+                        r.session_name, r.assertions_passed
+                    );
+                }
             }
-            eprintln!("{err}");
+            Err(err) if interactive => eprintln!("{err}"),
+            Err(err) => return Err(err),
         }
-        display(&session, watch);
+        display(&session, &watch);
     }
     Ok(())
 }

@@ -96,6 +96,50 @@ impl SpaceSession {
         }
     }
 
+    /// Open a trusted single-fiber image made by a .lo session. Snapshots
+    /// contain the machine, not the terminal's caller aliases or checkpoints.
+    pub fn open_image(path: &Path) -> Result<Self, String> {
+        let raw = std::fs::read_to_string(path)
+            .map_err(|e| format!("failed to read snapshot `{}`: {e}", path.display()))?;
+        let mut session = Self::new("live_session");
+        session.space = Space::load_snapshot_json(&raw).map_err(|e| format!("{e:?}"))?;
+        if session.space.fibers.len() != 1
+            || session.space.charter.owner != session.root_caller
+            || !session
+                .space
+                .caller_charters
+                .contains_key(&session.root_caller)
+        {
+            return Err("expected a single-fiber .lo session image with a root caller".into());
+        }
+        session.rebuild_indices_from_space();
+        Ok(session)
+    }
+
+    /// Commit a guest session to this machine only if the entire file
+    /// succeeds. Filesystem effects such as save_snapshot are external.
+    pub fn load_extension(&mut self, path: &Path) -> Result<SessionRunReport, String> {
+        let src = std::fs::read_to_string(path)
+            .map_err(|e| format!("failed to read `{}`: {e}", path.display()))?;
+        let mut trial = Self {
+            space: self.space.clone_via_snapshot(),
+            fiber: self.fiber,
+            root_caller: self.root_caller,
+            next_caller_id: self.next_caller_id,
+            callers: self.callers.clone(),
+            cells: self.cells.clone(),
+            units: self.units.clone(),
+            act_ports: self.act_ports.clone(),
+            observe_ports: self.observe_ports.clone(),
+            junctions: self.junctions.clone(),
+            buds: self.buds.clone(),
+            checkpoints: self.checkpoints.clone(),
+        };
+        let report = trial.run_session(&src, path.parent(), false)?;
+        *self = trial;
+        Ok(report)
+    }
+
     pub fn rebuild_indices_from_space(&mut self) {
         let privates = self.space.all_private_cells();
         self.cells.clear();
@@ -1199,6 +1243,28 @@ impl SpaceSession {
         src: &str,
         base_dir: Option<&Path>,
     ) -> Result<SessionRunReport, String> {
+        self.run_session(src, base_dir, true)
+    }
+
+    /// Evaluate terminal input without using the image name as source code.
+    pub fn execute_live_input(
+        &mut self,
+        body: &str,
+        base_dir: Option<&Path>,
+    ) -> Result<SessionRunReport, String> {
+        self.run_session(
+            &format!("session live_input {{ {body}\n}}"),
+            base_dir,
+            false,
+        )
+    }
+
+    fn run_session(
+        &mut self,
+        src: &str,
+        base_dir: Option<&Path>,
+        rename: bool,
+    ) -> Result<SessionRunReport, String> {
         let toks = tokenize(src)?;
         let mut p = Parser::new(toks);
 
@@ -1207,7 +1273,9 @@ impl SpaceSession {
             return Err(format!("expected `session <name> {{ ... }}`, got `{kw}`"));
         }
         let session_name = p.expect_ident()?;
-        self.space.name = session_name.clone();
+        if rename {
+            self.space.name = session_name.clone();
+        }
         p.expect(&Tok::LBrace)?;
 
         let mut units_mounted = Vec::new();

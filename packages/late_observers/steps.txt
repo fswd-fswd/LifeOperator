@@ -1,0 +1,38 @@
+assert_cell_eq(visits, 11)
+assert_cell_eq(debits, 1)
+assert_cell_eq(completed, 0)
+:load packages/late_observers/join.lo
+:watch samples visits debits completed result
+assert_cell_eq(samples, 11)
+assert_cell_eq(visits, 11)
+assert_cell_eq(debits, 1)
+assert_cell_eq(completed, 0)
+advance_ms 10000
+assert_cell_eq(samples, 15)
+assert_cell_eq(starts, 1)
+assert_cell_eq(completed, 1)
+assert_cell_eq(result, 21158)
+:load packages/late_observers/handoff.lo
+:watch program required offers selected current visits debits
+assert_cell_eq(alternatives, links(57, 86, 86, 57))
+assert_cell_eq(program, links(57, 157, 64, 57))
+:call need 57
+assert_cell_eq(possible, 1)
+assert_cell_eq(required, 64)
+:call offer 941
+:call inspect 64
+:call choose 57
+assert_cell_eq(selected, 941)
+assert_cell_eq(current, links(57, 157, 64, 57))
+:call retract 0
+assert_cell_eq(current, links())
+:call offer 512
+assert_cell_eq(current, links())
+:call choose 57
+assert_cell_eq(selected, 512)
+assert_cell_eq(current, links(57, 157, 64, 57))
+assert_cell_eq(visits, 15)
+assert_cell_eq(debits, 1)
+assert_cell_eq(program, links(57, 157, 64, 57))
+:checks
+:quit

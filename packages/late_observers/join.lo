@@ -1,0 +1,4 @@
+// Only the new reader names its inputs. No producer or cell path here.
+session join {
+  adopt "../composable_actions/record.lo" find [applied:Int, last_pulse:Int in [-1,1]] init begin where without(then(inverse(positive), positive), states) != links()
+}
