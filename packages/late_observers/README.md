@@ -43,6 +43,9 @@ The reader gets only the field. Withdrawal clears its view. After
 republication under a new label the client must choose again.
 Both labels and both questions belong to the operator.
 
+Leave that session open to [ask a live service to reach a preimage](../live_clients/README.md#run-on-the-suspended-machine).
+Use `python tools/replay_handoff.py --live-client` to run both parts automatically.
+
 ### Terminal behavior
 
 - `:load file.lo` accepts a session file. Resolve the path from the

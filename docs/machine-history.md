@@ -20,6 +20,11 @@ the resulting operation with the shared field. Try the
 to change the later program. The replay table below still describes the
 four pinned interpreters from the original series.
 
+Continue with [finding a live computation](../packages/live_clients/README.md).
+The new client tests public receivers in isolated copies and invokes the
+selected one on the running machine. A separate comparison disconnects
+the learned route after binding to measure the work it saves on one trip.
+
 ### Read the record before building
 
 [Review sequence](https://github.com/fswd-fswd/LifeOperator/pull/5) · [Replay results](machine-history.json) · [Reproduce them](#reproduce-the-history)

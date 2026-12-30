@@ -19,6 +19,9 @@ LifeOperator is an experiment in life-inspired computer architecture. Today it r
 [Open yesterday's unfinished computation](packages/late_observers/README.md#open-an-older-machine).
 Try `python tools/replay_handoff.py --interactive` in a full clone with Cargo.
 Add your own guest while a call is pending, then keep using the same machine.
+Or [find a live service by its effects](packages/live_clients/README.md)
+with `python tools/replay_handoff.py --live-client`. The later program
+can use a learned route without knowing its name.
 
 ## 1. Building while running
 

@@ -11,6 +11,7 @@ use crate::blueprint::{Parser, Tok};
 use crate::{SpaceSession, UnitMountReport};
 
 mod discovery;
+mod receiver;
 pub use discovery::Discovery;
 
 type Ports = BTreeMap<String, CellId>;
@@ -102,18 +103,26 @@ impl SpaceSession {
         trial: Trial,
     ) -> Result<UnitMountReport, String> {
         let r = trial.report;
-        if self.units.contains_key(&r.unit_name)
-            || r.public_cells.iter().any(|n| self.cells.contains_key(n))
-            || r.act_ports.iter().any(|n| self.act_ports.contains_key(n))
-        {
-            return Err("adopt would hide an existing public name".into());
-        }
+        self.check_new_names(&r)?;
         self.mount_scoped(
             src,
             Some(file.display().to_string()),
             ports,
             Some(&trial.state),
         )
+    }
+
+    fn check_new_names(&self, r: &UnitMountReport) -> Result<(), String> {
+        if self.units.contains_key(&r.unit_name)
+            || r.public_cells.iter().any(|n| self.cells.contains_key(n))
+            || r.act_ports.iter().any(|n| self.act_ports.contains_key(n))
+            || r.observe_ports
+                .iter()
+                .any(|n| self.observe_ports.contains_key(n))
+        {
+            return Err("new unit would hide an existing public name".into());
+        }
+        Ok(())
     }
 
     fn try_observer(&self, src: &str, ports: &Ports, init: Option<&str>) -> Result<Trial, String> {

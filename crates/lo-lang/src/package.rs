@@ -121,7 +121,14 @@ impl SpaceSession {
     pub fn load_extension(&mut self, path: &Path) -> Result<SessionRunReport, String> {
         let src = std::fs::read_to_string(path)
             .map_err(|e| format!("failed to read `{}`: {e}", path.display()))?;
-        let mut trial = Self {
+        let mut trial = self.copy_for_trial();
+        let report = trial.run_session(&src, path.parent(), false)?;
+        *self = trial;
+        Ok(report)
+    }
+
+    pub(crate) fn copy_for_trial(&self) -> Self {
+        Self {
             space: self.space.clone_via_snapshot(),
             fiber: self.fiber,
             root_caller: self.root_caller,
@@ -134,10 +141,7 @@ impl SpaceSession {
             junctions: self.junctions.clone(),
             buds: self.buds.clone(),
             checkpoints: self.checkpoints.clone(),
-        };
-        let report = trial.run_session(&src, path.parent(), false)?;
-        *self = trial;
-        Ok(report)
+        }
     }
 
     pub fn rebuild_indices_from_space(&mut self) {
@@ -1299,9 +1303,19 @@ impl SpaceSession {
                         Some(d) => d.join(&rel_str),
                         None => Path::new(&rel_str).to_path_buf(),
                     };
-                    let rep = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "using") {
+                    let imports = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "using") {
                         p.next()?;
-                        let imports = p.parse_ident_list()?;
+                        Some(p.parse_ident_list()?)
+                    } else {
+                        None
+                    };
+                    let rep = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "find") {
+                        p.next()?;
+                        let (rep, discovery) =
+                            self.find_receiver(&full_path, imports.unwrap_or_default(), &mut p)?;
+                        discoveries.push(discovery);
+                        rep
+                    } else if let Some(imports) = imports {
                         let src = std::fs::read_to_string(&full_path).map_err(|e| {
                             format!("failed to read `{}`: {e}", full_path.display())
                         })?;

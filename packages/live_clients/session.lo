@@ -1,0 +1,24 @@
+session sign {
+  mount "../runtime_relays/01_partner.lo"
+  mount "../runtime_relays/02_builder.lo" using [probe_port]
+  invoke_act present by neighbor arg = 1
+  invoke_act calibrate by builder arg = 0
+  mount "../runtime_relays/03_controller.lo" using [reader, drive_port]
+  invoke_act compose by integrator arg = 0
+
+  // The new client looks for a response to zero. It never imports a
+  // history, and the trial must leave both machines' counters untouched.
+  mount "polarity.lo" find [sense:Relay] try measure(0) advance_ms 100 where response == 1 and count == 1
+  assert_cell_eq(count, 0)
+  assert_cell_eq(response, 0)
+  invoke_act orient by neighbor arg = -1
+  invoke_act measure by technician arg = 5
+  advance_ms 100
+  assert_cell_eq(response, -1)
+  assert_cell_eq(count, 1)
+  invoke_act orient by neighbor arg = 1
+  invoke_act measure by technician arg = 7
+  advance_ms 100
+  assert_cell_eq(response, 1)
+  assert_cell_eq(count, 2)
+}

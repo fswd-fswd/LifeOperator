@@ -66,6 +66,12 @@ fn a_different_process_can_add_new_programs_to_an_in_flight_image() {
     assert!(report.contains("Record joined Neighbor"));
     assert!(report.contains("current=links(57, 157, 64, 57)"));
     assert!(report.ends_with("24 checks passed in this session\n"));
+    let first = include_str!("../../../packages/late_observers/steps.txt");
+    let next = include_str!("../../../packages/live_clients/steps.txt");
+    let both = format!("{}{next}", first.trim_end().strip_suffix(":quit").unwrap());
+    let report = live(&image, &both);
+    assert!(report.contains("Position joined Navigator"));
+    assert!(report.ends_with("44 checks passed in this session\n"));
     assert_eq!(original, fs::read(image).unwrap());
 }
 
