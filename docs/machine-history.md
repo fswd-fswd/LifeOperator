@@ -140,6 +140,16 @@ caller can still observe different answers. The comparison with the
 earlier guest checks synchronized walks. It does not establish that a
 caller can discover a convention without evidence.
 
+## 5. Join a computation after it started
+
+[Run and compare both arrivals](../packages/late_observers/README.md) · [Implementation](../crates/lo-lang/src/adopt.rs) · [Tests](../crates/lo-lang/tests/late_observers.rs)
+
+The same observer can start from the public evidence still present in a
+running fiber and then receive new signals. Try installing the recorder
+while a response is pending. Check what another author can build from
+its results and whether the caller pays twice. The original four-version
+replay below stays pinned, so this new work has its own checks.
+
 ## Reproduce the history
 
 Use a full Git clone with the linked revisions, Python 3.9 or later, Git

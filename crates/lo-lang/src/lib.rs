@@ -1,3 +1,4 @@
+mod adopt;
 pub mod blueprint;
 pub mod package;
 

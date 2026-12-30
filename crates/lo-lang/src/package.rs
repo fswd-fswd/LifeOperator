@@ -129,8 +129,23 @@ impl SpaceSession {
         if let Some(&cid) = self.callers.get(name) {
             return Ok(cid);
         }
+        // Old Space snapshots retain caller IDs but not the session's name table.
+        // A new author must not replace an existing grant after cold_restore.
+        while self
+            .space
+            .caller_charters
+            .contains_key(&CallerId(self.next_caller_id))
+        {
+            self.next_caller_id = self
+                .next_caller_id
+                .checked_add(1)
+                .ok_or("caller IDs exhausted")?;
+        }
         let cid = CallerId(self.next_caller_id);
-        self.next_caller_id += 1;
+        self.next_caller_id = self
+            .next_caller_id
+            .checked_add(1)
+            .ok_or("caller IDs exhausted")?;
         self.space
             .grant_caller_charter(self.root_caller, cid, rights, &[])
             .map_err(|e| format!("{e:?}"))?;
@@ -160,6 +175,16 @@ impl SpaceSession {
                 .ok_or_else(|| format!("unknown or private import `{name}`"))?;
             visible.insert(name.clone(), *id);
         }
+        self.mount_scoped(src, source_path, visible, None)
+    }
+
+    pub(crate) fn mount_scoped(
+        &mut self,
+        src: &str,
+        source_path: Option<String>,
+        visible: BTreeMap<String, CellId>,
+        initial: Option<&BTreeMap<String, Value>>,
+    ) -> Result<UnitMountReport, String> {
         // Mounting registers cells and ports as it parses. A failed import in a
         // late unit must not leave a partial unit in a running session.
         let prior = self.space.checkpoint();
@@ -169,8 +194,11 @@ impl SpaceSession {
         let mut cells = std::mem::replace(&mut self.cells, visible);
         let mut acts = std::mem::take(&mut self.act_ports);
         let mut observations = std::mem::take(&mut self.observe_ports);
-        let result = self.mount_unit_str(src, source_path);
-        if result.is_ok() {
+        let result = self.mount_source(src, source_path, initial);
+        if let Ok(report) = &result {
+            // Imported aliases belong to this compilation only.
+            self.cells
+                .retain(|name, _| report.public_cells.contains(name));
             cells.append(&mut self.cells);
             acts.append(&mut self.act_ports);
             observations.append(&mut self.observe_ports);
@@ -554,6 +582,15 @@ impl SpaceSession {
         src: &str,
         source_path: Option<String>,
     ) -> Result<UnitMountReport, String> {
+        self.mount_source(src, source_path, None)
+    }
+
+    pub(crate) fn mount_source(
+        &mut self,
+        src: &str,
+        source_path: Option<String>,
+        initial: Option<&BTreeMap<String, Value>>,
+    ) -> Result<UnitMountReport, String> {
         let toks = tokenize(src)?;
         let mut p = Parser::new(toks);
 
@@ -611,6 +648,11 @@ impl SpaceSession {
                 break;
             }
             let stmt = p.expect_ident()?;
+            if initial.is_some()
+                && !matches!(stmt.as_str(), "cell" | "private" | "act" | "on_signal")
+            {
+                return Err(format!("adopt requires a local observer, found {stmt}"));
+            }
             match stmt.as_str() {
                 "private" | "sealed" | "cell" => {
                     let is_private = stmt == "private";
@@ -625,7 +667,15 @@ impl SpaceSession {
                     p.expect(&Tok::Colon)?;
                     let _ty = p.expect_ident()?;
                     p.expect(&Tok::Eq)?;
-                    let init_val = p.parse_value_lit()?;
+                    let mut init_val = p.parse_value_lit()?;
+                    if let Some(state) = initial {
+                        if local_cells.contains_key(&cname) {
+                            return Err(format!("duplicate observer cell or import {cname}"));
+                        }
+                        if let Some(v) = state.get(&cname) {
+                            init_val = v.clone();
+                        }
+                    }
 
                     let cid = self
                         .space
@@ -772,6 +822,9 @@ impl SpaceSession {
                 }
                 "act" => {
                     let aname = p.expect_ident()?;
+                    if initial.is_some() && self.act_ports.contains_key(&aname) {
+                        return Err(format!("duplicate observer action {aname}"));
+                    }
                     let mut probe_safe = false;
                     let mut delay_ms = 0.0_f64;
                     let mut args_hint = Vec::new();
@@ -921,6 +974,9 @@ impl SpaceSession {
         }
         p.expect(&Tok::RBrace)?;
 
+        if initial.is_some() && p.peek().is_some() {
+            return Err("expected exactly one observer unit".into());
+        }
         Ok(UnitMountReport {
             unit_id: uid,
             unit_name,
@@ -1186,6 +1242,10 @@ impl SpaceSession {
                     } else {
                         self.mount_unit_file(&full_path)?
                     };
+                    units_mounted.push(rep.unit_name);
+                }
+                "adopt" => {
+                    let rep = self.parse_adoption(&mut p, base_dir)?;
                     units_mounted.push(rep.unit_name);
                 }
                 "form_junction" => {
