@@ -49,6 +49,7 @@ Both labels and both questions belong to the operator.
   process working directory and imports from the file's parent. Direct
   terminal statements resolve paths relative to the initial image or
   session. `:watch` with no names restores the full public display.
+  `:checks` reports how many guest assertions have passed in this session.
 - A file runs on a temporary copy of the same machine, including its
   pending queue, aliases and in-memory checkpoints. Success commits the
   changes. Failure discards the copy. This costs a copy of the session.

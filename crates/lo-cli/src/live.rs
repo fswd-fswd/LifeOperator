@@ -3,7 +3,7 @@ use lo_lang::{execute_session_with_space, SpaceSession};
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::Path;
 
-const HELP: &str = "Enter a session statement, :load <session.lo>, :watch [cells...], :call <act> <integer>, :why <field> <source> <label> <target>, :cells, :acts or :quit";
+const HELP: &str = "Enter a session statement, :load <session.lo>, :watch [cells...], :call <act> <integer>, :why <field> <source> <label> <target>, :checks, :cells, :acts or :quit";
 
 fn display(s: &SpaceSession, names: &[String]) {
     let f = &s.space.fibers[&s.fiber];
@@ -124,6 +124,10 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         match line {
             "" => continue,
             ":quit" => break,
+            ":checks" => {
+                println!("{passed} checks passed in this session");
+                continue;
+            }
             _ if line.split_whitespace().next() == Some(":watch") => {
                 let names: Vec<_> = line.split_whitespace().skip(1).map(String::from).collect();
                 if let Some(name) = names.iter().find(|n| !session.cells.contains_key(*n)) {
@@ -186,6 +190,5 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         }
         display(&session, &watch);
     }
-    println!("{passed} checks passed in this session");
     Ok(())
 }

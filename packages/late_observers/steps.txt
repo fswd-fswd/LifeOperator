@@ -34,4 +34,5 @@ assert_cell_eq(current, links(57, 157, 64, 57))
 assert_cell_eq(visits, 15)
 assert_cell_eq(debits, 1)
 assert_cell_eq(program, links(57, 157, 64, 57))
+:checks
 :quit
