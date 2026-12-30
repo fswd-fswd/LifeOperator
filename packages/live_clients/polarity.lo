@@ -1,0 +1,14 @@
+// Ask for a fresh response. This client has
+// no names from the earlier machine, only its own import "sense".
+unit Meter (owner = technician) {
+  private cell return_port : Relay = 0
+  cell response : Int = 0
+  cell count : Int = 0
+  act measure {
+    form return_port once () {
+      set response = arg
+      set count = count + 1
+    }
+    post sense(arg) reply return_port after 1ms
+  }
+}

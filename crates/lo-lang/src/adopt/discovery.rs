@@ -110,7 +110,7 @@ impl IrEnv for Outputs<'_> {
 
 // Resolve only the new author's public results, without publishing any
 // speculative unit. This uses the ordinary .lo expression compiler and IR.
-fn predicate(p: &mut Parser, t: &Trial) -> Result<OpGraph, String> {
+pub(super) fn predicate(p: &mut Parser, t: &Trial) -> Result<OpGraph, String> {
     let outputs = t
         .report
         .public_cells
@@ -134,7 +134,7 @@ fn predicate(p: &mut Parser, t: &Trial) -> Result<OpGraph, String> {
     Ok(g)
 }
 
-fn accepted(g: &OpGraph, t: &Trial) -> Result<bool, String> {
+pub(super) fn accepted(g: &OpGraph, t: &Trial) -> Result<bool, String> {
     let view = Outputs(t.report.public_cells.iter().map(|n| &t.state[n]).collect());
     let (tests, _, _) = g.eval(&view, None).map_err(|e| e.to_string())?;
     let mut ok = true;

@@ -1,0 +1,25 @@
+// The desired output is the argument. Use the currently supported
+// operation to find an input, then ask a live service to reach that input.
+unit Position (owner = arranger) {
+  private cell receipt : Relay = 0
+  cell destination : Int = 0
+  cell arrived : Int = 0
+  cell traveled : Int = 0
+  cell accepted_moves : Int = 0
+  act position {
+    set destination = 0
+    set arrived = 0
+    set traveled = 0
+    if choices(inverse(current), arg) == 1 {
+      set destination = lookup(inverse(current), arg)
+      form receipt once (wanted = destination, before = samples) {
+        if arg == wanted {
+          set arrived = 1
+          set traveled = samples - before
+          set accepted_moves = accepted_moves + 1
+        }
+      }
+      post route(destination) reply receipt after 1ms
+    }
+  }
+}

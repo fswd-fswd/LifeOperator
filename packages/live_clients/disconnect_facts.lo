@@ -1,0 +1,17 @@
+// Operator-only experiment, after discovery, before the first real move.
+// Sever the navigator's access to its learned chain. Leave all other
+// state in place. Roll back even the new contacts after checking them.
+session disconnect_facts {
+  checkpoint with_facts
+  owner_set Navigator.facts = 0 by root
+  invoke_act position by root arg = 157
+  advance_ms 10000
+  assert_cell_eq(applied, 57)
+  assert_cell_eq(traveled, 8)
+  assert_cell_eq(experiments, 15)
+  assert_cell_eq(debits, 1)
+  rollback with_facts
+  assert_cell_eq(visits, 15)
+  assert_cell_eq(experiments, 9)
+  assert_cell_eq(accepted_moves, 0)
+}

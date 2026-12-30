@@ -1,0 +1,3 @@
+session connect {
+  mount "position.lo" using [current, samples] find [route:Relay] try position(57) advance_ms 10000 where arrived == 1 and traveled > 0
+}

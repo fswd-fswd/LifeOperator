@@ -1,0 +1,32 @@
+:load packages/live_clients/connect.lo
+:watch current destination accepted_moves arrived traveled visits samples experiments debits
+assert_cell_eq(visits, 15)
+assert_cell_eq(accepted_moves, 0)
+assert_cell_eq(experiments, 9)
+:call position 157
+advance_ms 10000
+assert_cell_eq(destination, 57)
+assert_cell_eq(applied, 57)
+assert_cell_eq(traveled, 5)
+assert_cell_eq(accepted_moves, 1)
+assert_cell_eq(visits, 20)
+:call retract 0
+:call position 57
+advance_ms 10000
+assert_cell_eq(accepted_moves, 1)
+assert_cell_eq(visits, 20)
+:call offer 512
+:call position 57
+advance_ms 10000
+assert_cell_eq(destination, 64)
+assert_cell_eq(applied, 64)
+assert_cell_eq(traveled, 6)
+assert_cell_eq(accepted_moves, 2)
+assert_cell_eq(visits, 26)
+assert_cell_eq(samples, 26)
+assert_cell_eq(experiments, 9)
+assert_cell_eq(debits, 1)
+assert_cell_eq(completed, 1)
+assert_cell_eq(result, 21158)
+:checks
+:quit

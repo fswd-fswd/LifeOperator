@@ -38,6 +38,15 @@ impl RelayBook {
         self.next
     }
 
+    /// For a paired simulation, preserve the address, captures and delivery
+    /// policy but remove this receiver's behavior in the copy only.
+    pub fn with_silent_receiver(&self, id: u64) -> Option<Self> {
+        self.receivers.get(&id)?;
+        let mut copy = self.clone();
+        copy.receivers.get_mut(&id)?.body.clear();
+        Some(copy)
+    }
+
     pub(crate) fn has_receivers_for(&self, unit: UnitId) -> bool {
         self.receivers
             .values()

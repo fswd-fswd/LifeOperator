@@ -24,7 +24,7 @@ def make_image(folder):
     return workbench.with_name("probe.snap.json")
 
 
-def run(binary, image, interactive):
+def run(binary, image, interactive, live_client):
     args = [str(binary), "live", str(image), "visits", "debits", "completed"]
     if interactive:
         print("Use :load packages/late_observers/join.lo before advancing time.", flush=True)
@@ -32,6 +32,11 @@ def run(binary, image, interactive):
         return
 
     steps = (PACKAGE / "steps.txt").read_text(encoding="utf-8")
+    checks = 24
+    if live_client:
+        more = (ROOT / "packages/live_clients/steps.txt").read_text(encoding="utf-8")
+        steps = steps.rstrip().removesuffix(":quit") + more
+        checks += 20
     before = hashlib.sha256(image.read_bytes()).hexdigest()
     print(f"Input SHA-256 {before}", flush=True)
     # All queries, composition and checks are in guest files. The driver
@@ -43,15 +48,17 @@ def run(binary, image, interactive):
     print(result.stdout, end="")
     if hashlib.sha256(image.read_bytes()).hexdigest() != before:
         raise RuntimeError("The source image changed")
-    if not result.stdout.rstrip().endswith("\n24 checks passed in this session"):
-        raise RuntimeError("The guest did not reach all 24 checks")
+    if not result.stdout.rstrip().endswith(f"\n{checks} checks passed in this session"):
+        raise RuntimeError(f"The guest did not reach all {checks} checks")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", type=Path, help="use an existing lifeop binary")
     parser.add_argument("--snapshot", type=Path, help="use a trusted cut from this workbench")
-    parser.add_argument("--interactive", action="store_true", help="open at the cut without checks")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--interactive", action="store_true", help="open at the cut without checks")
+    modes.add_argument("--live-client", action="store_true", help="also discover and use a live service")
     args = parser.parse_args()
     binary = args.candidate.resolve(strict=True) if args.candidate else build(ROOT)
     with tempfile.TemporaryDirectory() as tmp:
@@ -60,7 +67,7 @@ def main():
         else:
             print(f"Creating the pending call with {ORIGINAL}", flush=True)
             image = make_image(Path(tmp) / "original")
-        run(binary, image, args.interactive)
+        run(binary, image, args.interactive, args.live_client)
 
 
 if __name__ == "__main__":
