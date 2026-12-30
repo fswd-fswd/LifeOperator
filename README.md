@@ -16,6 +16,10 @@ LifeOperator is an experiment in life-inspired computer architecture. Today it r
 
 **[Follow the machine across revisions](docs/machine-history.md)** · Find the source, design questions, reproducible commands and known limits for each step.
 
+[Open yesterday's unfinished computation](packages/late_observers/README.md#open-an-older-machine).
+Try `python tools/replay_handoff.py --interactive` in a full clone with Cargo.
+Add your own guest while a call is pending, then keep using the same machine.
+
 ## 1. Building while running
 
 A cell uses machinery it already has to make new machinery. A developing nervous system uses connections while activity changes which connections persist. These examples suggest a programming question. **Can the result of a computation become part of the machinery available for the next computation?**

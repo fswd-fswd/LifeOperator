@@ -1,0 +1,9 @@
+// The writer chooses a label at run time. There is just one supported slot.
+unit Publisher (owner = publisher) {
+  private cell label : Int = 0
+  act offer {
+    set label = arg
+    support net(1, label, program)
+  }
+  act retract { support net(1, label, links()) }
+}

@@ -8,6 +8,18 @@ tree, the guest that exercises it and a way to challenge the result.
 Run commands from the repository root. A proposal describes a candidate
 design. Runnable entries link to code that has landed.
 
+### Carry work across versions
+
+Run `python tools/replay_handoff.py` in a full clone with Cargo. A pinned
+[earlier interpreter](https://github.com/fswd-fswd/LifeOperator/tree/91a99e5a6f14955f939591981af657a9b378bfc4)
+saves a call with a reply still pending. The current interpreter opens that
+image. Only then does a [new guest](../packages/late_observers/join.lo)
+choose inputs. A [second guest](../packages/late_observers/handoff.lo) uses
+the resulting operation with the shared field. Try the
+[interactive handoff](../packages/late_observers/README.md#open-an-older-machine)
+to change the later program. The replay table below still describes the
+four pinned interpreters from the original series.
+
 ### Read the record before building
 
 [Review sequence](https://github.com/fswd-fswd/LifeOperator/pull/5) · [Replay results](machine-history.json) · [Reproduce them](#reproduce-the-history)

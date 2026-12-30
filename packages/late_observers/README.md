@@ -1,5 +1,67 @@
 # Joining work already in progress
 
+## Open an older machine
+
+From the root of a full clone with Python 3.9+, Cargo and Git, run
+
+```sh
+python tools/replay_handoff.py
+python tools/replay_handoff.py --interactive
+```
+
+The [driver](../../tools/replay_handoff.py) builds the
+[original workbench](https://github.com/fswd-fswd/LifeOperator/tree/91a99e5a6f14955f939591981af657a9b378bfc4)
+in a temporary directory, [suspends a call](cut.txt), closes the old
+process and opens its snapshot with today's interpreter. For an existing
+trusted image, use `lifeop live path/to/probe.snap.json visits debits completed`.
+The automatic run uses [24 guest checks](steps.txt). The interactive run
+leaves the choice of what to add to you. Try these commands one at a time.
+
+```text
+:load packages/late_observers/join.lo
+:watch samples visits debits completed result
+advance_ms 10000
+:load packages/late_observers/handoff.lo
+:watch program required offers selected current visits debits
+:call need 57
+:call offer 941
+:call inspect 64
+:call choose 57
+:call retract 0
+:call offer 512
+:call choose 57
+```
+
+The [first file](join.lo) asks for a pair of public inputs that lets the
+recorder see a conflicting outcome. The pending call is still pending.
+Advancing the clock completes it. The [next file](handoff.lo) composes
+two observed steps and gives the [publisher](publish.lo) a field.
+`need` asks which input produces a specified output. Try 157 or 999
+and add `possible` to the watch list. `inspect` and `choose` ask the
+existing field reader for an operation by what it does at one input.
+The reader gets only the field. Withdrawal clears its view. After
+republication under a new label the client must choose again.
+Both labels and both questions belong to the operator.
+
+### Terminal behavior
+
+- `:load file.lo` accepts a session file. Resolve the path from the
+  process working directory and imports from the file's parent. Direct
+  terminal statements resolve paths relative to the initial image or
+  session. `:watch` with no names restores the full public display.
+- A file runs on a temporary copy of the same machine, including its
+  pending queue, aliases and in-memory checkpoints. Success commits the
+  changes. Failure discards the copy. This costs a copy of the session.
+  External writes such as `save_snapshot` cannot be undone. Load only
+  trusted files. A direct terminal statement has its usual semantics.
+- `lifeop live image.json` expects a trusted single-fiber session image.
+  The file carries machine state and caller IDs. Old terminal aliases
+  and named checkpoints are absent. Opening the image does not advance
+  time or write it back. Use a separate path when saving a new image.
+  The automatic run checks its source image is unchanged.
+
+## Compare a forward-only listener
+
 A reader written after the first eleven contacts needs evidence on both sides
 of its arrival. Try the [unchanged recorder](../composable_actions/record.lo)
 and the [later composition](../composable_actions/partial.lo).

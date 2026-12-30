@@ -1,0 +1,11 @@
+// These authors run after the last contact. The reader sees only the field.
+session handoff {
+  mount "../composable_actions/partial.lo" using [states, positive, negative]
+  invoke_act extract by analyst arg = 0
+  mount "../composable_actions/inverse.lo" using [program]
+  invoke_act reverse by planner arg = 0
+  mount "../active_relations/storage.lo"
+  invoke_act start by keeper arg = 0
+  mount "publish.lo" using [net, program]
+  mount "../active_relations/reader.lo" using [net]
+}
