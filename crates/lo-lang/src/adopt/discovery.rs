@@ -17,6 +17,8 @@ pub struct Discovery {
     pub inputs: BTreeMap<String, String>,
     pub trials: usize,
     pub unavailable: usize,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub counters: BTreeMap<String, String>,
 }
 
 struct Role {
@@ -253,6 +255,7 @@ impl SpaceSession {
                         .collect(),
                     trials: 0,
                     unavailable: 0,
+                    counters: BTreeMap::new(),
                 };
                 if let Some((_, _, first)) = &winner {
                     return Err(format!(

@@ -77,6 +77,47 @@ head disconnected it makes eight contacts and the counter reaches fifteen.
 These are counts for one deterministic execution. They exclude the cost
 of discovering the binding. Both executions reach the destination.
 
+## Let a later client measure a different effect
+
+Open `cargo run --locked -p lo-cli -- live packages/learned_probes/workbench.lo visits`.
+Enter each line as one statement. The optional `measure Gauge` clause asks
+the first search to install a new observer alongside the client.
+
+```text
+mount "../live_clients/polarity.lo" find [sense:Relay] try measure(21) advance_ms 10000 measure Gauge where response == 1 and count == 1
+:watch Gauge_1 visits contradictions
+:call submit 157
+advance_ms 10000
+mount "../live_clients/courier.lo" using [Gauge_1] find [route:Relay] try move(57) advance_ms 10000 where reached == 1 and span > 0
+:watch Gauge_1 applied span visits
+:call move 64
+advance_ms 10000
+```
+
+The first client selects a sign reader. A different candidate moves the
+device during its trial. That effect makes `at` useful to observe. The
+new counter starts at zero. The original job changes the navigation
+policy and raises the counter to ten. The [courier](courier.lo) now
+requires both a matching reply and fresh activity during its request.
+Its real trip ends at 64 with four more signals. Freezing just the
+counter at ten makes the later search fail.
+
+For each candidate, count ordinary `on_signal` deliveries on visible
+public data cells in both copies and subtract the silent counts.
+Include rejected candidates. Drop a column only if every pair of
+distinct rows remains distinct, checking in reverse cell ID order.
+Install fresh counters on the surviving inputs in cell ID order.
+The diagnostic `counters` map describes the wiring. Trial rows are
+discarded. The counters are ordinary units' cells in the snapshot.
+
+The projection is irredundant on this batch. A formerly redundant
+signal may matter tomorrow. Counts ignore payloads and ordering, and
+can include unrelated traffic. Every later search still tests its own
+criterion. Measurement costs temporary counters in the trial copies,
+accepts at most 128 visible data inputs and uses the normal cell quota.
+With no observed contrast the requested installation fails atomically.
+Omit `measure Gauge` to keep the original binding behavior.
+
 ## Scope and failure behavior
 
 - Discovery considers one new `Relay` role at a time. Optional `using`

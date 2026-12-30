@@ -1,6 +1,7 @@
 //! Try a newly written client against published receivers. Both worlds
 //! start at the same cut. No speculative values or effects are committed.
 use super::discovery::{accepted, predicate, Discovery};
+use super::measure::Measurement;
 use super::{portable, Parser, Ports, SpaceSession, State, Tok, Trial, UnitMountReport};
 use lo_core::{CellId, Value};
 use lo_kernel::ActReceipt;
@@ -11,6 +12,7 @@ struct Request {
     action: String,
     arg: Value,
     duration: f64,
+    measure: Option<String>,
 }
 
 impl Request {
@@ -30,16 +32,23 @@ impl Request {
         if !duration.is_finite() || duration <= 0.0 || duration > 60_000.0 {
             return Err("expected a trial duration in (0, 60000] ms".into());
         }
+        let measure = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "measure") {
+            p.next()?;
+            Some(p.expect_ident()?)
+        } else {
+            None
+        };
         p.expect(&Tok::Ident("where".into()))?;
         Ok(Self {
             role,
             action,
             arg,
             duration,
+            measure,
         })
     }
 
-    fn run(&self, mut s: SpaceSession, report: UnitMountReport) -> Result<Trial, String> {
+    fn run(&self, s: &mut SpaceSession, report: UnitMountReport) -> Result<Trial, String> {
         if !report.act_ports.contains(&self.action) {
             return Err("try must invoke the new client's own action".into());
         }
@@ -75,7 +84,7 @@ impl Request {
 }
 
 impl SpaceSession {
-    fn visible_input(&self, id: CellId) -> bool {
+    pub(super) fn visible_input(&self, id: CellId) -> bool {
         let spec = &self.space.cells[&id];
         !spec.sealed
             && self.space.fibers[&self.fiber]
@@ -90,7 +99,7 @@ impl SpaceSession {
         path: &Path,
         imports: Vec<String>,
         p: &mut Parser,
-    ) -> Result<(UnitMountReport, Discovery), String> {
+    ) -> Result<(UnitMountReport, Discovery, Option<String>), String> {
         let req = Request::parse(p)?;
         let src = std::fs::read_to_string(path)
             .map_err(|e| format!("failed to read `{}`: {e}", path.display()))?;
@@ -105,6 +114,11 @@ impl SpaceSession {
         if !fiber.pending_messages.is_empty() {
             return Err("receiver trials require an empty message queue".into());
         }
+        let mut meter = req
+            .measure
+            .as_ref()
+            .map(|n| Measurement::new(n, self))
+            .transpose()?;
         let mut test = None;
         let mut winner: Option<(CellId, Discovery)> = None;
         let mut trials = 0;
@@ -142,10 +156,16 @@ impl SpaceSession {
                 let report =
                     active.mount_scoped(&src, Some(path.display().to_string()), binding, None)?;
                 self.check_new_names(&report)?;
+                if let Some(m) = &meter {
+                    m.install(&mut active)?;
+                }
                 let mut control = active.copy_for_trial();
                 control.space.fibers.get_mut(&self.fiber).unwrap().relays = silent;
-                let observed = req.run(active, report.clone())?;
-                let muted = req.run(control, report)?;
+                let observed = req.run(&mut active, report.clone())?;
+                let muted = req.run(&mut control, report)?;
+                if let Some(m) = &mut meter {
+                    m.compare(&active, &control)?;
+                }
                 if test.is_none() {
                     test = Some(predicate(p, &observed)?);
                 }
@@ -159,6 +179,7 @@ impl SpaceSession {
                     inputs: [(req.role.clone(), self.space.cells[&cell].name.clone())].into(),
                     trials: 0,
                     unavailable: 0,
+                    counters: Default::default(),
                 };
                 if let Some((_, first)) = &winner {
                     return Err(format!(
@@ -174,7 +195,22 @@ impl SpaceSession {
         d.trials = trials;
         d.unavailable = unavailable;
         ports.insert(req.role, id);
+        if let Some(mut m) = meter {
+            m.reduce()?;
+            let mut committed = self.copy_for_trial();
+            let report =
+                committed.mount_scoped(&src, Some(path.display().to_string()), ports, None)?;
+            m.install(&mut committed)?;
+            d.counters = m
+                .inputs
+                .iter()
+                .enumerate()
+                .map(|(i, id)| (m.counter(i), self.space.cells[id].name.clone()))
+                .collect();
+            self.commit_trial(committed);
+            return Ok((report, d, Some(m.name)));
+        }
         let installed = self.mount_scoped(&src, Some(path.display().to_string()), ports, None)?;
-        Ok((installed, d))
+        Ok((installed, d, None))
     }
 }

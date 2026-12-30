@@ -11,6 +11,7 @@ use crate::blueprint::{Parser, Tok};
 use crate::{SpaceSession, UnitMountReport};
 
 mod discovery;
+mod measure;
 mod receiver;
 pub use discovery::Discovery;
 

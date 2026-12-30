@@ -160,3 +160,169 @@ fn an_independent_client_reaches_two_preimages_through_an_old_learned_route() {
     )
     .unwrap();
 }
+
+const LEARN: &str = r#"mount "polarity.lo" find [sense:Relay] try measure(21) advance_ms 10000 measure Gauge where response == 1 and count == 1"#;
+const MOVE: &str = r#"mount "courier.lo" using [Gauge_1] find [route:Relay] try move(57) advance_ms 10000 where reached == 1 and span > 0"#;
+
+#[test]
+fn a_rejected_candidate_teaches_a_measurement_that_survives_relearning() {
+    let (mut s, _) =
+        execute_session_with_space(&dir().join("../learned_probes/workbench.lo")).unwrap();
+    let r = run(&mut s, LEARN).unwrap();
+    let d = &r.discoveries[0];
+    assert_eq!(d.inputs["sense"], "reader");
+    assert_eq!(d.counters.len(), 1);
+    assert_eq!(d.counters["Gauge_1"], "at");
+    assert_eq!(r.units_mounted, ["Meter", "Gauge"]);
+    // No trial moves were applied. The original device now changes at 43.
+    run(
+        &mut s,
+        r#"
+        assert_cell_eq(Gauge_1, 0)
+        assert_cell_eq(visits, 5)
+        invoke_act submit by author arg = 157
+        advance_ms 10000
+        assert_cell_eq(contradictions, 1)
+        assert_cell_eq(result, 21158)
+        assert_cell_eq(Gauge_1, 10)
+    "#,
+    )
+    .unwrap();
+
+    // Reopen without the search report, names of either receiver, or past samples.
+    for (old, new) in [("at", "pine"), ("menu", "ash"), ("reader", "oak")] {
+        s.space.cells.get_mut(&s.cells[old]).unwrap().name = new.into();
+    }
+    keep_only_present(&mut s);
+    let mut t = SpaceSession::new("next");
+    t.space = lo_kernel::Space::load_snapshot_json(&s.space.save_snapshot_json().unwrap()).unwrap();
+    t.rebuild_indices_from_space();
+    let image = t.space.checkpoint();
+    // Freeze only the measuring wires. The same initial value and the same
+    // navigation service remain available, but replies alone are ambiguous.
+    t.space
+        .units
+        .get_mut(&t.units["Gauge"])
+        .unwrap()
+        .signal_triggers
+        .clear();
+    run(&mut t, "assert_cell_eq(Gauge_1, 10)").unwrap();
+    assert!(run(&mut t, MOVE).unwrap_err().contains("no matching"));
+    assert!(run(&mut t, &MOVE.replace(" and span > 0", ""))
+        .unwrap_err()
+        .contains("ambiguous"));
+    t.space.restore_checkpoint(image);
+    let d = run(&mut t, MOVE).unwrap().discoveries.remove(0);
+    assert_eq!(d.inputs["route"], "ash");
+    run(
+        &mut t,
+        r#"
+        assert_cell_eq(Gauge_1, 10)
+        invoke_act move by worker arg = 64
+        advance_ms 10000
+        assert_cell_eq(applied, 64)
+        assert_cell_eq(span, 4)
+        assert_cell_eq(Gauge_1, 14)
+        assert_cell_eq(debits, 1)
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn two_independent_signals_survive_replacement_of_every_receiver() {
+    let mut s = SpaceSession::new("exchange");
+    s.space
+        .register_device(Box::new(lo_kernel::ExactRegisterDevice::new("aux")));
+    s.mount_unit_str(
+        r#"
+        unit Exchange {
+          private cell hidden : Int = 0
+          sealed cell secret : Int = 0
+          cell x : Int = 0
+          cell y : Int = 0
+          cell duplicate : Int = 0
+          cell a : Relay = 0
+          cell b : Relay = 0
+          cell c : Relay = 0
+          act open {
+            form a () { set x = 1 set duplicate = 1 post reply(1) after 1ms }
+            form b () { set y = 1 set hidden = 1 set secret = 1 post reply(2) after 1ms }
+            form c () { set x = 1 set y = 1 set duplicate = 1 post reply(2) after 1ms }
+          }
+          act replace {
+            retire a retire b retire c
+            form a () { post reply(arg) after 1ms }
+            form b () { set x = 1 set x = 0 post reply(arg) after 1ms }
+            form c () { set y = 1 set y = 0 post reply(arg) after 1ms }
+          }
+          act quiet_losers {
+            retire b retire c
+            form b () { post reply(2) after 1ms }
+            form c () { post reply(2) after 1ms }
+          }
+          act blur {
+            retire a
+            form a () { set x = 1 set x = 0 set duplicate = 1 post reply(arg) after 1ms }
+          }
+        }
+    "#,
+        None,
+    )
+    .unwrap();
+    run(&mut s, "invoke_act open by root arg = 0").unwrap();
+    let mut other = SpaceSession::new("other");
+    other.space = s.space.clone_via_snapshot();
+    other.rebuild_indices_from_space();
+    run(&mut other, "invoke_act quiet_losers by root arg = 0").unwrap();
+    let alternate = run(&mut other, LEARN).unwrap().discoveries.remove(0);
+    let d = run(&mut s, LEARN).unwrap().discoveries.remove(0);
+    assert_eq!(d.inputs["sense"], "a");
+    // Same question, same replies, same winner. Only the effects of the
+    // rejected receivers changed. The learned wiring must change too.
+    assert_eq!(alternate.inputs, d.inputs);
+    assert_eq!(alternate.counters, [("Gauge_1".into(), "x".into())].into());
+    assert_eq!(
+        d.counters,
+        [
+            ("Gauge_1".into(), "x".into()),
+            ("Gauge_2".into(), "y".into())
+        ]
+        .into()
+    );
+    assert!(s.space.devices.contains_key("aux"));
+    run(&mut s, "invoke_act replace by root arg = 0").unwrap();
+    // A former duplicate now carries an independent distinction. The old
+    // instrument cannot see this. The later search must refuse a tie.
+    let image = s.space.checkpoint();
+    run(&mut s, "invoke_act blur by root arg = 0").unwrap();
+    assert!(run(&mut s, MOVE).unwrap_err().contains("ambiguous"));
+    assert!(!s.units.contains_key("Courier"));
+    s.space.restore_checkpoint(image);
+    let d = run(&mut s, MOVE).unwrap().discoveries.remove(0);
+    assert_eq!(d.inputs["route"], "b");
+    run(
+        &mut s,
+        r#"
+        invoke_act move by root arg = 88
+        assert_cell_eq(x, 0)
+        assert_cell_eq(y, 0)
+        assert_cell_eq(Gauge_1, 2)
+        assert_cell_eq(Gauge_2, 0)
+        assert_cell_eq(span, 2)
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_unique_answer_without_any_public_contrast_installs_nothing() {
+    let mut s = calibrated();
+    let prior = s.space.save_snapshot_json().unwrap();
+    let query = MEASURE.replace(" where", " measure Gauge where");
+    assert!(run(&mut s, &query).unwrap_err().contains("no contrasting"));
+    assert_eq!(s.space.save_snapshot_json().unwrap(), prior);
+    assert!(!s.units.contains_key("Meter"));
+    assert!(!s.units.contains_key("Gauge"));
+    run(&mut s, MEASURE).unwrap();
+}
