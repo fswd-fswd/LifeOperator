@@ -54,6 +54,8 @@ pub struct SessionRunReport {
     pub snapshots_taken: usize,
     pub assertions_passed: usize,
     pub public_cell_snapshot: BTreeMap<String, Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub discoveries: Vec<crate::Discovery>,
 }
 
 pub struct SpaceSession {
@@ -1209,6 +1211,7 @@ impl SpaceSession {
         p.expect(&Tok::LBrace)?;
 
         let mut units_mounted = Vec::new();
+        let mut discoveries = Vec::new();
         let mut junctions_formed = Vec::new();
         let mut constructor_reports = Vec::new();
         let mut actions_invoked = 0usize;
@@ -1245,7 +1248,7 @@ impl SpaceSession {
                     units_mounted.push(rep.unit_name);
                 }
                 "adopt" => {
-                    let rep = self.parse_adoption(&mut p, base_dir)?;
+                    let rep = self.parse_adoption(&mut p, base_dir, &mut discoveries)?;
                     units_mounted.push(rep.unit_name);
                 }
                 "form_junction" => {
@@ -2102,6 +2105,7 @@ impl SpaceSession {
             snapshots_taken,
             assertions_passed,
             public_cell_snapshot,
+            discoveries,
         })
     }
 }

@@ -2,12 +2,14 @@
 unit Changes (owner = reader_of_changes) {
   cell gained : Relation = links()
   cell lost : Relation = links()
+  cell missing : Relation = links()
   cell revisions : Int = 0
   private cell previous : Relation = links()
   act seed { set previous = current }
   on_signal current {
     set gained = union(gained, without(arg, previous))
     set lost = union(lost, without(previous, arg))
+    set missing = without(lost, arg)
     set previous = arg
     set revisions = revisions + 1
   }
