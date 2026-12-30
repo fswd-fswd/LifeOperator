@@ -1,0 +1,50 @@
+// Load only after the original writer has already changed its response.
+session unfinished {
+  mount "../runtime_relays/01_partner.lo"
+  mount "../runtime_relays/02_builder.lo" using [probe_port]
+  invoke_act present by neighbor arg = 1
+  invoke_act calibrate by builder arg = 0
+  mount "../runtime_relays/03_controller.lo" using [reader, drive_port]
+  invoke_act compose by integrator arg = 0
+  mount "../learned_probes/navigator.lo" using [command]
+  invoke_act open by maker arg = 0
+  mount "../learned_probes/neighbor.lo" using [contact]
+  invoke_act arrive by neighbor_host arg = 0
+  mount "../runtime_relays/07_user.lo" using [menu]
+  invoke_act attach by author arg = 0
+  invoke_act request by author arg = 157
+  advance_ms 10000
+  assert_cell_eq(received, 157)
+  mount "../learned_probes/client.lo" using [menu]
+  invoke_act connect by author arg = 0
+  invoke_act submit by author arg = 157
+  advance_ms 140
+  advance_ms 250
+  assert_cell_eq(visits, 11)
+  assert_cell_eq(debits, 1)
+  assert_cell_eq(completed, 0)
+  checkpoint before_adoption
+
+  adopt "../composable_actions/record.lo" using [applied, last_pulse] init begin
+  assert_cell_eq(samples, 11)
+  assert_cell_eq(visits, 11)
+  assert_cell_eq(debits, 1)
+  assert_cell_eq(completed, 0)
+  advance_ms 10000
+  assert_cell_eq(visits, 15)
+  assert_cell_eq(samples, 15)
+  assert_cell_eq(starts, 1)
+  assert_cell_eq(debits, 1)
+  assert_cell_eq(completed, 1)
+  assert_cell_eq(result, 21158)
+
+  mount "../composable_actions/partial.lo" using [states, positive, negative]
+  invoke_act extract by analyst arg = 0
+  assert_cell_eq(alternatives, links(57, 86, 86, 57))
+  assert_cell_eq(program, links(57, 157, 64, 57))
+  mount "../composable_actions/inverse.lo" using [program]
+  invoke_act reverse by planner arg = 0
+  invoke_act need by planner arg = 57
+  assert_cell_eq(required, 64)
+  assert_cell_eq(visits, 15)
+}
