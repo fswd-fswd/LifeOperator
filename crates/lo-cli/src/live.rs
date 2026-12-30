@@ -77,6 +77,9 @@ fn show_discoveries(report: &lo_lang::SessionRunReport) {
             "{} joined {} {:?} ({} trials, {} unavailable public inputs)",
             d.observer, d.provider, d.inputs, d.trials, d.unavailable
         );
+        if !d.counters.is_empty() {
+            println!("New signal counters {:?}", d.counters);
+        }
     }
 }
 

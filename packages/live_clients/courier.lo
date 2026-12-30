@@ -1,0 +1,16 @@
+// Only a new counter and a candidate receiver are visible to this client.
+// The counter may already be nonzero. Measure during the new request.
+unit Courier (owner = worker) {
+  private cell receipt : Relay = 0
+  cell reached : Int = 0
+  cell span : Int = 0
+  act move {
+    set reached = 0
+    set span = 0
+    form receipt once (wanted = arg, start = Gauge_1) {
+      if arg == wanted { set reached = 1 }
+      set span = Gauge_1 - start
+    }
+    post route(arg) reply receipt after 1ms
+  }
+}

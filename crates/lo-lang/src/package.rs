@@ -123,8 +123,16 @@ impl SpaceSession {
             .map_err(|e| format!("failed to read `{}`: {e}", path.display()))?;
         let mut trial = self.copy_for_trial();
         let report = trial.run_session(&src, path.parent(), false)?;
-        *self = trial;
+        self.commit_trial(trial);
         Ok(report)
+    }
+
+    /// Publish staged units and session aliases together. The live host's
+    /// boundary devices and execution guards do not belong to the snapshot.
+    pub(crate) fn commit_trial(&mut self, mut trial: Self) {
+        self.space.restore_checkpoint(trial.space.checkpoint());
+        std::mem::swap(&mut self.space, &mut trial.space);
+        *self = trial;
     }
 
     pub(crate) fn copy_for_trial(&self) -> Self {
@@ -1311,10 +1319,12 @@ impl SpaceSession {
                     };
                     let rep = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "find") {
                         p.next()?;
-                        let (rep, discovery) =
+                        let (rep, discovery, instrument) =
                             self.find_receiver(&full_path, imports.unwrap_or_default(), &mut p)?;
                         discoveries.push(discovery);
-                        rep
+                        units_mounted.push(rep.unit_name);
+                        units_mounted.extend(instrument);
+                        continue;
                     } else if let Some(imports) = imports {
                         let src = std::fs::read_to_string(&full_path).map_err(|e| {
                             format!("failed to read `{}`: {e}", full_path.display())
