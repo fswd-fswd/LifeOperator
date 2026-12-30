@@ -1,6 +1,7 @@
 mod adopt;
 pub mod blueprint;
 pub mod package;
+pub use adopt::Discovery;
 
 use std::path::Path;
 

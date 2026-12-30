@@ -150,6 +150,15 @@ while a response is pending. Check what another author can build from
 its results and whether the caller pays twice. The original four-version
 replay below stays pinned, so this new work has its own checks.
 
+## 6. Find inputs by trying a new program
+
+[Reader guide](../packages/late_observers/README.md#when-the-earlier-author-chose-different-names) · [Second workload](../packages/late_observers/recover.lo) · [Tests](../crates/lo-lang/tests/discover.rs)
+
+A new author can describe input roles and a condition on the observer's
+own results. An isolated search tries eligible bindings inside each
+active provider. Follow a reader that lost an operation entirely.
+Two candidates fit until an actual change separates them.
+
 ## Reproduce the history
 
 Use a full Git clone with the linked revisions, Python 3.9 or later, Git

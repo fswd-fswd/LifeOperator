@@ -1,0 +1,41 @@
+// Today's program asks what used to be available but is now entirely absent.
+// The old writers know nothing of this question. No early copy or recorder.
+session recover {
+  mount "../active_relations/storage.lo"
+  invoke_act start by keeper arg = 0
+  mount "../active_relations/work.lo" using [net]
+  mount "../active_relations/convention.lo" using [net]
+  mount "../active_relations/supply.lo" using [net]
+  invoke_act load by first arg = 0
+  invoke_act agree by second arg = 9
+  invoke_act supply by third arg = 30
+  mount "../active_relations/reader.lo" using [net]
+  invoke_act inspect by late arg = -1
+  invoke_act choose by late arg = 71
+  mount "../active_relations/follower.lo" using [net, offers]
+  invoke_act aim by adaptive arg = 71
+  invoke_act withdraw by third arg = 0
+  checkpoint two_possible
+  // Both readers have lost the same operation. A replacement now reaches
+  // only the follower who is prepared to change labels.
+  invoke_act supply by third arg = 912
+  checkpoint after_replacement
+
+  adopt "changes.lo" find [current:Relation] init seed where missing != links() and missing == gained
+  assert_cell_eq(missing, links(-1,71,-2,81))
+  mount "../composable_actions/client.lo" using []
+  mount "send_missing.lo" using [missing,fragment]
+  invoke_act send_missing by historian arg = 0
+  invoke_act apply by reader arg = -1
+  assert_cell_eq(output,71)
+
+  // When the original reader gets a new binding, Changes follows it.
+  // The detached computation still works after a later edit.
+  invoke_act choose by late arg = 71
+  assert_cell_eq(missing,links())
+  invoke_act edit by first arg = 75
+  assert_cell_eq(missing,links(-1,71))
+  assert_cell_eq(current,links(-1,75,-2,81))
+  invoke_act apply by reader arg = -1
+  assert_cell_eq(output,71)
+}

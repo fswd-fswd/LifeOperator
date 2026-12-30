@@ -10,6 +10,9 @@ use lo_kernel::ActReceipt;
 use crate::blueprint::{Parser, Tok};
 use crate::{SpaceSession, UnitMountReport};
 
+mod discovery;
+pub use discovery::Discovery;
+
 type Ports = BTreeMap<String, CellId>;
 type State = BTreeMap<String, Value>;
 
@@ -56,11 +59,19 @@ impl SpaceSession {
         &mut self,
         p: &mut Parser,
         base: Option<&Path>,
+        discoveries: &mut Vec<Discovery>,
     ) -> Result<UnitMountReport, String> {
         let file = base.unwrap_or(Path::new(".")).join(p.expect_str()?);
         let src = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-        if p.expect_ident()? != "using" {
-            return Err("expected using [inputs]".into());
+        match p.expect_ident()?.as_str() {
+            "find" => {
+                let (ports, trial, proof) = self.discover_observer(&src, p)?;
+                let installed = self.install_observer(&src, &file, ports, trial)?;
+                discoveries.push(proof);
+                return Ok(installed);
+            }
+            "using" => {}
+            _ => return Err("expected using [inputs] or find [roles]".into()),
         }
         let names = p.parse_ident_list()?;
         let init = if matches!(p.peek(), Some(Tok::Ident(s)) if s == "init") {

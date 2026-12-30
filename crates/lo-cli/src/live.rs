@@ -71,6 +71,15 @@ fn statement(line: &str) -> Result<String, String> {
     }
 }
 
+fn show_discoveries(report: &lo_lang::SessionRunReport) {
+    for d in &report.discoveries {
+        println!(
+            "{} joined {} {:?} ({} trials, {} unavailable public inputs)",
+            d.observer, d.provider, d.inputs, d.trials, d.unavailable
+        );
+    }
+}
+
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
     let Some((file, watch)) = args.split_first() else {
         return Err("usage: lifeop live <session.lo or package> [public cells to watch...]".into());
@@ -82,6 +91,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         path.parent()
     };
     let (mut session, report) = execute_session_with_space(path)?;
+    show_discoveries(&report);
     for name in watch {
         if !session.cells.contains_key(name) {
             return Err(format!("unknown public cell `{name}`"));
@@ -135,7 +145,9 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         }
         let result = statement(line).and_then(|body| {
             let src = format!("session {} {{ {body}\n}}", report.session_name);
-            session.execute_session_str(&src, base)
+            session
+                .execute_session_str(&src, base)
+                .map(|r| show_discoveries(&r))
         });
         if let Err(err) = result {
             if !interactive {
